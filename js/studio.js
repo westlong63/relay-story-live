@@ -1,5 +1,5 @@
 /* Relay Story Live · 2~4차시 모듈 엔진 (교사 화면 브라우저 안에서 돌아감)
-   더빙 스튜디오(dub): 장면 준비 → 표현 → 대사 쓰기 → 더빙 무대 → 실제 대사 비교 → 성찰일지
+   더빙 스튜디오(dub): 장면 준비 → 표현 → 대사 쓰기 → 더빙 녹음 → 더빙 무대 → 실제 대사 비교 → 성찰일지
    여행 박람회(trip): 준비 → 표현 → 상품 만들기 → 여행 박람회(판매원·손님, 2라운드) → 결과 → 성찰일지
    릴레이 소설(js/engine.js)과 같은 연결 모듈(js/bus.js)을 씁니다. 학생 디벗은 행동만 보내고 자기 화면 정보만 받아요. */
 (function (global) {
@@ -14,7 +14,7 @@
   const MODS = {
     dub: {
       name: "더빙 스튜디오", en: "Dub Studio", periods: "2~3차시",
-      phases: [["setup", "장면 준비"], ["words", "표현"], ["write", "대사 쓰기"], ["stage", "더빙 무대"], ["compare", "실제 대사 비교"], ["reflect", "성찰일지"]],
+      phases: [["setup", "장면 준비"], ["words", "표현"], ["write", "대사 쓰기"], ["record", "더빙 녹음"], ["stage", "더빙 무대"], ["compare", "실제 대사 비교"], ["reflect", "성찰일지"]],
     },
     trip: {
       name: "여행 박람회", en: "Travel Fair", periods: "4차시",
@@ -55,7 +55,7 @@
       teams: TEAM_NAMES.map((n, i) => ({ id: i, name: n, color: TEAM_COLORS[i] })),
       players: {}, wordIndex: 0, quiz: {}, journal: {}, check: { on: false, when: "", ans: {} },
     };
-    if (kind === "dub") Object.assign(S, { roles: {}, scripts: {}, stage: { team: -1, seg: 0 }, votes: {}, matches: {}, predict: {} });
+    if (kind === "dub") Object.assign(S, { roles: {}, scripts: {}, stage: { team: -1, seg: 0 }, votes: {}, matches: {}, predict: {}, voices: {} });
     else Object.assign(S, { prods: {}, role: {}, round: 0, endsAt: 0, running: false, visits: {}, offers: [], bought: {}, sales: {}, reasons: {} });
     return S;
   }
@@ -71,6 +71,8 @@
       if (kind === "trip" && TB && !(this.S.cfg.board && this.S.cfg.board.rows)) this.S.cfg.board = TB.fresh();
       if (kind === "trip" && TB) TB.upgrade(this.S.cfg.board, this.S.prods);
       if (kind === "dub" && !this.S.predict) this.S.predict = {};
+      if (kind === "dub" && !this.S.voices) this.S.voices = {};
+      this.vbuf = {};
     }
     bump() { this.S.v++; }
     members(t) { return Object.values(this.S.players).filter((p) => p.team === t).sort((a, b) => a.joined - b.joined); }
@@ -131,7 +133,7 @@
       const fn = this["a_" + type];
       if (!fn) return { ok: false, msg: "알 수 없는 행동" };
       const r = fn.call(this, p, body);
-      if (r && r.ok !== false) this.bump();
+      if (r && r.ok !== false && !r.quiet) this.bump();
       return r || { ok: true };
     }
     a_ans(p, b) { const qi = +b.qi; if (!(qi >= 0 && qi < this.S.cfg.exprs.length)) return { ok: false }; (this.S.quiz[p.id] = this.S.quiz[p.id] || {})[qi] = { ok: !!b.ok, tries: Math.max(1, +b.tries || 1) }; return { ok: true }; }
@@ -156,6 +158,29 @@
       if (text) row[ch] = text; else delete row[ch];
       return { ok: true, slow: true };
     }
+    /* 더빙 녹음: 디벗이 녹음 파일을 6천 글자씩 나눠 보내면 교사 화면이 모아서 이 컴퓨터에 저장해요 (onVoice).
+       상태에는 누가 몇 초 녹음했는지만 남고, 소리 파일은 인터넷에 따로 저장하지 않아요 */
+    a_voice(p, b) {
+      const S = this.S, seg = +b.seg, ch = S.roles[p.id];
+      if (!["write", "record", "stage"].includes(S.phase)) return { ok: false, msg: "지금은 녹음을 보낼 수 없어요" };
+      if (!ch) return { ok: false, msg: "먼저 역할을 골라 주세요" };
+      if (!(seg >= 0 && seg < S.cfg.segs)) return { ok: false, msg: "토막을 다시 골라 주세요" };
+      const id = clean(b.id, 24), n = +b.n, i = +b.i, data = String(b.data || "");
+      if (!id || !(n >= 1 && n <= 80) || !(i >= 0 && i < n) || data.length > 7000 || !/^[A-Za-z0-9+/=]*$/.test(data)) return { ok: false, msg: "녹음을 다시 보내 주세요" };
+      const now = Date.now(), vb = this.vbuf;
+      for (const [k, x] of Object.entries(vb)) if (now - x.t > 180000) delete vb[k];
+      const key = p.id + ":" + id, x = vb[key] || (vb[key] = { n, parts: [], got: 0, t: now });
+      if (x.n !== n) return { ok: false, msg: "녹음을 다시 보내 주세요" };
+      if (x.parts[i] == null) { x.parts[i] = data; x.got++; }
+      if (x.got < n) return { ok: true, quiet: true };
+      delete vb[key];
+      const mime = /^audio\/(webm|mp4|ogg|mpeg|aac|wav)$/.test(b.mime) ? b.mime : "audio/webm";
+      const meta = { by: p.name, dur: Math.round(Math.max(0, Math.min(90, +b.dur || 0)) * 10) / 10, off: Math.max(0, Math.min(90, +b.off || 0)), mime, at: now };
+      ((S.voices[p.team] = S.voices[p.team] || {})[seg] = S.voices[p.team][seg] || {})[ch] = meta;
+      if (this.onVoice) this.onVoice(Object.assign({ team: p.team, seg, ch, data: x.parts.join("") }, meta));
+      return { ok: true, done: true };
+    }
+    voiceCount(team) { let n = 0; for (const row of Object.values(this.S.voices[team] || {})) n += Object.keys(row).length; return n; }
     a_vote(p, b) { const t = +b.team; if (t === p.team || !this.S.teams[t]) return { ok: false, msg: "다른 모둠의 대사에 투표해요" }; (this.S.votes[p.id] = this.S.votes[p.id] || {})[t] = clean(b.key, 20); return { ok: true }; }
     /* 1차시 릴레이 소설과 잇기: 우리 모둠이 상상한 뒷이야기와 실제 뒷장면이 얼마나 비슷했는지 */
     linkStory(team) { const L = this.S.cfg.link; return L && L.teams ? L.teams.find((t) => t.id === team) || null : null; }
@@ -271,6 +296,10 @@
       if (this.kind === "dub") {
         v.chars = S.cfg.chars; v.segs = S.cfg.segs; v.role = S.roles[pid] || ""; v.script = S.scripts[p.team] || {};
         v.takenBy = {}; for (const m of this.members(p.team)) if (S.roles[m.id]) (v.takenBy[S.roles[m.id]] = v.takenBy[S.roles[m.id]] || []).push(m.name);
+        if (["write", "record", "stage"].includes(S.phase)) {
+          v.video = { url: S.cfg.url || "", start: +S.cfg.start || 0, end: +S.cfg.end || 0, segs: S.cfg.segs, dur: +S.cfg.dur || 0 };
+          v.voices = {}; for (const [sg, row] of Object.entries(S.voices[p.team] || {})) for (const [c, m] of Object.entries(row)) (v.voices[sg] = v.voices[sg] || {})[c] = { by: m.by, dur: m.dur, at: m.at };
+        }
         if (S.phase === "stage") {
           v.stage = { team: S.stage.team, seg: S.stage.seg, teamName: S.teams[S.stage.team] ? S.teams[S.stage.team].name : "" };
           if (S.stage.team >= 0 && S.stage.team !== p.team) { v.stageLines = this.scriptOf(S.stage.team); v.myVote = (S.votes[pid] || {})[S.stage.team] || ""; }
@@ -315,6 +344,8 @@
         add("[모둠 대본]"); add("모둠", "토막", "인물", "대사", "받은 표");
         const tal = this.voteTally();
         for (const t of this.activeTeams()) for (const l of this.scriptOf(t.id)) add(t.name, l.seg + 1, l.ch, l.text, (tal[t.id] || {})[l.key] || 0);
+        add(); add("[더빙 녹음] (소리 파일은 교사 컴퓨터에만 있어요)"); add("모둠", "토막", "인물", "녹음한 학생", "길이(초)");
+        for (const t of this.activeTeams()) for (const [sg, row] of Object.entries(S.voices[t.id] || {})) for (const [c, m] of Object.entries(row)) add(t.name, +sg + 1, c, m.by, m.dur);
         add(); add("[실제 대사와 비교]"); add("닉네임", "모둠", "실제 대사", "같은 뜻의 우리 대사");
         for (const [pid, m] of Object.entries(S.matches)) { const p = S.players[pid]; if (p) add(p.name, tn(p.team), m.real, m.ours); }
         if (S.cfg.link) {

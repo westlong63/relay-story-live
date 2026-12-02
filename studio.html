@@ -79,6 +79,24 @@
   #dock.small .stagebox { width:min(100%, calc(30vh * 16 / 9)); }
   .pill { display:inline-block; padding:3px 10px; border-radius:4px; background:#f1f6ff; box-shadow:0 0 0 2px var(--frame); font-size:15px; margin:3px 4px 0 0; }
   .pill.sell { background:#fff3d6; box-shadow:0 0 0 2px #f0d38a; }
+  .dockcap { text-align:center; color:#c9d9f6; font-size:14px; margin-top:6px; }
+  .dockcap b { color:#ffd23f; }
+  .presets { background:#fff; border-radius:6px; box-shadow:0 0 0 2px var(--frame); padding:10px 14px; margin:4px 0 12px; }
+  .presets summary { cursor:pointer; font-size:17px; padding:4px 0; }
+  .pgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:10px; margin-top:10px; }
+  .pcard { display:flex; flex-direction:column; align-items:stretch; text-align:left; padding:0 0 8px; overflow:hidden; font-size:14px; gap:1px; }
+  .pcard.on { box-shadow:0 0 0 3px var(--blue), 0 4px 0 2px #1f56c8 !important; }
+  .pthumb { position:relative; display:block; aspect-ratio:16/9; background:#0b2160; margin-bottom:6px; }
+  .pthumb img { width:100%; height:100%; object-fit:cover; display:block; }
+  .pthumb .prate, .pthumb .pmil { position:absolute; top:6px; font-size:12px; font-weight:800; padding:2px 6px; border-radius:3px; }
+  .pthumb .prate { left:6px; background:#fff; color:var(--ink); } .pthumb .pmil { right:6px; background:#ffd23f; color:#4a3500; }
+  .pthumb .gone { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(11,33,96,.85); color:#fff; font-size:13px; text-align:center; padding:6px; }
+  .pcard .pt { font-size:16px; font-weight:800; padding:0 10px; line-height:1.25; } .pcard .pk { color:var(--dim); padding:0 10px; } .pcard .pc { color:var(--blue); padding:0 10px; font-size:13px; }
+  .vgrid { width:100%; border-collapse:collapse; margin-top:8px; font-size:15px; }
+  .vgrid th, .vgrid td { padding:5px 4px; border-top:1px dashed var(--frame); text-align:center; }
+  .vgrid th { font-size:13px; color:var(--dim); font-weight:700; } .vgrid td:first-child { color:var(--red); font-weight:800; font-size:13px; white-space:nowrap; }
+  .vgrid button { font-size:13px; padding:4px 8px; } .vgrid .no { color:#a2b2c8; } .vgrid .wait { color:var(--red); font-weight:700; }
+  .vcount { font-size:15px; margin-top:6px; } .vcount b { font-size:20px; color:var(--navy); }
   @media (min-width:1600px) { main { zoom:1.15; } }
 </style>
 </head>
@@ -103,6 +121,8 @@
 <script src="js/tripboard.js"></script>
 <script>TripBoard.injectCss();</script>
 <script src="js/studio.js"></script>
+<script src="js/dubscenes.js"></script>
+<script src="js/dubplay.js"></script>
 <script src="js/bus.js"></script>
 <script src="js/pxart.js"></script>
 <script>PXA.backdrop(document.getElementById("bgScene"));</script>
@@ -134,13 +154,14 @@ async function boot() {
   let cfg = null; try { cfg = JSON.parse(store.get(CFG_KEY) || "null"); } catch (e) {}
   E = new ST(KIND, saved, { room, cfg, realNames: loadList("rsl-real-names"), extraBanned: loadList("rsl-extra-banned") });
   E.S.room = room;
+  E.onVoice = saveVoice;
   $("#mode").textContent = DEMO ? "시연 모드" : "수업 모드"; $("#mode").className = "badge" + (DEMO ? " demo" : "");
   changed(true);
   setInterval(() => { if (E.tick()) changed(true); timer(); }, 1000);
   if (DEMO) demoBar();
   addEventListener("pagehide", () => link.saveState(E.S, true));
 }
-function onAction(pid, type, body) { const r = E.playerAction(pid, type, body); changed(false, r && r.slow); return r; }
+function onAction(pid, type, body) { const r = E.playerAction(pid, type, body); if (!(r && r.quiet)) changed(false, r && r.slow); return r; }
 function act(b) { if (E.hostAction(b)) changed(true); }
 let pubTimer = null, rq = false;
 function changed(now, slow) {
@@ -207,6 +228,7 @@ const R = {
       <span class="dim">한 번 저장하면 이 컴퓨터에 남아서 다음 반 수업에도 그대로 쓰여요. 학생은 지금부터 QR로 들어올 수 있어요.</span></div>
     <div class="row"><div class="card grow form">
       <h2>${dub ? "오늘의 장면" : "박람회 규칙"}</h2>
+      ${dub ? presetBox() : ""}
       <div class="two"><div><label>제목 (영어)</label><input id="f_title" value="${esc(c.title)}"></div><div><label>제목 (우리말)</label><input id="f_titleKo" value="${esc(c.titleKo)}"></div></div>
       ${dub ? `<label>유튜브 주소 (선택) · 전자칠판에서 소리를 끈 채로 틀어요</label><input id="f_url" value="${esc(c.url)}" placeholder="https://www.youtube.com/watch?v=...">
         <div class="three"><div><label>시작 (초)</label><input id="f_start" type="number" min="0" value="${+c.start || 0}"></div><div><label>끝 (초)</label><input id="f_end" type="number" min="0" value="${+c.end || 0}"></div><div><label>장면 토막 수</label><select id="f_segs">${[2, 3, 4, 5, 6].map((n) => `<option ${n === c.segs ? "selected" : ""}>${n}</option>`).join("")}</select></div></div>
@@ -235,10 +257,17 @@ const R = {
       return `<div>${roles}</div>${segs}`;
     })}`;
   },
+  record() {
+    const S = E.S;
+    return `<div class="guide"><span class="tag blue">안내 멘트</span> "디벗에서 토막을 하나씩 골라 내 대사를 녹음해요. ● 녹음하기를 누르면 3초 뒤 장면이 소리 없이 나와요. 내 인물이 말할 때 대사를 말하면 돼요. 마음에 들 때까지 다시 녹음해도 괜찮아요." <span class="dim">모둠끼리 조금씩 떨어져서 녹음하면 소리가 깨끗해요. 녹음은 이 컴퓨터에만 모이고 인터넷에 따로 저장되지 않아요. 표의 ▶를 누르면 한 사람 녹음을, '장면과 같이 틀기'를 누르면 모둠 더빙 전체를 들어 볼 수 있어요.</span></div>
+    ${teamsHtml((t) => voiceTable(t))}`;
+  },
   stage() {
     const S = E.S, st = S.stage, t = S.teams[st.team], sc = t ? S.scripts[t.id] || {} : {}, tal = E.voteTally();
-    return `<div class="guide"><span class="tag blue">안내 멘트</span> "한 모둠씩 앞으로 나와 소리 없는 장면에 맞춰 대사를 해요. 듣는 모둠은 디벗에서 가장 좋았던 대사 하나에 투표해요." <span class="dim">모둠을 고르고 ▶로 장면을 틀어요. 토막이 바뀌면 '다음 토막'을 누르면 아래 대본이 넘어가요.</span></div>
-    <div class="ctrl">${E.activeTeams().map((x) => `<button class="tbtn ${x.id === st.team ? "on" : ""}" style="--c:${x.color}" data-team="${x.id}">${esc(x.name)}</button>`).join("")}</div>
+    const nv = t ? E.voiceCount(t.id) : 0, playing = dub && dub.team === st.team;
+    return `<div class="guide"><span class="tag blue">안내 멘트</span> "한 모둠씩 우리 더빙을 틀어요. 녹음한 모둠은 장면에 맞춰 목소리가 나오고, 녹음하지 않은 모둠은 앞으로 나와 직접 대사를 해요. 듣는 모둠은 디벗에서 가장 좋았던 대사 하나에 투표해요." <span class="dim">모둠을 고르고 <b>▶ 녹음한 더빙으로 틀기</b>를 누르면 아래 대본도 저절로 넘어가요. 직접 더빙할 때는 위 영상의 ▶로 틀고 '다음 토막'을 눌러요.</span></div>
+    <div class="ctrl">${E.activeTeams().map((x) => `<button class="tbtn ${x.id === st.team ? "on" : ""}" style="--c:${x.color}" data-team="${x.id}">${esc(x.name)}${E.voiceCount(x.id) ? ` <span class="dim" style="font-size:13px">🎙️${E.voiceCount(x.id)}</span>` : ""}</button>`).join("")}</div>
+    ${t ? `<div class="ctrl">${playing ? '<button class="primary" id="stopDub">■ 멈추기</button>' : nv ? `<button class="primary" data-play="${t.id}">▶ 녹음한 더빙으로 틀기 <span style="font-size:14px">(녹음 ${nv}개)</span></button>` : '<span class="dim">이 모둠은 녹음이 없어요. 앞으로 나와 직접 더빙해요.</span>'}<span class="dim" id="dubMsg">${esc(dubMsg)}</span></div>` : ""}
         ${t ? `<div class="prompter"><div class="h">${esc(t.name)} · 토막 ${st.seg + 1} / ${S.cfg.segs}</div>${S.cfg.chars.map((ch) => (sc[st.seg] || {})[ch] ? `<div class="l learn"><b>${esc(ch)}</b>${esc(sc[st.seg][ch])}</div>` : "").join("") || '<div class="l" style="color:#9fc4ff">이 토막은 대사가 없어요 (몸짓만!)</div>'}</div>
       <div class="ctrl"><button data-seg="-1">◀ 이전 토막</button><button class="primary" data-seg="1">다음 토막 ▶</button></div>` : '<p class="dim" style="margin-top:12px">위에서 무대에 오를 모둠을 골라 주세요.</p>'}
     <h2 style="margin-top:22px">베스트 대사 (투표)</h2>
@@ -288,6 +317,88 @@ const R = {
     <div class="notes">${js.map(([pid, j]) => { const p = S.players[pid]; return p ? `<div class="note"><div class="who">${esc(p.name)} · ${esc(S.teams[p.team].name)}</div><b class="learn">"${esc(j.text)}"</b><div class="dim" style="font-size:15px;margin-top:4px">${esc(j.why)}</div></div>` : ""; }).join("")}</div>`;
   },
 };
+/* ---------- 더빙 예시 장면 ---------- */
+function presetBox() {
+  const L = window.RSL_DUB_SCENES || [], cur = E.S.cfg.preset, x = L.find((p) => p.id === cur);
+  return `<details class="presets" ${cur ? "" : "open"}><summary><b>🎬 예시 장면 고르기</b> <span class="dim">유명 영화 공식 예고편 ${L.length}개 · 고르면 아래 칸이 채워져요</span></summary>
+    <div class="pgrid">${L.map((p) => `<button class="pcard ${cur === p.id ? "on" : ""}" data-preset="${p.id}"><span class="pthumb"><img src="${esc(DubPlay.thumb(p.url))}" alt="" loading="lazy" data-thumb="${p.id}"><span class="prate">${esc(p.rating)}</span>${p.million ? '<span class="pmil">천만</span>' : ""}</span><span class="pt learn">${esc(p.title)}</span><span class="pk">${esc(p.titleKo)} · ${p.year}</span><span class="pc learn">${p.chars.map(esc).join(", ")}</span></button>`).join("")}</div>
+    <p class="dim" style="font-size:13px;margin:8px 0 0">모두 영화사·배급사 공식 채널에 올라온 예고편이에요. 표현 6개는 장면에 어울리게 미리 골라 둔 것이라 실제 대사와 다를 수 있어요. 고른 뒤 위 영상을 한 번 보고, 필요하면 시작·끝 시간과 실제 대사를 넣어 주세요.</p></details>
+    ${x ? `<div class="linkbox" style="margin:0 0 6px"><b>${esc(x.titleKo)}</b> <span class="dim">${esc(x.rating)} · ${x.year}</span><div style="font-size:15px;margin-top:4px">${esc(x.note)}</div></div>` : ""}`;
+}
+/* ---------- 녹음 모으기·틀기 ---------- */
+const voiceMem = new Map();
+const vKey = (team, seg, ch) => `${E.S.room}|${team}|${seg}|${ch}`;
+function saveVoice(x) {
+  try {
+    const blob = DubPlay.fromB64(x.data, x.mime), k = vKey(x.team, x.seg, x.ch);
+    voiceMem.set(k, { blob, at: x.at });
+    DubPlay.db.put(k, { blob, at: x.at, mime: x.mime });
+  } catch (e) { console.warn("녹음 저장 실패", e); }
+}
+async function getVoice(team, seg, ch, m) {
+  const k = vKey(team, seg, ch), a = voiceMem.get(k);
+  if (a && a.at === m.at) return a.blob;
+  const b = await DubPlay.db.get(k);
+  if (b && b.at === m.at && b.blob) { voiceMem.set(k, { blob: b.blob, at: b.at }); return b.blob; }
+  return null;
+}
+function voiceTable(t) {
+  const S = E.S, sc = S.scripts[t.id] || {}, vo = S.voices[t.id] || {}, n = E.voiceCount(t.id);
+  let need = 0;
+  const rows = Array.from({ length: S.cfg.segs }, (_, s) => `<tr><td>토막 ${s + 1}</td>${S.cfg.chars.map((ch) => {
+    const m = (vo[s] || {})[ch], line = (sc[s] || {})[ch];
+    if (line) need++;
+    return `<td>${m ? `<button class="ghost" data-hear="${t.id}:${s}:${esc(ch)}" title="${esc(m.by)}">▶ ${m.dur}초</button>` : line ? '<span class="wait">녹음 전</span>' : '<span class="no">-</span>'}</td>`;
+  }).join("")}</tr>`).join("");
+  return `<div class="vcount">녹음 <b>${n}</b> / ${need}</div>
+    <table class="vgrid"><tr><th></th>${S.cfg.chars.map((ch) => `<th class="learn">${esc(ch)}</th>`).join("")}</tr>${rows}</table>
+    <div class="ctrl">${dub && dub.team === t.id ? '<button class="primary" id="stopDub">■ 멈추기</button>' : `<button ${n ? "" : "disabled"} data-play="${t.id}">▶ 장면과 같이 틀기</button>`}</div>`;
+}
+let dub = null, dubMsg = "", hearing = null;
+function stopDub() {
+  if (!dub) return;
+  clearInterval(dub.timer); dub.mixer.stop();
+  if (dub.clock !== dockP) dub.clock.destroy(); else try { dockP.pause(); } catch (e) {}
+  dub = null;
+}
+/* 모둠이 녹음한 목소리를 소리 없는 장면에 맞춰 틀어요. 영상이 없으면 녹음만 순서대로 */
+async function playDub(team) {
+  stopDub(); dubMsg = "";
+  const c = E.S.cfg, vo = E.S.voices[team] || {};
+  const useVideo = !!dockP, clock = useVideo ? dockP : DubPlay.freeClock(0);
+  const mixer = new DubPlay.Mixer(clock), me = (dub = { team, mixer, clock, timer: null });
+  render();
+  let T = useVideo ? DubPlay.segTimes(c, dockP.duration()) : null;
+  const items = [];
+  for (const [sg, row] of Object.entries(vo)) for (const [ch, m] of Object.entries(row)) items.push({ seg: +sg, ch, m, blob: await getVoice(team, +sg, ch, m) });
+  if (dub !== me) return;
+  if (!T) { /* 영상 길이를 모르면 토막마다 가장 긴 녹음만큼 이어 붙여요 */
+    T = []; let a = useVideo ? +c.start || 0 : 0;
+    for (let s = 0; s < c.segs; s++) { const L = Math.max(2, ...items.filter((x) => x.seg === s).map((x) => (+x.m.off || 0) + (+x.m.dur || 0))) + 0.6; T.push({ a, b: a + L }); a += L; }
+  }
+  let ok = 0, miss = 0;
+  for (const x of items) { if (!x.blob || !T[x.seg]) { miss++; continue; } if (await mixer.add(x.blob, T[x.seg].a + (+x.m.off || 0))) ok++; else miss++; }
+  if (dub !== me) return;
+  if (!ok) { dubMsg = miss ? "이 컴퓨터에 녹음 파일이 없어요. 녹음을 받은 컴퓨터에서 틀어 주세요." : "녹음이 없어요."; stopDub(); render(); return; }
+  dubMsg = miss ? `녹음 ${miss}개는 이 컴퓨터에 없어서 빼고 틀어요.` : "";
+  clock.setMuted(true); clock.seek(T[0].a); clock.play(); mixer.start();
+  const end = T[T.length - 1].b;
+  me.timer = setInterval(() => {
+    if (dub !== me) return;
+    const t = clock.time(), s = T.findIndex((x) => t >= x.a - 0.05 && t < x.b);
+    if (E.S.phase === "stage" && s >= 0 && (E.S.stage.team !== team || E.S.stage.seg !== s)) act({ action: "stage", team, seg: s });
+    if (t >= end - 0.1) { stopDub(); render(); }
+  }, 200);
+  render();
+}
+async function hear(team, seg, ch) {
+  if (hearing) { hearing.pause(); hearing = null; }
+  const m = ((E.S.voices[team] || {})[seg] || {})[ch]; if (!m) return;
+  const blob = await getVoice(team, seg, ch, m);
+  if (!blob) { alertMsg("이 컴퓨터에 녹음 파일이 없어요."); return; }
+  hearing = new Audio(URL.createObjectURL(blob)); hearing.play().catch(() => {});
+}
+function alertMsg(t) { dubMsg = t; render(); setTimeout(() => { if (dubMsg === t) { dubMsg = ""; render(); } }, 4000); }
 /* 더빙 준비: 1차시 릴레이 소설과 잇기 (이 컴퓨터에서 한 릴레이 소설 수업을 불러와요) */
 function relayLessons() { try { return JSON.parse(store.get("rsl-relay-lessons") || "[]"); } catch (e) { return []; } }
 function linkBox() {
@@ -338,18 +449,36 @@ function poster(t, withRoles) {
     ${bd ? TripBoard.chosenHtml(bd, p.pick) + `<div style="font-size:14px;font-weight:700;color:${st.ok ? "var(--ok)" : st.left < 0 ? "var(--red)" : "var(--dim)"}">${esc(st.msg)}</div>` : ""}${acts.length ? `<ul class="learn">${acts.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}${p.food ? `<div class="learn">🍜 ${esc(p.food)}</div>` : ""}<div class="pr">${p.price ? p.price + " 달러" : ""}</div>
     ${[p.pitch0, p.pitch1, p.pitch2].filter(Boolean).map((x) => `<div class="learn" style="font-size:15px;color:var(--ink-2)">💬 ${esc(x)}</div>`).join("")}${roles}</div>`;
 }
-/* 장면 영상: 유튜브(소리 끔/켬) 또는 이 컴퓨터의 영상 파일. 화면을 다시 그려도 영상이 처음으로 돌아가지 않게 본문 밖(#dock)에 따로 둬요 */
+/* 장면 영상: 유튜브(소리 끔/켬) 또는 이 컴퓨터의 영상 파일. 화면을 다시 그려도 영상이 처음으로 돌아가지 않게 본문 밖(#dock)에 따로 둬요.
+   녹음한 더빙을 영상 시간에 맞춰 틀 수 있게 유튜브 플레이어(IFrame API)로 띄우고, 안 되면 그냥 영상 창으로 띄워요 */
+let dockP = null;
 function dock() {
-  const ph = E.S.phase, on = KIND === "dub" && ["write", "stage", "compare"].includes(ph), d = $("#dock");
-  d.hidden = !on; d.classList.toggle("small", ph === "write");
-  if (!on) { if (d.dataset.key) { d.innerHTML = ""; d.dataset.key = ""; } return; }
-  const c = E.S.cfg, mute = ph !== "compare", src = localVideo || ST.ytEmbed(c.url, c.start, c.end, mute), key = src + "|" + mute;
+  const ph = E.S.phase, c = E.S.cfg, d = $("#dock");
+  const on = KIND === "dub" && (["write", "record", "stage", "compare"].includes(ph) || (ph === "setup" && !!(c.url || localVideo)));
+  d.hidden = !on; d.classList.toggle("small", ph === "write" || ph === "record" || ph === "setup");
+  if (!on) { if (d.dataset.key) { stopDub(); if (dockP) dockP.destroy(); dockP = null; d.innerHTML = ""; d.dataset.key = ""; } return; }
+  const mute = !(ph === "compare" || ph === "setup"), id = DubPlay.ytId(c.url), key = [localVideo || id, c.start, c.end, mute].join("|");
   if (d.dataset.key === key) return;
+  stopDub(); if (dockP) dockP.destroy(); dockP = null;
   d.dataset.key = key;
-  const inner = localVideo ? `<video src="${esc(src)}" controls ${mute ? "muted" : ""} playsinline></video>`
-    : src ? `<iframe src="${esc(src)}" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>`
-    : `<div class="none">장면 영상을 '장면 준비'에서 넣으면 여기에 나와요.<br>넣지 않았다면 다른 창에서 ${mute ? "소리를 끄고 " : ""}틀어 주세요.</div>`;
-  d.innerHTML = `<div class="stagebox">${inner}</div><div style="text-align:center;color:#c9d9f6;font-size:14px;margin-top:6px">${mute ? "🔇 소리 없이 보는 장면" : "🔊 소리를 켜고 원래 장면 보기"}</div>`;
+  const cap = ph === "setup" ? "🔊 고른 장면 미리 보기" : mute ? "🔇 소리 없이 보는 장면" : "🔊 소리를 켜고 원래 장면 보기";
+  d.innerHTML = `<div class="stagebox" id="dockBox"><div class="none">${localVideo || id ? "영상을 불러오는 중…" : `장면 영상을 '장면 준비'에서 넣으면 여기에 나와요.<br>넣지 않았다면 다른 창에서 ${mute ? "소리를 끄고 " : ""}틀어 주세요.`}</div></div><div class="dockcap" id="dockCap">${cap}</div>`;
+  const box = $("#dockBox"), mine = () => d.dataset.key === key;
+  const got = (p) => { if (!mine()) return p.destroy(); dockP = p; watchDur(p, key); };
+  if (localVideo) DubPlay.videoPlayer(box, localVideo, { mute, controls: true }).then(got);
+  else if (id) DubPlay.ytPlayer(box, id, { mute, controls: true, start: c.start, end: c.end }).then(got).catch((e) => {
+    if (!mine()) return;
+    if (/막혀|찾을 수 없/.test(e.message)) { box.innerHTML = `<div class="none">${esc(e.message)}<br>다른 장면을 골라 주세요.</div>`; return; }
+    const src = ST.ytEmbed(c.url, c.start, c.end, mute);
+    box.innerHTML = `<iframe src="${esc(src)}" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>`;
+    $("#dockCap").innerHTML = `${cap} <b>· 유튜브 조종이 막혀 있어 녹음한 더빙은 영상 없이 소리만 틀어요</b>`;
+  });
+}
+/* 영상 길이를 알아 두면 디벗이 유튜브를 못 열어도 토막 길이에 맞춰 녹음할 수 있어요 */
+function watchDur(p, key, n) {
+  const d = p.duration();
+  if (d > 0) { if ($("#dock").dataset.key === key && Math.abs((+E.S.cfg.dur || 0) - d) > 0.5) act({ action: "cfg", cfg: { dur: Math.round(d * 10) / 10 } }); return; }
+  if ((n || 0) < 20) setTimeout(() => watchDur(p, key, (n || 0) + 1), 1000);
 }
 function bind() {
   document.querySelectorAll("[data-w]").forEach((b) => (b.onclick = () => { act({ action: "word", d: +b.dataset.w }); setTimeout(() => say(E.S.cfg.exprs[E.S.wordIndex].en), 100); }));
@@ -364,10 +493,15 @@ function bind() {
     if (r === 1 && E.S.cfg.board) { const notyet = E.activeTeams().filter((t) => !E.boardStatus(t.id).ok).map((t) => t.name); if (notyet.length && !confirm(`아직 예산을 딱 맞추지 못한 모둠이 있어요: ${notyet.join(", ")}\n그래도 1라운드를 시작할까요?`)) return; }
     act({ action: "round", round: r });
   }));
-  if ($("#f_file")) $("#f_file").onchange = (e) => { const f = e.target.files[0]; if (f) { localVideo = URL.createObjectURL(f); $("#saved").textContent = `영상 파일을 열었어요: ${f.name}`; } };
+  document.querySelectorAll("[data-preset]").forEach((b) => (b.onclick = () => pickPreset(b.dataset.preset)));
+  document.querySelectorAll("img[data-thumb]").forEach((im) => { const mark = () => { if (im.naturalWidth && im.naturalWidth <= 120) im.insertAdjacentHTML("afterend", '<span class="gone">영상을 찾을 수 없어요</span>'); }; if (im.complete) mark(); else im.onload = mark; });
+  document.querySelectorAll("[data-play]").forEach((b) => (b.onclick = () => playDub(+b.dataset.play)));
+  if ($("#stopDub")) $("#stopDub").onclick = () => { stopDub(); render(); };
+  document.querySelectorAll("[data-hear]").forEach((b) => (b.onclick = () => { const [t, s, ...ch] = b.dataset.hear.split(":"); hear(+t, +s, ch.join(":")); }));
+  if ($("#f_file")) $("#f_file").onchange = (e) => { const f = e.target.files[0]; if (f) { localVideo = URL.createObjectURL(f); e.target.blur(); render(); $("#saved").textContent = `영상 파일을 열었어요: ${f.name}`; } };
   document.querySelectorAll("[data-link]").forEach((b) => (b.onclick = () => {
     const x = relayLessons()[+b.dataset.link]; if (!x) return;
-    const sc = x.scene || {}, cfg = { link: { title: x.title, at: x.at, room: x.room, teams: x.teams }, title: x.title, titleKo: x.ko ? `${x.ko} · 뒷장면` : E.S.cfg.titleKo };
+    const sc = x.scene || {}, cfg = { preset: "", dur: 0, link: { title: x.title, at: x.at, room: x.room, teams: x.teams }, title: x.title, titleKo: x.ko ? `${x.ko} · 뒷장면` : E.S.cfg.titleKo };
     if (sc.url) Object.assign(cfg, { url: sc.url, start: +sc.end || 0, end: 0 });
     act({ action: "cfg", cfg }); store.set(CFG_KEY, JSON.stringify(E.S.cfg)); render();
     $("#saved").textContent = sc.url ? "불러왔어요. 뒷장면이 끝나는 시간(끝)을 넣고 저장해 주세요." : "불러왔어요.";
@@ -380,6 +514,8 @@ function bind() {
       chars: g("f_chars").split(",").map((x) => x.trim().replace(/[:<>]/g, "")).filter(Boolean).slice(0, 4) });
     else Object.assign(cfg, { budget: Math.max(100, +g("f_budget") || 1000), min: Math.max(50, +g("f_min") || 1000), max: Math.max(100, +g("f_max") || 1600), roundMin: Math.max(2, Math.min(15, +g("f_roundMin") || 6)), board: readBoard() });
     if (cfg.chars && cfg.chars.length < 1) cfg.chars = ["A", "B"];
+    if (KIND === "dub" && (cfg.url !== E.S.cfg.url || cfg.start !== +E.S.cfg.start || cfg.end !== +E.S.cfg.end)) cfg.dur = 0;
+    if (KIND === "dub" && E.S.cfg.preset && cfg.url !== E.S.cfg.url) cfg.preset = "";
     cfg.exprs = E.S.cfg.exprs.map((x, i) => ({ en: (document.querySelector(`[data-ex="${i}"][data-f="en"]`).value || "").trim(), ko: (document.querySelector(`[data-ex="${i}"][data-f="ko"]`).value || "").trim() })).filter((x) => x.en);
     if (!cfg.exprs.length) cfg.exprs = E.S.cfg.exprs;
     act({ action: "cfg", cfg });
@@ -387,6 +523,18 @@ function bind() {
     document.activeElement.blur(); render();
     $("#saved").textContent = "저장했어요 ✓";
   };
+}
+function pickPreset(id) {
+  const x = (window.RSL_DUB_SCENES || []).find((p) => p.id === id); if (!x) return;
+  const S = E.S, used = Object.keys(S.scripts).length || Object.keys(S.voices || {}).length;
+  if (used && !confirm(`이미 학생들이 쓴 대사나 녹음이 있어요. 장면을 '${x.titleKo}'(으)로 바꿀까요?\n인물 이름이 바뀌면 쓴 대사가 맞지 않을 수 있어요.`)) return;
+  const cfg = { preset: x.id, title: x.title, titleKo: x.titleKo, url: x.url, start: 0, end: 0, dur: 0, segs: x.segs, chars: x.chars.slice(), exprs: x.exprs.map((e) => ({ en: e.en, ko: e.ko })), real: "" };
+  const wasLinked = !!S.cfg.link; if (wasLinked) cfg.link = null;
+  localVideo = "";
+  act({ action: "cfg", cfg }); store.set(CFG_KEY, JSON.stringify(E.S.cfg));
+  if (document.activeElement) document.activeElement.blur();
+  render();
+  $("#saved").textContent = `'${x.titleKo}' 장면을 넣었어요 ✓${wasLinked ? " (1차시 잇기는 끊었어요)" : ""}`;
 }
 function timer() {
   const el = $("#tm"); if (!el || !E.S.running) return;
