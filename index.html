@@ -68,6 +68,18 @@
   .safe b { display:block; font-size:17px; margin-bottom:4px; }
   .safe span { font-size:14px; color:var(--dim); line-height:1.55; }
   .credit { margin-top:48px; }
+  .prog { margin-top:36px; }
+  .prog h2 { font-size:24px; margin:0 0 6px; color:#fff; text-shadow:0 2px 0 rgba(8,26,82,.5); }
+  .prog .sub2 { color:#fff; margin:0 0 14px; font-size:16px; text-shadow:0 1px 0 rgba(8,26,82,.5); }
+  .mods { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:16px; }
+  .mod { background:rgba(255,255,255,.97); border-radius:10px; box-shadow:var(--card-shadow); padding:22px 22px 20px; display:flex; flex-direction:column; }
+  .mod .when { font-size:14px; font-weight:800; color:var(--red); }
+  .mod h3 { font-size:24px; margin:4px 0 2px; } .mod .en { font-family:var(--px-font); color:var(--blue); font-size:15px; }
+  .mod p { font-size:15px; color:var(--ink-2); line-height:1.6; margin:10px 0 12px; flex:1; }
+  .mod .go2 { display:flex; gap:8px; flex-wrap:wrap; } .mod .go2 .btn { text-decoration:none; font-size:16px; padding:10px 16px; }
+  .pf { margin-top:14px; background:rgba(11,33,96,.62); color:#e3ecfb; border-radius:10px; padding:16px 20px; font-size:15px; line-height:1.7; }
+  .pf b { color:#ffe58a; }
+  @media (max-width: 900px) { .mods { grid-template-columns:1fr; } }
 
   @media (max-width: 900px) {
     .gnb nav { display:none; }
@@ -86,7 +98,7 @@
 <canvas id="bgScene" aria-hidden="true"></canvas>
 <header class="gnb"><div class="in">
   <a class="brand" href="index.html"><b>Relay Story Live</b><span>중3 전환기 영어</span></a>
-  <nav aria-label="바로가기"><a href="#flow">수업 흐름</a><a href="#safe">안전 장치</a><a href="demo.html">시연 모드</a></nav>
+  <nav aria-label="바로가기"><a href="#program">4차시 프로그램</a><a href="#flow">수업 흐름</a><a href="#safe">안전 장치</a><a href="demo.html">시연 모드</a></nav>
 </div></header>
 
 <section class="hero"><canvas id="heroCv" aria-hidden="true"></canvas><div class="in">
@@ -97,6 +109,7 @@
     <p class="lead2">단어 게임으로 몸을 풀고, 모둠 친구들과 이야기를 한 명씩 이어 쓰면 바로 영상으로 함께 봐요.<br>설치도 로그인도 없어요. 영어 선생님이 아니어도 화면 안내대로 하면 돼요.</p>
     <div class="cta">
       <a class="btn primary" id="host" href="host.html">▶ 수업 시작하기 (교사)</a>
+      <a class="btn" href="#program">4차시 프로그램 보기</a>
       <a class="btn" href="demo.html">시연 모드 열기</a>
     </div>
     <div id="hostNote"></div>
@@ -132,6 +145,24 @@
   </div>
 </div></section>
 
+<section class="prog" id="program"><div class="in">
+  <h2>4차시 프로그램 · Story, Scene, Trip</h2>
+  <p class="sub2">매 차시가 같은 순서로 흘러가요: 장면 보기 → 표현 익히기 → 모둠 쓰기 → 영어로 말하기 → 성찰일지. 한 차시씩 따로 해도 돼요.</p>
+  <div class="mods">
+    <div class="mod"><span class="when">1차시 · 45분</span><h3>릴레이 소설</h3><span class="en">Relay Story</span>
+      <p>장면 하나를 보고 그 뒤를 모둠이 한 명씩 이어 써요. 단어 게임으로 표현을 먼저 익히고, 다 쓰면 모둠 영상을 함께 보며 영어로 소개해요.</p>
+      <div class="go2"><a class="btn primary" data-host href="host.html">▶ 수업 시작</a><a class="btn" href="demo.html">시연</a></div></div>
+    <div class="mod"><span class="when">2~3차시 · 45분 × 2</span><h3>더빙 스튜디오</h3><span class="en">Dub Studio</span>
+      <p>소리를 끈 영화 장면을 보고 표정과 몸짓으로 대사를 써요. 장면에 맞춰 직접 더빙하고, 베스트 대사를 뽑은 뒤 실제 대사와 비교해요.</p>
+      <div class="go2"><a class="btn primary" data-host href="studio.html?m=dub">▶ 수업 시작</a><a class="btn" href="demo.html?m=dub">시연</a></div></div>
+    <div class="mod"><span class="when">4차시 · 45분</span><h3>여행 박람회</h3><span class="en">Travel Fair</span>
+      <p>모둠이 여행사가 되어 여행 상품 포스터를 만들어요. 판매원과 손님이 되어 영어로 질문하고 흥정해서 가상 화폐로 사고, 구매 이유를 영어로 써요.</p>
+      <div class="go2"><a class="btn primary" data-host href="studio.html?m=trip">▶ 수업 시작</a><a class="btn" href="demo.html?m=trip">시연</a></div></div>
+  </div>
+  <div class="pf"><b>포트폴리오 모으기</b> · 학생은 매 차시 끝에 디벗으로 성찰일지(기억에 남는 영어 문장, 그 상황, 이유)를 써요. 선생님 화면의 <b>자가평가</b>로 자신감 체크 3문항을 시작 전(1차시) · 중간(2차시 끝) · 끝(4차시)에 띄워요.
+    차시가 끝나면 선생님 화면 오른쪽 위 <b>⬇ 결과 내려받기</b>를 눌러 주세요. 학생 글, 성찰일지, 자가평가가 닉네임별로 엑셀 파일에 담겨요. '새 수업'을 누르면 기록이 지워지니 그 전에 받아 두세요.</div>
+</div></section>
+
 <section class="strip" id="safe"><div class="in">
   <h2>안전 장치</h2>
   <div class="box">
@@ -155,6 +186,7 @@
   document.getElementById("credit").textContent = C.credit || "";
   if (!C.firebase) {
     document.getElementById("host").href = "host.html?demo=1";
+    document.querySelectorAll("[data-host]").forEach((a) => (a.href += (a.href.includes("?") ? "&" : "?") + "demo=1"));
     document.getElementById("hostNote").textContent = "아직 Firebase 설정 전이라 이 컴퓨터 안에서만 연결되는 시연 모드로 열려요.";
   }
   const go = () => { const c = document.getElementById("code").value.trim().toUpperCase(); if (c) location.href = "play.html?r=" + encodeURIComponent(c) + (C.firebase ? "" : "&demo=1"); };

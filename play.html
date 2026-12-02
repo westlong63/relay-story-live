@@ -324,10 +324,11 @@ function topicOf(t) {
   return l ? Object.assign({}, l, { characters: Object.keys(l.characters).filter((n) => n !== "Narrator") }) : null;
 }
 const banned = () => window.RSL_CONTENT.banned.concat((V && V.bannedX) || []);
-const hkOf = (v) => { const held = v.held || {}, g = v.guess || {}; return [v.phase, v.me ? 1 : 0, v.write && v.write.round, v.write && v.write.done, v.write && v.write.started, held.id, held.submitted, v.turn && v.turn.me, v.quiz, v.quizGame, v.me ? curGame() : "", v.wordIndex, v.watching && v.watching.id, g.story, g.state].join("|"); };
+const hkOf = (v) => { const held = v.held || {}, g = v.guess || {}; return [v.phase, v.me ? 1 : 0, v.write && v.write.round, v.write && v.write.done, v.write && v.write.started, held.id, held.submitted, v.turn && v.turn.me, v.quiz, v.quizGame, v.me ? curGame() : "", v.wordIndex, v.watching && v.watching.id, g.story, g.state, v.check && v.check.when, v.check && v.check.done, !!v.journal].join("|"); };
 let lastLive = "";
 function onView(v) {
   if (!v) return;
+  if (v.kind) { location.replace("splay.html" + location.search); return; } /* 더빙 스튜디오·여행 박람회 수업이면 그 화면으로 */
   const T = topicOf(v.topic);
   if (!T) { $("#main").innerHTML = `<div class="card"><h2>화면을 새로고침해 주세요</h2><p class="dim">수업 내용이 새로 바뀌었어요.</p><button onclick="location.reload()">새로고침</button></div>`; return; }
   v.topic = T;
@@ -361,7 +362,7 @@ function render() {
   if (!V.me) return rJoin();
   const t = V.team;
   const head = `<div class="top"><span style="display:flex;align-items:center;gap:8px;min-width:0">${FRAMED ? "" : `<a class="homeBtn" id="homeBtn" href="index.html" aria-label="처음 화면으로">🏠 처음</a>`}<span>${esc(V.me.name)} · <b style="color:${t.color}">${esc(t.name)}</b></span></span><span>${esc(V.topic.title)}</span></div>`;
-  $("#main").innerHTML = head + ({ topic: rTopic, words: rWords, write: rWrite, video: rVideo, watch: rWatch }[V.phase])();
+  $("#main").innerHTML = head + (V.check && !V.check.done ? rCheck() : "") + ({ topic: rTopic, words: rWords, write: rWrite, video: rVideo, watch: rWatch }[V.phase])();
   document.body.classList.toggle("fishing", !!($("#fishRoot") || $("#runRoot")));
   bind(); paintLive();
   if ($("#fishRoot")) fishMount();
@@ -857,11 +858,36 @@ function rWatch() {
       ${others.map((t) => `<button class="teamBtn ${V.voted === t.id ? "sel" : ""}" data-vote="${t.id}" style="--c:${t.color}">${esc(t.name)} ${V.voted === t.id ? "✔" : ""}</button>`).join("")}
       <p class="dim">영상을 다 본 뒤에 바꿔도 돼요.</p></div>
     ${V.clue && w ? "" : `<div class="card"><h2>우리 반 영상관</h2><p class="dim">수업이 끝나도 모든 이야기 영상을 다시 볼 수 있어요.${V.myStory ? " 우리 모둠 이야기도 있어요!" : ""}</p>
-      <a href="${gal}${V.myStory ? "&s=" + V.myStory : ""}" target="_blank"><button>영상관 열기 ↗</button></a></div>`}`; /* 사건 영상은 범인을 먼저 보면 안 되니까 영상관은 시상식에서 열려요 */
+      <a href="${gal}${V.myStory ? "&s=" + V.myStory : ""}" target="_blank"><button>영상관 열기 ↗</button></a></div>`}${rJournal()}`; /* 사건 영상은 범인을 먼저 보면 안 되니까 영상관은 시상식에서 열려요 */
+}
+
+/* ---------- 포트폴리오: 자신감 체크 (교사가 켰을 때), 성찰일지 (함께 보기 때) ---------- */
+const ckSel = [];
+function rCheck() {
+  return `<div class="card" style="box-shadow:0 0 0 3px #ffd23f"><h2>자신감 체크 (${esc(V.check.when)})</h2><p class="dim" style="margin:0">정답은 없어요. 지금 내 마음과 가까운 것을 골라요.</p>
+    ${V.check.items.map((q, i) => `<label style="color:var(--ink);font-size:15px">${i + 1}. ${esc(q)}</label><div class="rx" style="grid-template-columns:repeat(4,1fr)">${["전혀 아니다", "아니다", "그렇다", "매우 그렇다"].map((t, k) => `<button style="font-size:14px;padding:10px 0;${ckSel[i] === k + 1 ? "color:#fff;background:linear-gradient(#5d9cff,#2f6fe8 55%,#2459cc)" : ""}" data-sc="${i}" data-v="${k + 1}">${t}</button>`).join("")}</div>`).join("")}
+    <button class="primary" id="ckSend">보내기</button><div class="warn" id="ckm"></div></div>`;
+}
+function rJournal() {
+  const j = V.journal || {};
+  return `<div class="card"><h2>📝 성찰일지</h2><p class="dim" style="margin:0">영상을 다 보고 써요. 맞춤법은 신경 쓰지 않아도 돼요.</p>
+    <label style="color:var(--ink)">1. 오늘 내가 쓰거나 말한 영어 문장 중 가장 기억에 남는 것</label>
+    <div>${(V.mineLines || []).map((m) => `<button class="mini" data-jt2="${esc(m)}">${esc(m)}</button>`).join("")}</div>
+    <input id="j1" maxlength="200" value="${esc(j.text || "")}" placeholder="위에서 누르거나 직접 써요">
+    <label style="color:var(--ink)">2. 그 문장을 쓴 상황</label><textarea id="j2" maxlength="200" style="min-height:70px" placeholder="예: 친구가 쓴 사건 뒤를 이어 쓸 때">${esc(j.where || "")}</textarea>
+    <label style="color:var(--ink)">3. 기억에 남은 이유</label><textarea id="j3" maxlength="300" style="min-height:70px" placeholder="예: 오늘 배운 단어를 처음 써 봐서">${esc(j.why || "")}</textarea>
+    <button class="primary" id="jSend">보내기</button><div id="jm2" class="${V.journal ? "ok" : "warn"}">${V.journal ? "보냈어요 ✓ (고쳐서 다시 보내도 돼요)" : ""}</div></div>`;
+}
+function bindPortfolio() {
+  document.querySelectorAll("[data-sc]").forEach((b) => b.onclick = () => { ckSel[+b.dataset.sc] = +b.dataset.v; render(); });
+  if ($("#ckSend")) $("#ckSend").onclick = async () => { const r = await link.send("check", { ans: V.check.items.map((_, i) => ckSel[i] || 0) }); if (!r.ok) $("#ckm").textContent = r.msg || "다시 눌러 주세요"; };
+  document.querySelectorAll("[data-jt2]").forEach((b) => b.onclick = () => { $("#j1").value = b.dataset.jt2; });
+  if ($("#jSend")) $("#jSend").onclick = async () => { const r = await link.send("journal", { text: $("#j1").value, where: $("#j2").value, why: $("#j3").value }); $("#jm2").className = r.ok ? "ok" : "warn"; $("#jm2").textContent = r.ok ? "보냈어요 ✓" : r.msg || "다시 눌러 주세요"; };
 }
 
 /* ---------- 버튼 ---------- */
 function bind() {
+  bindPortfolio();
   const hb = $("#homeBtn"); if (hb) hb.onclick = (e) => { if (!confirm("처음 화면으로 나갈까요?\n같은 참여 코드로 다시 들어오면 이어서 할 수 있어요.")) e.preventDefault(); };
   document.querySelectorAll("[data-say]").forEach((b) => b.onclick = () => playWord(V.topic.words[+b.dataset.say]));
   document.querySelectorAll("[data-sayex]").forEach((b) => b.onclick = () => playWord(V.topic.words[+b.dataset.sayex], true));

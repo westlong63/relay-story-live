@@ -119,7 +119,7 @@
   <button class="step" data-p="video"><span class="n">04</span>AI 영상</button>
   <button class="step" data-p="watch"><span class="n">05</span>함께 보기</button>
   <span class="sp"></span>
-  <span class="meta"><a class="homeBtn" id="homeBtn" href="index.html">🏠 처음 화면</a><span id="mode" class="badge"></span><span id="count" class="dim"></span><span class="code" id="codeTop"></span></span>
+  <span class="meta"><a class="homeBtn" id="homeBtn" href="index.html">🏠 처음 화면</a><select id="ckSel" title="학생 디벗에 자신감 자가평가 3문항을 띄워요" style="font-size:13px;padding:5px 6px;border-radius:4px"><option value="">자가평가 끄기</option><option>시작 전</option><option>중간</option><option>끝</option></select><button class="mini" id="dl" title="이야기·성찰일지·자가평가를 엑셀 파일로">⬇ 결과 내려받기</button><span id="mode" class="badge"></span><span id="count" class="dim"></span><span class="code" id="codeTop"></span></span>
 </header>
 <main id="main">불러오는 중…</main>
 <div id="stageWrap" hidden style="padding:0 30px">
@@ -228,6 +228,13 @@ function onEvent(kind, data) {
   if (kind === "react" && V && V.phase === "watch") floatEmoji(EMO[data.emoji]);
 }
 
+/* ---------- 포트폴리오: 결과 내려받기, 자신감 자가평가 ---------- */
+$("#dl").onclick = () => {
+  const blob = new Blob([E.csv()], { type: "text/csv;charset=utf-8" }), a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = `릴레이소설_${E.S.room}_${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+};
+$("#ckSel").onchange = (e) => act({ action: "check", on: !!e.target.value, when: e.target.value });
+
 /* ---------- 그리기 ---------- */
 document.querySelectorAll(".step").forEach((b) => b.onclick = () => act({ action: "phase", phase: b.dataset.p }));
 document.addEventListener("keydown", (e) => {
@@ -247,6 +254,7 @@ function render() {
   document.querySelectorAll(".step").forEach((b) => b.classList.toggle("on", b.dataset.p === V.phase));
   $("#count").textContent = `참여 ${V.players.length}명`;
   $("#codeTop").textContent = V.room;
+  $("#ckSel").value = E.S.check.on ? E.S.check.when : "";
   $("#foot").hidden = V.phase === "topic" || V.phase === "watch";
   /* 쓰기 화면에서는 모둠 카드를 가리지 않게 작게 접어 둬요 (누르면 QR이 펴져요) */
   if (V.phase !== "write") footOpen = false;

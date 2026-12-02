@@ -1,0 +1,317 @@
+/* Relay Story Live · 2~4차시 모듈 엔진 (교사 화면 브라우저 안에서 돌아감)
+   더빙 스튜디오(dub): 장면 준비 → 표현 → 대사 쓰기 → 더빙 무대 → 실제 대사 비교 → 성찰일지
+   여행 박람회(trip): 준비 → 표현 → 상품 만들기 → 여행 박람회(판매원·손님, 2라운드) → 결과 → 성찰일지
+   릴레이 소설(js/engine.js)과 같은 연결 모듈(js/bus.js)을 씁니다. 학생 디벗은 행동만 보내고 자기 화면 정보만 받아요. */
+(function (global) {
+  "use strict";
+  const TEAM_COLORS = ["#E0582B", "#2C67BE", "#6A4FC9", "#1E8A4C", "#C48A00", "#D23F7A"];
+  const TEAM_NAMES = ["Team Sunrise", "Team Ocean", "Team Galaxy", "Team Forest", "Team Star", "Team Candy"];
+  const clean = (s, max) => String(s == null ? "" : s).replace(/\r/g, "").replace(/[<>]/g, "").slice(0, max || 200).trim();
+  const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const ascii = (s) => /^[\x00-\x7f]+$/.test(s);
+
+  const MODS = {
+    dub: {
+      name: "더빙 스튜디오", en: "Dub Studio", periods: "2~3차시",
+      phases: [["setup", "장면 준비"], ["words", "표현"], ["write", "대사 쓰기"], ["stage", "더빙 무대"], ["compare", "실제 대사 비교"], ["reflect", "성찰일지"]],
+    },
+    trip: {
+      name: "여행 박람회", en: "Travel Fair", periods: "4차시",
+      phases: [["setup", "준비"], ["words", "표현"], ["make", "상품 만들기"], ["fair", "여행 박람회"], ["result", "결과"], ["reflect", "성찰일지"]],
+    },
+  };
+
+  /* 기본값: 교사가 준비 화면에서 바꿔요. 실제 영화 대사는 넣지 않았어요 (교사가 고른 장면의 대사를 직접 넣어요) */
+  const DUB_CFG = {
+    title: "Our Scene", titleKo: "우리 장면", url: "", start: 0, end: 0, segs: 4, chars: ["A", "B"],
+    exprs: [
+      { en: "No way!", ko: "말도 안 돼!" }, { en: "I can't believe it.", ko: "믿을 수가 없어." },
+      { en: "What are you doing?", ko: "너 뭐 하는 거야?" }, { en: "Watch out!", ko: "조심해!" },
+      { en: "Let's get out of here!", ko: "여기서 나가자!" }, { en: "I'm so sorry.", ko: "정말 미안해." },
+    ],
+    real: "",
+  };
+  const TRIP_CFG = {
+    title: "Sinseo Travel Fair", titleKo: "신서 여행 박람회", budget: 500, min: 500, max: 800, roundMin: 6,
+    exprs: [
+      { en: "How about a trip to Jeju?", ko: "제주 여행은 어때요?" }, { en: "You can swim there.", ko: "거기서 수영할 수 있어요." },
+      { en: "It's famous for its beaches.", ko: "그곳은 해변으로 유명해요." }, { en: "How much is it?", ko: "얼마예요?" },
+      { en: "Can you give us a discount?", ko: "깎아 주실 수 있어요?" }, { en: "It's a deal!", ko: "좋아요, 거래 성사!" },
+    ],
+  };
+  const TRIP_Q = ["How much is it?", "What can we do there?", "What can we eat there?", "Why should we go there?", "How long is the trip?"];
+  const CHECK_ITEMS = [
+    "나는 영어로 내 생각을 쓸 수 있다는 자신감이 있다.",
+    "나는 영어로 내 생각을 친구에게 말할 수 있다는 자신감이 있다.",
+    "나는 영어 문장이 완벽하지 않아도 내 생각을 전달하려고 시도한다.",
+  ];
+
+  function freshState(kind, room, cfg) {
+    const S = {
+      kind, v: 1, room: room || "", phase: "setup", created: Date.now(),
+      cfg: JSON.parse(JSON.stringify(cfg || (kind === "dub" ? DUB_CFG : TRIP_CFG))),
+      teams: TEAM_NAMES.map((n, i) => ({ id: i, name: n, color: TEAM_COLORS[i] })),
+      players: {}, wordIndex: 0, quiz: {}, journal: {}, check: { on: false, when: "", ans: {} },
+    };
+    if (kind === "dub") Object.assign(S, { roles: {}, scripts: {}, stage: { team: -1, seg: 0 }, votes: {}, matches: {} });
+    else Object.assign(S, { prods: {}, role: {}, round: 0, endsAt: 0, running: false, visits: {}, offers: [], bought: {}, sales: {}, reasons: {} });
+    return S;
+  }
+
+  class Studio {
+    constructor(kind, saved, opts) {
+      opts = opts || {};
+      this.kind = kind;
+      this.M = MODS[kind];
+      this.S = saved && saved.kind === kind && saved.teams ? saved : freshState(kind, opts.room, opts.cfg);
+      this.banned = (global.RSL_CONTENT ? global.RSL_CONTENT.banned : []).concat(opts.extraBanned || []);
+      this.realNames = opts.realNames || [];
+    }
+    bump() { this.S.v++; }
+    members(t) { return Object.values(this.S.players).filter((p) => p.team === t).sort((a, b) => a.joined - b.joined); }
+    activeTeams() { return this.S.teams.filter((t) => this.members(t.id).length); }
+    hits(text) {
+      const out = [], low = String(text).toLowerCase();
+      for (const w of this.banned) if (ascii(w) ? new RegExp("\\b" + escRe(w.toLowerCase()) + "\\w*", "i").test(low) : text.includes(w)) out.push("금지어: " + w);
+      for (const n of this.realNames) if (n && (ascii(n) ? new RegExp("\\b" + escRe(n) + "\\b", "i").test(text) : text.includes(n))) out.push("실명: " + n);
+      return out;
+    }
+    /* 금지어·실명이 있으면 저장하지 않고 고칠 곳을 알려 줘요 */
+    guard(text) { const h = this.hits(text); return h.length ? { ok: false, msg: `고쳐 주세요 → ${h.join(", ")}` } : null; }
+
+    /* ---------- 교사 행동 ---------- */
+    hostAction(b) {
+      const S = this.S;
+      switch (b.action) {
+        case "phase": if (!this.M.phases.some(([p]) => p === b.phase)) return false; S.phase = b.phase; if (b.phase === "words") S.wordIndex = 0; break;
+        case "cfg": S.cfg = Object.assign(S.cfg, b.cfg); break;
+        case "word": S.wordIndex = Math.max(0, Math.min(S.cfg.exprs.length - 1, S.wordIndex + (b.d || 0))); break;
+        case "check": S.check.on = !!b.on; S.check.when = clean(b.when, 20); break;
+        case "stage": S.stage = { team: b.team, seg: Math.max(0, Math.min(S.cfg.segs - 1, b.seg || 0)) }; break;
+        case "round": /* 여행 박람회: 라운드 시작·멈춤 */
+          if (b.round) { S.round = b.round; S.running = true; S.endsAt = Date.now() + S.cfg.roundMin * 60000; }
+          else { S.running = false; S.endsAt = 0; for (const o of S.offers) if (o.status === "open") o.status = "closed"; }
+          break;
+        case "role": if (S.players[b.pid]) S.role[b.pid] = b.role === "seller" ? "seller" : "buyer"; break;
+        case "kick": delete S.players[b.pid]; break;
+        case "reset": { const keep = S.cfg, room = S.room; this.S = freshState(this.kind, room, keep); break; }
+        default: return false;
+      }
+      this.bump();
+      return true;
+    }
+    /* 1초마다 교사 화면이 부름: 박람회 시간이 끝나면 라운드를 멈춰요 */
+    tick() {
+      const S = this.S;
+      if (this.kind === "trip" && S.running && S.endsAt && Date.now() >= S.endsAt) { this.hostAction({ action: "round", round: 0 }); return true; }
+      return false;
+    }
+
+    /* ---------- 학생 행동 ---------- */
+    playerAction(pid, type, body) {
+      const S = this.S, p = S.players[pid];
+      body = body || {};
+      if (type === "join") {
+        const name = clean(body.name, 12), team = +body.team;
+        if (!name) return { ok: false, msg: "닉네임을 써 주세요" };
+        if (!S.teams[team]) return { ok: false, msg: "모둠을 골라 주세요" };
+        const g = this.guard(name); if (g) return g;
+        if (Object.values(S.players).some((x) => x.id !== pid && x.name.toLowerCase() === name.toLowerCase())) return { ok: false, msg: "같은 닉네임이 있어요. 다른 별명을 써 주세요" };
+        const old = S.players[pid];
+        S.players[pid] = { id: pid, name, team, joined: old ? old.joined : Date.now() };
+        if (this.kind === "trip" && !S.role[pid]) { const n = this.members(team).length; S.role[pid] = n % 2 ? "seller" : "buyer"; }
+        this.bump(); return { ok: true };
+      }
+      if (!p) return { ok: false, msg: "먼저 입장해 주세요" };
+      const fn = this["a_" + type];
+      if (!fn) return { ok: false, msg: "알 수 없는 행동" };
+      const r = fn.call(this, p, body);
+      if (r && r.ok !== false) this.bump();
+      return r || { ok: true };
+    }
+    a_ans(p, b) { const qi = +b.qi; if (!(qi >= 0 && qi < this.S.cfg.exprs.length)) return { ok: false }; (this.S.quiz[p.id] = this.S.quiz[p.id] || {})[qi] = { ok: !!b.ok, tries: Math.max(1, +b.tries || 1) }; return { ok: true }; }
+    a_journal(p, b) {
+      const j = { text: clean(b.text, 200), where: clean(b.where, 200), why: clean(b.why, 300), at: Date.now() };
+      if (!j.text) return { ok: false, msg: "기억에 남는 영어 문장을 써 주세요" };
+      const g = this.guard(j.text + " " + j.where + " " + j.why); if (g) return g;
+      this.S.journal[p.id] = j; return { ok: true };
+    }
+    a_check(p, b) { const a = (b.ans || []).slice(0, CHECK_ITEMS.length).map((x) => Math.max(1, Math.min(4, +x || 0))); if (a.length < CHECK_ITEMS.length) return { ok: false, msg: "모든 문항에 답해 주세요" }; this.S.check.ans[p.id] = { a, when: this.S.check.when, at: Date.now() }; return { ok: true }; }
+    /* 더빙: 역할 고르기, 토막별 대사 저장, 베스트 대사 투표, 실제 대사와 짝짓기 */
+    a_role(p, b) {
+      if (this.kind === "trip") { if (this.S.phase !== "make") return { ok: false, msg: "역할은 상품 만들기 시간에 바꿀 수 있어요" }; this.S.role[p.id] = b.role === "seller" ? "seller" : "buyer"; return { ok: true }; }
+      const c = this.S.cfg.chars.indexOf(b.char); if (c < 0) return { ok: false }; this.S.roles[p.id] = this.S.cfg.chars[c]; return { ok: true };
+    }
+    a_line(p, b) {
+      const S = this.S, seg = +b.seg, ch = S.roles[p.id];
+      if (!ch) return { ok: false, msg: "먼저 역할을 골라 주세요" };
+      if (!(seg >= 0 && seg < S.cfg.segs)) return { ok: false };
+      const text = clean(b.text, 160), g = this.guard(text); if (g) return g;
+      const sc = (S.scripts[p.team] = S.scripts[p.team] || {}), row = (sc[seg] = sc[seg] || {});
+      if (text) row[ch] = text; else delete row[ch];
+      return { ok: true, slow: true };
+    }
+    a_vote(p, b) { const t = +b.team; if (t === p.team || !this.S.teams[t]) return { ok: false, msg: "다른 모둠의 대사에 투표해요" }; (this.S.votes[p.id] = this.S.votes[p.id] || {})[t] = clean(b.key, 20); return { ok: true }; }
+    a_match(p, b) {
+      const ours = clean(b.ours, 160), g = this.guard(ours); if (g) return g;
+      this.S.matches[p.id] = { real: clean(b.real, 160), ours, at: Date.now() }; return { ok: true };
+    }
+    /* 여행: 상품 칸 고치기, 부스 질문, 가격 제안, 판매원 수락·거절, 구매 이유 */
+    a_prod(p, b) {
+      const S = this.S, f = String(b.field || "");
+      if (!/^(agency|place|title|food|price|act[0-2]|pitch[0-2])$/.test(f)) return { ok: false };
+      const pr = (S.prods[p.team] = S.prods[p.team] || {});
+      if (f === "price") { const v = Math.round(+b.value || 0); pr.price = Math.max(S.cfg.min, Math.min(S.cfg.max, v)); return { ok: true, slow: true }; }
+      const v = clean(b.value, f.startsWith("pitch") ? 140 : 60), g = this.guard(v); if (g) return g;
+      pr[f] = v; return { ok: true, slow: true };
+    }
+    roleOf(pid) { const r = this.S.role[pid] || "buyer"; return this.S.round === 2 ? (r === "seller" ? "buyer" : "seller") : r; }
+    wallet(team, round) { const b = (this.S.bought[team] || {})[round]; return this.S.cfg.budget - (b ? b.price : 0); }
+    a_visit(p, b) {
+      const S = this.S, booth = +b.booth;
+      if (!S.running || this.roleOf(p.id) !== "buyer") return { ok: false, msg: "지금은 손님 차례가 아니에요" };
+      if (booth === p.team || !S.prods[booth]) return { ok: false };
+      const q = clean(b.q, 80); if (!q) return { ok: false, msg: "질문을 하나 골라 주세요" };
+      const g = this.guard(q); if (g) return g;
+      ((S.visits[p.id] = S.visits[p.id] || {})[S.round] = S.visits[p.id][S.round] || {})[booth] = q;
+      return { ok: true };
+    }
+    a_offer(p, b) {
+      const S = this.S, booth = +b.booth, price = Math.round(+b.price || 0), r = S.round;
+      if (!S.running || this.roleOf(p.id) !== "buyer") return { ok: false, msg: "지금은 손님 차례가 아니에요" };
+      if (!((S.visits[p.id] || {})[r] || {})[booth]) return { ok: false, msg: "먼저 판매원에게 영어로 질문하고 '질문했어요'를 눌러 주세요" };
+      if ((S.bought[p.team] || {})[r]) return { ok: false, msg: "우리 모둠은 이번 라운드에 이미 샀어요" };
+      if (!(price > 0) || price > this.wallet(p.team, r)) return { ok: false, msg: `우리 모둠 지갑은 ${this.wallet(p.team, r)}달러예요` };
+      for (const o of S.offers) if (o.buyer === p.id && o.status === "open") o.status = "closed";
+      S.offers.push({ id: "o" + S.offers.length + "_" + (Date.now() % 100000), buyer: p.id, buyerName: p.name, bteam: p.team, booth, price, round: r, status: "open", at: Date.now() });
+      return { ok: true };
+    }
+    a_decide(p, b) {
+      const S = this.S, o = S.offers.find((x) => x.id === b.id);
+      if (!o || o.status !== "open") return { ok: false, msg: "이미 끝난 제안이에요" };
+      if (o.booth !== p.team || this.roleOf(p.id) !== "seller") return { ok: false, msg: "우리 부스 판매원만 정할 수 있어요" };
+      if (!b.ok) { o.status = "no"; return { ok: true }; }
+      if ((S.bought[o.bteam] || {})[o.round]) { o.status = "closed"; return { ok: false, msg: "그 모둠은 이미 다른 상품을 샀어요" }; }
+      o.status = "yes";
+      (S.bought[o.bteam] = S.bought[o.bteam] || {})[o.round] = { booth: o.booth, price: o.price, by: o.buyerName };
+      S.sales[o.booth] = (S.sales[o.booth] || 0) + o.price;
+      for (const x of S.offers) if (x.bteam === o.bteam && x.round === o.round && x.status === "open") x.status = "closed";
+      return { ok: true };
+    }
+    a_reason(p, b) { const t = clean(b.text, 300); if (!t) return { ok: false, msg: "이유를 써 주세요" }; const g = this.guard(t); if (g) return g; this.S.reasons[p.id] = { text: t, at: Date.now() }; return { ok: true }; }
+
+    /* ---------- 집계 ---------- */
+    quizRank() {
+      return this.activeTeams().map((t) => {
+        let ok = 0, n = 0;
+        for (const m of this.members(t.id)) for (const a of Object.values(this.S.quiz[m.id] || {})) { n++; if (a.ok && a.tries === 1) ok++; }
+        return { id: t.id, name: t.name, color: t.color, n, acc: n ? Math.round((100 * ok) / n) : 0 };
+      }).sort((a, b) => b.acc - a.acc || b.n - a.n);
+    }
+    scriptOf(team) {
+      const S = this.S, sc = S.scripts[team] || {}, out = [];
+      for (let s = 0; s < S.cfg.segs; s++) for (const ch of S.cfg.chars) { const t = (sc[s] || {})[ch]; if (t) out.push({ key: `${s}:${ch}`, seg: s, ch, text: t }); }
+      return out;
+    }
+    voteTally() {
+      const out = {};
+      for (const vs of Object.values(this.S.votes)) for (const [t, k] of Object.entries(vs)) { out[t] = out[t] || {}; out[t][k] = (out[t][k] || 0) + 1; }
+      return out;
+    }
+    bestLine(team) {
+      const tal = this.voteTally()[team] || {}, lines = this.scriptOf(team);
+      let best = null; for (const l of lines) if ((tal[l.key] || 0) > 0 && (!best || tal[l.key] > tal[best.key])) best = l;
+      return best ? Object.assign({ votes: tal[best.key] }, best) : null;
+    }
+    realLines() { return String(this.S.cfg.real || "").split(/\n+/).map((x) => x.trim()).filter(Boolean).slice(0, 30); }
+    salesRank() {
+      return this.activeTeams().map((t) => {
+        const pr = this.S.prods[t.id] || {}, sold = this.S.offers.filter((o) => o.booth === t.id && o.status === "yes").length;
+        return { id: t.id, name: t.name, color: t.color, agency: pr.agency || t.name, title: pr.title || "", sales: this.S.sales[t.id] || 0, sold };
+      }).sort((a, b) => b.sales - a.sales || b.sold - a.sold);
+    }
+
+    /* ---------- 화면 정보 ---------- */
+    pub() { return { kind: this.kind, mod: this.M.name, phase: this.S.phase, title: this.S.cfg.title, titleKo: this.S.cfg.titleKo, teams: this.S.teams.map((t) => ({ id: t.id, name: t.name, color: t.color, count: this.members(t.id).length })) }; }
+    playerView(pid) {
+      const S = this.S, p = S.players[pid];
+      const v = this.pub();
+      if (!p) return v;
+      v.me = { id: pid, name: p.name, team: p.team };
+      v.team = Object.assign({}, S.teams[p.team], { members: this.members(p.team).map((m) => m.name) });
+      v.exprs = S.cfg.exprs; v.wordIndex = S.wordIndex;
+      v.quizDone = Object.keys(S.quiz[pid] || {}).length;
+      v.journal = S.journal[pid] || null;
+      v.check = S.check.on ? { when: S.check.when, items: CHECK_ITEMS, done: !!(S.check.ans[pid] && S.check.ans[pid].when === S.check.when) } : null;
+      if (this.kind === "dub") {
+        v.chars = S.cfg.chars; v.segs = S.cfg.segs; v.role = S.roles[pid] || ""; v.script = S.scripts[p.team] || {};
+        v.takenBy = {}; for (const m of this.members(p.team)) if (S.roles[m.id]) (v.takenBy[S.roles[m.id]] = v.takenBy[S.roles[m.id]] || []).push(m.name);
+        if (S.phase === "stage") {
+          v.stage = { team: S.stage.team, seg: S.stage.seg, teamName: S.teams[S.stage.team] ? S.teams[S.stage.team].name : "" };
+          if (S.stage.team >= 0 && S.stage.team !== p.team) { v.stageLines = this.scriptOf(S.stage.team); v.myVote = (S.votes[pid] || {})[S.stage.team] || ""; }
+        }
+        if (S.phase === "compare") { v.real = this.realLines(); v.myMatch = S.matches[pid] || null; v.ours = this.scriptOf(p.team).map((l) => `${l.ch}: ${l.text}`); }
+        if (S.phase === "reflect") v.mine = this.scriptOf(p.team).filter((l) => l.ch === S.roles[pid]).map((l) => l.text);
+      } else {
+        v.cfg = { budget: S.cfg.budget, min: S.cfg.min, max: S.cfg.max }; v.qs = TRIP_Q;
+        v.prod = S.prods[p.team] || {}; v.baseRole = S.role[pid] || "buyer";
+        v.round = S.round; v.running = S.running; v.endsAt = S.endsAt; v.roleNow = this.roleOf(pid);
+        if (S.phase === "fair" || S.phase === "result") {
+          v.booths = this.activeTeams().filter((t) => t.id !== p.team && S.prods[t.id]).map((t) => Object.assign({ id: t.id, color: t.color, team: t.name }, S.prods[t.id]));
+          v.wallet = this.wallet(p.team, S.round || 1);
+          v.bought = S.bought[p.team] || {};
+          v.visited = ((S.visits[pid] || {})[S.round]) || {};
+          v.myOffers = S.offers.filter((o) => o.bteam === p.team && o.round === S.round).map((o) => ({ booth: o.booth, price: o.price, status: o.status, by: o.buyerName }));
+          v.incoming = S.offers.filter((o) => o.booth === p.team && o.round === S.round).map((o) => ({ id: o.id, team: S.teams[o.bteam].name, color: S.teams[o.bteam].color, by: o.buyerName, price: o.price, status: o.status })).slice(-12);
+          v.sales = S.sales[p.team] || 0;
+        }
+        if (S.phase === "result") {
+          v.rank = this.salesRank().map((r) => ({ agency: r.agency, sales: r.sales, sold: r.sold, color: r.color }));
+          v.reason = S.reasons[pid] || null;
+          v.boughtNames = {}; for (const [r, x] of Object.entries(v.bought)) { const pr = S.prods[x.booth] || {}; v.boughtNames[r] = { title: pr.title || pr.place || S.teams[x.booth].name, place: pr.place || "", price: x.price }; }
+        }
+        if (S.phase === "reflect") v.mine = [v.prod.pitch0, v.prod.pitch1, v.prod.pitch2].filter(Boolean);
+      }
+      return v;
+    }
+
+    /* ---------- 포트폴리오용 내려받기 (CSV, 엑셀에서 바로 열려요) ---------- */
+    csv() {
+      const S = this.S, rows = [];
+      const q = (x) => `"${String(x == null ? "" : x).replace(/"/g, '""')}"`;
+      const add = (...r) => rows.push(r.map(q).join(","));
+      const tn = (t) => (S.teams[t] ? S.teams[t].name : "");
+      add(`${this.M.name} (${this.M.en})`, S.cfg.title, new Date(S.created).toLocaleString("ko-KR"));
+      add();
+      if (this.kind === "dub") {
+        add("[모둠 대본]"); add("모둠", "토막", "인물", "대사", "받은 표");
+        const tal = this.voteTally();
+        for (const t of this.activeTeams()) for (const l of this.scriptOf(t.id)) add(t.name, l.seg + 1, l.ch, l.text, (tal[t.id] || {})[l.key] || 0);
+        add(); add("[실제 대사와 비교]"); add("닉네임", "모둠", "실제 대사", "같은 뜻의 우리 대사");
+        for (const [pid, m] of Object.entries(S.matches)) { const p = S.players[pid]; if (p) add(p.name, tn(p.team), m.real, m.ours); }
+      } else {
+        add("[여행 상품]"); add("모둠", "여행사", "여행지", "상품 이름", "할 일 1", "할 일 2", "할 일 3", "음식", "가격", "판매 멘트 1", "판매 멘트 2", "판매 멘트 3", "판매액");
+        for (const t of this.activeTeams()) { const p = S.prods[t.id] || {}; add(t.name, p.agency, p.place, p.title, p.act0, p.act1, p.act2, p.food, p.price, p.pitch0, p.pitch1, p.pitch2, S.sales[t.id] || 0); }
+        add(); add("[거래 기록]"); add("라운드", "산 모둠", "제안한 학생", "판 모둠", "가격", "결과");
+        for (const o of S.offers) add(o.round, tn(o.bteam), o.buyerName, tn(o.booth), o.price, { yes: "성사", no: "거절", closed: "취소", open: "대기" }[o.status]);
+        add(); add("[구매 이유]"); add("닉네임", "모둠", "쓴 글");
+        for (const [pid, r] of Object.entries(S.reasons)) { const p = S.players[pid]; if (p) add(p.name, tn(p.team), r.text); }
+      }
+      add(); add("[성찰일지]"); add("닉네임", "모둠", "기억에 남는 영어 문장", "그 문장을 쓴 상황", "기억에 남은 이유");
+      for (const [pid, j] of Object.entries(S.journal)) { const p = S.players[pid]; if (p) add(p.name, tn(p.team), j.text, j.where, j.why); }
+      add(); add("[자신감 자가평가 (1 전혀 아니다 ~ 4 매우 그렇다)]"); add("닉네임", "모둠", "시점", ...CHECK_ITEMS);
+      for (const [pid, c] of Object.entries(S.check.ans)) { const p = S.players[pid]; if (p) add(p.name, tn(p.team), c.when, ...c.a); }
+      return "﻿" + rows.join("\r\n");
+    }
+  }
+  Studio.MODS = MODS; Studio.DUB_CFG = DUB_CFG; Studio.TRIP_CFG = TRIP_CFG; Studio.CHECK_ITEMS = CHECK_ITEMS; Studio.TRIP_Q = TRIP_Q;
+  /* 유튜브 주소 → 소리 끈 채로 넣을 수 있는 주소 */
+  Studio.ytEmbed = (url, start, end, mute) => {
+    const m = String(url || "").match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/);
+    if (!m) return "";
+    const q = [`mute=${mute ? 1 : 0}`, "rel=0", "playsinline=1", "modestbranding=1"];
+    if (+start > 0) q.push("start=" + Math.floor(+start)); if (+end > 0) q.push("end=" + Math.floor(+end));
+    return `https://www.youtube-nocookie.com/embed/${m[1]}?${q.join("&")}`;
+  };
+  global.RSLStudio = Studio;
+})(window);

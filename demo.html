@@ -41,11 +41,12 @@
   document.getElementById("credit").textContent = (window.RSL_CONFIG || {}).credit || "";
   const room = "D" + RSLBus.newCode().slice(0, 4);
   const kids = [["Moonlight", 0], ["Pancake", 0], ["Blue Whale", 1], ["Sunny", 1]];
-  document.getElementById("hostF").src = `host.html?demo=1&r=${room}`;
+  const MOD = new URLSearchParams(location.search).get("m"), ST = MOD === "dub" || MOD === "trip";
+  document.getElementById("hostF").src = ST ? `studio.html?demo=1&m=${MOD}&r=${room}` : `host.html?demo=1&r=${room}`;
   const ph = document.getElementById("phones");
   kids.forEach(([n, t], i) => {
     const d = document.createElement("div"); d.className = "phone";
-    d.innerHTML = `<span class="lab">학생 디벗 ${i + 1} · ${n}</span><iframe data-w="420" data-h="820" src="play.html?demo=1&r=${room}&as=${i + 1}&name=${encodeURIComponent(n)}&team=${t}"></iframe>`;
+    d.innerHTML = `<span class="lab">학생 디벗 ${i + 1} · ${n}</span><iframe data-w="420" data-h="820" src="${ST ? "splay" : "play"}.html?demo=1&r=${room}&as=${i + 1}&name=${encodeURIComponent(n)}&team=${t}"></iframe>`;
     ph.appendChild(d);
   });
   function fit() {

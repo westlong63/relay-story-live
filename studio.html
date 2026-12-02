@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relay Story Live · 교사 화면</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts/pretendard/pretendardvariable-dynamic-subset.css">
+<link rel="stylesheet" href="css/app.css">
+<style>
+  header { display:flex; align-items:stretch; gap:4px; padding:0 24px; height:76px; background:var(--glass); color:#fff; box-shadow:0 1px 0 rgba(255,255,255,.18), 0 8px 24px rgba(8,24,70,.25); position:sticky; top:0; z-index:5; }
+  header .brand { display:flex; align-items:center; gap:10px; font-weight:800; font-size:19px; margin-right:16px; white-space:nowrap; color:#fff; }
+  header .brand .wordmark { font-size:18px; }
+  header .brand small { font-family:var(--font); font-size:14px; color:#ffe58a; font-weight:700; }
+  .step { background:transparent; border:0; border-radius:0; color:#c9d9f6; padding:0 13px; font-size:17px; font-weight:400; position:relative; white-space:nowrap; box-shadow:none !important; transform:none !important; text-shadow:none; filter:none !important; }
+  .step::after { content:""; position:absolute; left:10px; right:10px; bottom:10px; height:3px; background:transparent; }
+  .step:hover { color:#fff; } .step.on { color:#fff; font-weight:700; } .step.on::after { background:#ffd23f; }
+  .step .n { font-size:13px; color:#8fb0e6; margin-right:5px; } .step.on .n { color:#ffd23f; }
+  header .sp { flex:1; }
+  header .meta { display:flex; align-items:center; gap:10px; white-space:nowrap; color:#c9d9f6; }
+  .code { font-weight:800; letter-spacing:4px; color:#fff; padding:7px 12px 7px 16px; border-radius:4px; background:linear-gradient(#5d9cff, #2f6fe8 55%, #2459cc); box-shadow:inset 0 2px 0 rgba(255,255,255,.45), 0 0 0 2px #163f9e; }
+  header .badge { background:rgba(255,255,255,.12); color:#fff; box-shadow:0 0 0 2px rgba(255,255,255,.25); } header .badge.demo { color:#ffb4ad; }
+  body { padding-bottom:120px; }
+  main { padding:28px 32px 24px; margin:20px 24px 0; background:rgba(246,250,255,.93); border-radius:10px; box-shadow:0 0 0 2px rgba(255,255,255,.55), 0 20px 44px rgba(8,30,90,.28); min-height:calc(100vh - 220px); }
+  h1 { font-size:46px; margin:2px 0 10px; line-height:1.15; } h2 { font-size:26px; margin:0 0 12px; } h3 { margin:0 0 8px; }
+  .guide { background:var(--glass); color:#fff; border-radius:6px; box-shadow:inset 6px 0 0 #ffd23f; padding:12px 16px 12px 22px; font-size:17px; margin:0 0 16px; line-height:1.6; }
+  .guide b { color:#ffe58a; } .guide .dim { color:#c9dbff; display:block; font-size:15px; margin-top:4px; }
+  .row { display:flex; gap:20px; flex-wrap:wrap; align-items:flex-start; }
+  .grow { flex:1; min-width:320px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:14px; }
+  .team { background:#fff; border-radius:6px; box-shadow:inset 0 4px 0 var(--c), 0 0 0 2px var(--frame), 0 8px 18px rgba(13,44,120,.1); padding:16px; }
+  .team h3 { display:flex; align-items:baseline; gap:8px; font-size:20px; }
+  .qr { background:#fff; padding:10px; display:inline-block; } .qr svg { display:block; width:230px; height:230px; }
+  .bigcode { font-size:56px; font-weight:800; letter-spacing:8px; color:#fff; }
+  .form label { display:block; font-size:14px; color:var(--dim); margin:10px 0 4px; }
+  .form input, .form textarea, .form select { width:100%; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:10px; } .three { display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; }
+  .exrow { display:grid; grid-template-columns:1.2fr 1fr; gap:8px; margin-top:6px; }
+  .expr { font-size:84px; font-weight:800; letter-spacing:-.03em; line-height:1.1; margin:10px 0 4px; }
+  .exko { font-size:26px; color:var(--blue); font-weight:700; }
+  .rank div { display:grid; grid-template-columns:150px 1fr 60px; gap:10px; align-items:center; font-size:17px; padding:6px 0; }
+  .seg { padding:6px 0; border-top:2px dashed var(--frame); font-size:16px; line-height:1.5; } .seg:first-of-type { border-top:0; }
+  .seg .sn { display:inline-block; min-width:54px; font-weight:800; color:var(--red); font-size:14px; }
+  .seg i { color:#a2b2c8; font-style:normal; }
+  .stagebox { position:relative; background:#000; width:min(100%, calc(52vh * 16 / 9)); aspect-ratio:16/9; border-radius:6px; overflow:hidden; box-shadow:0 0 0 3px #0f2c73; margin:0 auto; }
+  .stagebox iframe, .stagebox video { position:absolute; inset:0; width:100%; height:100%; border:0; background:#000; }
+  .stagebox .none { color:#c9d9f6; display:flex; align-items:center; justify-content:center; height:100%; font-size:20px; text-align:center; padding:20px; line-height:1.6; }
+  .prompter { margin-top:14px; background:#0b2160; color:#fff; border-radius:8px; padding:18px 24px; box-shadow:0 0 0 3px #ffd23f; }
+  .prompter .l { font-size:34px; font-weight:700; line-height:1.4; margin:4px 0; } .prompter .l b { color:#ffd23f; margin-right:10px; }
+  .prompter .h { font-size:16px; color:#9fc4ff; }
+  .ctrl { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:12px; }
+  .ctrl button { font-size:17px; }
+  .tbtn { box-shadow:inset 0 4px 0 var(--c), inset 0 2px 0 #fff, 0 0 0 2px var(--frame-2), 0 4px 0 2px #7d9ed6 !important; }
+  .tbtn.on { background:linear-gradient(#f3f8ff, #dceaff); box-shadow:inset 0 4px 0 var(--c), 0 0 0 3px var(--blue), 0 4px 0 2px #1f56c8 !important; }
+  .poster { background:#fff; border-radius:8px; box-shadow:inset 0 6px 0 var(--c), 0 0 0 2px var(--frame), 0 8px 18px rgba(13,44,120,.12); padding:16px 18px; }
+  .poster .ag { font-size:14px; font-weight:800; color:var(--c); } .poster .tt { font-size:24px; font-weight:800; line-height:1.25; margin:2px 0; }
+  .poster .pl { font-size:16px; color:var(--blue); font-weight:700; } .poster ul { margin:8px 0 6px 18px; padding:0; font-size:16px; line-height:1.5; }
+  .poster .pr { font-size:28px; font-weight:800; color:var(--navy); font-variant-numeric:tabular-nums; }
+  .timer { font-size:84px; font-weight:800; color:var(--navy); font-variant-numeric:tabular-nums; line-height:1; } .timer.low { color:var(--red); }
+  .bar2 { height:30px; background:#dbe6f5; border-radius:4px; overflow:hidden; } .bar2 i { display:block; height:100%; background:var(--c); }
+  .lb div { display:grid; grid-template-columns:220px 1fr 120px; gap:12px; align-items:center; font-size:20px; padding:7px 0; }
+  .feed div { font-size:17px; padding:6px 0; border-bottom:1px dashed var(--frame); }
+  .best { font-size:40px; font-weight:800; color:var(--navy); }
+  .note { background:#fff; border-radius:6px; box-shadow:0 0 0 2px var(--frame); padding:12px 14px; font-size:17px; line-height:1.5; }
+  .note .who { font-size:13px; color:var(--dim); }
+  .notes { display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:10px; margin-top:12px; }
+  .foot { position:fixed; right:16px; bottom:16px; background:#fff; border-radius:6px; padding:10px 14px; display:flex; gap:12px; align-items:center; z-index:4; box-shadow:0 0 0 2px var(--frame), 0 10px 26px rgba(8,30,90,.25); }
+  .foot .qr { padding:0; } .foot .qr svg { width:90px; height:90px; }
+  .demobar { position:fixed; left:16px; bottom:16px; z-index:4; display:flex; gap:6px; flex-wrap:wrap; max-width:60vw; }
+  .demobar button { font-size:14px; padding:8px 12px; color:var(--red); }
+  .credit { position:static; }
+  #dock { margin:18px 24px 0; padding:14px; background:rgba(11,33,96,.62); border-radius:10px; }
+  #dock .stagebox { width:min(100%, calc(42vh * 16 / 9)); }
+  #dock.small .stagebox { width:min(100%, calc(30vh * 16 / 9)); }
+  .pill { display:inline-block; padding:3px 10px; border-radius:4px; background:#f1f6ff; box-shadow:0 0 0 2px var(--frame); font-size:15px; margin:3px 4px 0 0; }
+  .pill.sell { background:#fff3d6; box-shadow:0 0 0 2px #f0d38a; }
+  @media (min-width:1600px) { main { zoom:1.15; } }
+</style>
+</head>
+<body class="scene">
+<canvas id="bgScene" aria-hidden="true"></canvas>
+<header>
+  <span class="brand"><span class="wordmark">Relay Story Live</span><small id="modName"></small></span>
+  <span id="steps" style="display:flex"></span>
+  <span class="sp"></span>
+  <span class="meta"><a class="homeBtn" id="homeBtn" href="index.html">🏠 처음 화면</a><button class="mini" id="dl" title="성찰일지·결과를 엑셀 파일로">⬇ 결과 내려받기</button><span id="mode" class="badge"></span><span id="count"></span><span class="code" id="codeTop"></span></span>
+</header>
+<div id="dock" hidden></div>
+<main id="main">불러오는 중…</main>
+<div class="credit" id="credit"></div>
+<div class="foot" id="foot" hidden><div class="qr" id="qrSmall"></div><div class="dim">늦게 온 학생<br>코드 <b id="footCode" style="color:var(--blue)"></b></div></div>
+<div class="demobar" id="demoBar" hidden></div>
+
+<script src="js/config.js"></script>
+<script>if (window.RSL_CONFIG.firebase && !new URLSearchParams(location.search).has("demo")) document.write('<script src="vendor/firebase-app-compat.js"><\/script><script src="vendor/firebase-auth-compat.js"><\/script><script src="vendor/firebase-database-compat.js"><\/script>');</script>
+<script src="js/content.js"></script>
+<script src="js/qrcode.js"></script>
+<script src="js/studio.js"></script>
+<script src="js/bus.js"></script>
+<script src="js/pxart.js"></script>
+<script>PXA.backdrop(document.getElementById("bgScene"));</script>
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const DEMO = RSLBus.isDemo(), store = RSLBus.store, P = RSLBus.params;
+const KIND = P.get("m") === "trip" ? "trip" : "dub";
+const ST = RSLStudio, M = ST.MODS[KIND];
+let E = null, link = null, localVideo = "";
+document.title = `${M.name} · 교사 화면`;
+$("#credit").textContent = window.RSL_CONFIG.credit || "";
+$("#modName").textContent = `${M.periods} ${M.name}`;
+if (window.top !== window) $("#homeBtn").hidden = true;
+else $("#homeBtn").onclick = (e) => { if (!confirm("처음 화면으로 나갈까요?\n수업 내용은 저장돼 있어서 다시 들어오면 이어서 할 수 있어요.")) e.preventDefault(); };
+$("#steps").innerHTML = M.phases.map(([p, n], i) => `<button class="step" data-p="${p}"><span class="n">0${i + 1}</span>${n}</button>`).join("");
+document.querySelectorAll(".step").forEach((b) => (b.onclick = () => act({ action: "phase", phase: b.dataset.p })));
+const loadList = (k) => { try { return JSON.parse(store.get(k) || "[]"); } catch (e) { return []; } };
+const CFG_KEY = "rsl-studio-cfg-" + KIND;
+
+async function boot() {
+  let room = P.get("r") || (DEMO ? null : store.get("rsl-host-room-" + KIND));
+  try { link = await RSLBus.host(room, onAction); }
+  catch (e) { $("#main").innerHTML = `<div class="card"><h2>연결하지 못했어요</h2><p>${esc(RSLBus.explain(e))}</p><p class="dim">시연 모드는 <a href="demo.html?m=${KIND}">여기</a>에서 열 수 있어요.</p></div>`; return; }
+  room = link.room;
+  if (!DEMO) store.set("rsl-host-room-" + KIND, room);
+  const saved = await link.loadState();
+  let cfg = null; try { cfg = JSON.parse(store.get(CFG_KEY) || "null"); } catch (e) {}
+  E = new ST(KIND, saved, { room, cfg, realNames: loadList("rsl-real-names"), extraBanned: loadList("rsl-extra-banned") });
+  E.S.room = room;
+  $("#mode").textContent = DEMO ? "시연 모드" : "수업 모드"; $("#mode").className = "badge" + (DEMO ? " demo" : "");
+  changed(true);
+  setInterval(() => { if (E.tick()) changed(true); timer(); }, 1000);
+  if (DEMO) demoBar();
+  addEventListener("pagehide", () => link.saveState(E.S, true));
+}
+function onAction(pid, type, body) { const r = E.playerAction(pid, type, body); changed(false, r && r.slow); return r; }
+function act(b) { if (E.hostAction(b)) changed(true); }
+let pubTimer = null, rq = false;
+function changed(now, slow) {
+  link.saveState(E.S, now === true);
+  if (!pubTimer) pubTimer = setTimeout(publish, slow ? 600 : 60);
+  if (!rq) { rq = true; requestAnimationFrame(() => { rq = false; render(); }); }
+}
+function publish() {
+  pubTimer = null;
+  const off = link.offset || 0, views = {};
+  const sv = (v) => { if (v.endsAt) v.endsAt += off; return v; };
+  for (const pid of Object.keys(E.S.players)) views[pid] = sv(E.playerView(pid));
+  link.publish(E.pub(), views);
+}
+const base = () => new URL("./", location.href).href;
+const joinUrl = () => `${base()}splay.html?r=${E.S.room}${DEMO ? "&demo=1" : ""}`;
+const qrSvg = (t, c) => { const q = qrcode(0, "M"); q.addData(t); q.make(); return q.createSvgTag({ cellSize: c || 6, margin: 2, scalable: true }); };
+function say(text) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text.replace(/_+/g, " blank ")); u.lang = "en-US"; u.rate = 0.85; speechSynthesis.speak(u); } catch (e) {} }
+$("#dl").onclick = () => {
+  const blob = new Blob([E.csv()], { type: "text/csv;charset=utf-8" }), a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = `${M.name}_${E.S.room}_${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+};
+
+/* ---------- 그리기 ---------- */
+let lastPhase = "";
+function render() {
+  if (!E) return;
+  const a = document.activeElement;
+  if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.closest("main") && lastPhase === E.S.phase) { clearTimeout(render.t); render.t = setTimeout(render, 900); return; }
+  const S = E.S;
+  document.querySelectorAll(".step").forEach((b) => b.classList.toggle("on", b.dataset.p === S.phase));
+  $("#count").textContent = `참여 ${Object.keys(S.players).length}명`;
+  $("#codeTop").textContent = S.room;
+  $("#foot").hidden = S.phase === "setup";
+  $("#qrSmall").innerHTML = qrSvg(joinUrl(), 3); $("#footCode").textContent = S.room;
+  if (S.phase !== lastPhase) window.scrollTo(0, 0);
+  lastPhase = S.phase;
+  dock();
+  $("#main").innerHTML = (R[S.phase] || (() => ""))();
+  bind();
+  timer();
+}
+const teamsHtml = (fn) => `<div class="grid">${E.activeTeams().map((t) => `<div class="team" style="--c:${t.color}"><h3><span style="color:${t.color}">●</span>${esc(t.name)} <span class="dim" style="font-size:14px">${E.members(t.id).length}명</span></h3>${fn(t)}</div>`).join("") || `<p class="dim">아직 들어온 학생이 없어요.</p>`}</div>`;
+const joinCard = () => `<div class="card navy" style="text-align:center;min-width:290px"><div class="qr">${qrSvg(joinUrl(), 7)}</div><div style="margin-top:10px">QR을 찍거나 첫 화면에 코드 입력</div><div class="bigcode">${esc(E.S.room)}</div>
+  ${DEMO ? '<div style="font-size:14px;background:#fff;color:var(--red);padding:6px 8px;margin-top:6px">시연 모드라서 이 QR은 이 컴퓨터 안에서만 돼요.</div>' : ""}</div>`;
+const checkBox = () => `<div class="card" style="margin-top:14px"><h3>자신감 자가평가 (4점 척도)</h3>
+  <p class="dim" style="margin:0 0 8px">켜면 학생 디벗 맨 위에 3문항이 나와요. 시작 전 · 중간 · 끝에 한 번씩 받아요. 지금까지 ${Object.keys(E.S.check.ans).length}명 응답.</p>
+  <div class="ctrl">${["시작 전", "중간", "끝"].map((w) => `<button class="${E.S.check.on && E.S.check.when === w ? "primary" : ""}" data-check="${w}">${w}</button>`).join("")}<button class="ghost" data-check="">끄기</button></div></div>`;
+const words = () => {
+  const S = E.S, x = S.cfg.exprs[S.wordIndex] || {}, rk = E.quizRank();
+  return `<div class="guide"><span class="tag blue">안내 멘트</span> "오늘 쓸 영어 표현이에요. 함께 듣고 따라 읽은 다음, 디벗에서 뜻 맞히기를 해요." <span class="dim">🔊를 누르면 컴퓨터가 읽어 줘요. 선생님은 영어를 읽지 않아도 돼요.</span></div>
+  <div class="row"><div class="card grow" style="text-align:center"><div class="dim">표현 ${S.wordIndex + 1} / ${S.cfg.exprs.length}</div>
+    <div class="expr learn">${esc(x.en)}</div><div class="exko">${esc(x.ko)}</div>
+    <div class="ctrl" style="justify-content:center"><button data-w="-1">◀ 이전</button><button class="primary" id="sayBtn">🔊 듣기</button><button data-w="1">다음 ▶</button><button class="ghost" id="sayAll">전체 듣기</button></div></div>
+  <div class="card" style="min-width:360px"><h3>모둠별 뜻 맞히기 (한 번에 맞힌 비율)</h3><div class="rank">${rk.map((r) => `<div><b style="color:${r.color}">${esc(r.name)}</b><div class="bar2" style="--c:${r.color};height:18px"><i style="width:${r.acc}%"></i></div><span>${r.acc}%</span></div>`).join("") || '<p class="dim">아직 푼 학생이 없어요.</p>'}</div></div></div>`;
+};
+const R = {
+  setup() {
+    const S = E.S, c = S.cfg, dub = KIND === "dub";
+    const ex = c.exprs.map((x, i) => `<div class="exrow"><input data-ex="${i}" data-f="en" value="${esc(x.en)}" placeholder="English"><input data-ex="${i}" data-f="ko" value="${esc(x.ko)}" placeholder="우리말 뜻"></div>`).join("");
+    return `<div class="guide"><span class="tag blue">준비</span> ${dub
+      ? "소리를 끈 장면을 보고 모둠이 대사를 쓴 뒤, 장면에 맞춰 직접 더빙해요. 아래에 오늘 장면 정보를 넣고 <b>저장</b>을 누르세요."
+      : "모둠마다 여행사가 되어 여행 상품을 만들고, 판매원과 손님이 되어 가상 화폐로 흥정하고 사요. 아래 숫자를 확인하고 <b>저장</b>을 누르세요."}
+      <span class="dim">한 번 저장하면 이 컴퓨터에 남아서 다음 반 수업에도 그대로 쓰여요. 학생은 지금부터 QR로 들어올 수 있어요.</span></div>
+    <div class="row"><div class="card grow form">
+      <h2>${dub ? "오늘의 장면" : "박람회 규칙"}</h2>
+      <div class="two"><div><label>제목 (영어)</label><input id="f_title" value="${esc(c.title)}"></div><div><label>제목 (우리말)</label><input id="f_titleKo" value="${esc(c.titleKo)}"></div></div>
+      ${dub ? `<label>유튜브 주소 (선택) · 전자칠판에서 소리를 끈 채로 틀어요</label><input id="f_url" value="${esc(c.url)}" placeholder="https://www.youtube.com/watch?v=...">
+        <div class="three"><div><label>시작 (초)</label><input id="f_start" type="number" min="0" value="${+c.start || 0}"></div><div><label>끝 (초)</label><input id="f_end" type="number" min="0" value="${+c.end || 0}"></div><div><label>장면 토막 수</label><select id="f_segs">${[2, 3, 4, 5, 6].map((n) => `<option ${n === c.segs ? "selected" : ""}>${n}</option>`).join("")}</select></div></div>
+        <label>유튜브가 막혀 있으면: 이 컴퓨터의 영상 파일 열기 (학생에게 올라가지 않아요)</label><input type="file" id="f_file" accept="video/*">
+        <label>등장인물 (쉼표로 나눠요, 2~4명)</label><input id="f_chars" value="${esc(c.chars.join(", "))}" placeholder="Judy, Nick">
+        <label>실제 대사 (선택) · 한 줄에 하나씩 "인물: 대사". 3단계 비교 시간에 보여 줘요</label><textarea id="f_real" rows="5" placeholder="Judy: ...&#10;Nick: ...">${esc(c.real)}</textarea>`
+      : `<div class="three"><div><label>모둠 지갑 (라운드마다, 달러)</label><input id="f_budget" type="number" value="${c.budget}"></div><div><label>상품 가격 최저</label><input id="f_min" type="number" value="${c.min}"></div><div><label>상품 가격 최고</label><input id="f_max" type="number" value="${c.max}"></div></div>
+        <div class="three"><div><label>라운드 시간 (분)</label><input id="f_roundMin" type="number" min="2" max="15" value="${c.roundMin}"></div></div>
+        <p class="dim" style="font-size:14px;margin:8px 0 0">가격이 지갑보다 비싸게 시작해서, 손님은 흥정해야 살 수 있어요. 라운드마다 모둠 절반은 판매원, 절반은 손님이고 2라운드에서 역할을 바꿔요.</p>`}
+      <label>오늘의 표현 6개 (뜻 맞히기 게임과 문장 도우미에 나와요)</label>${ex}
+      <div class="ctrl"><button class="primary" id="save">저장</button><span id="saved" class="ok"></span>${dub ? '<span class="dim">장면은 전체관람가, 1분 안팎, 인물 2~4명, 표정과 몸짓이 큰 장면이 좋아요.</span>' : ""}</div>
+    </div>${joinCard()}</div>
+    ${checkBox()}
+    <h2 style="margin-top:20px">들어온 학생</h2>${teamsHtml((t) => E.members(t.id).map((m) => `<span class="pill">${esc(m.name)}</span>`).join(""))}`;
+  },
+  words,
+  write() {
+    const S = E.S;
+    return `<div class="guide"><span class="tag blue">안내 멘트</span> "역할을 하나씩 고르고, 장면 토막마다 내 인물의 대사를 영어로 써요. 오늘 표현을 두 개 이상 넣어 보세요." <span class="dim">장면을 몇 번 더 틀어 줘도 좋아요. 학생이 쓴 대사는 아래에 바로 나와요. 다 쓴 모둠은 장면을 틀어 놓고 읽기 연습을 해요.</span></div>
+        <h2 style="margin-top:16px">모둠 대본</h2>
+    ${teamsHtml((t) => {
+      const sc = S.scripts[t.id] || {}, roles = E.members(t.id).map((m) => `<span class="pill">${esc(m.name)}${S.roles[m.id] ? ` · ${esc(S.roles[m.id])}` : ""}</span>`).join("");
+      let segs = ""; for (let s = 0; s < S.cfg.segs; s++) segs += `<div class="seg"><span class="sn">토막 ${s + 1}</span>${S.cfg.chars.map((ch) => (sc[s] || {})[ch] ? `<div><b>${esc(ch)}:</b> ${esc(sc[s][ch])}</div>` : `<div><i>${esc(ch)}: …</i></div>`).join("")}</div>`;
+      return `<div>${roles}</div>${segs}`;
+    })}`;
+  },
+  stage() {
+    const S = E.S, st = S.stage, t = S.teams[st.team], sc = t ? S.scripts[t.id] || {} : {}, tal = E.voteTally();
+    return `<div class="guide"><span class="tag blue">안내 멘트</span> "한 모둠씩 앞으로 나와 소리 없는 장면에 맞춰 대사를 해요. 듣는 모둠은 디벗에서 가장 좋았던 대사 하나에 투표해요." <span class="dim">모둠을 고르고 ▶로 장면을 틀어요. 토막이 바뀌면 '다음 토막'을 누르면 아래 대본이 넘어가요.</span></div>
+    <div class="ctrl">${E.activeTeams().map((x) => `<button class="tbtn ${x.id === st.team ? "on" : ""}" style="--c:${x.color}" data-team="${x.id}">${esc(x.name)}</button>`).join("")}</div>
+        ${t ? `<div class="prompter"><div class="h">${esc(t.name)} · 토막 ${st.seg + 1} / ${S.cfg.segs}</div>${S.cfg.chars.map((ch) => (sc[st.seg] || {})[ch] ? `<div class="l learn"><b>${esc(ch)}</b>${esc(sc[st.seg][ch])}</div>` : "").join("") || '<div class="l" style="color:#9fc4ff">이 토막은 대사가 없어요 (몸짓만!)</div>'}</div>
+      <div class="ctrl"><button data-seg="-1">◀ 이전 토막</button><button class="primary" data-seg="1">다음 토막 ▶</button></div>` : '<p class="dim" style="margin-top:12px">위에서 무대에 오를 모둠을 골라 주세요.</p>'}
+    <h2 style="margin-top:22px">베스트 대사 (투표)</h2>
+    <div class="notes">${E.activeTeams().map((x) => { const b = E.bestLine(x.id), n = Object.values(tal[x.id] || {}).reduce((a, c) => a + c, 0); return `<div class="note" style="box-shadow:inset 4px 0 0 ${x.color}, 0 0 0 2px var(--frame)"><div class="who">${esc(x.name)} · ${n}표</div>${b ? `<b class="learn">${esc(b.ch)}: ${esc(b.text)}</b> <span class="dim">(${b.votes}표)</span>` : '<span class="dim">아직 투표 전</span>'}</div>`; }).join("")}</div>`;
+  },
+  compare() {
+    const S = E.S, real = E.realLines(), ms = Object.entries(S.matches);
+    return `<div class="guide"><span class="tag blue">안내 멘트</span> "이번에는 소리를 켜고 원래 장면을 봐요. 실제 대사 가운데 우리 모둠 대사와 뜻이 같은 문장을 하나 찾아 디벗에 적어요." <span class="dim">우리 대사가 실제와 달라도 괜찮아요. 뜻이 통하면 성공이에요.</span></div>
+    <div class="row"><div class="card grow"><h3>실제 대사</h3>${real.length ? real.map((l) => `<div class="seg learn" style="font-size:19px">${esc(l)}</div>`).join("") : '<p class="dim">준비 화면에서 실제 대사를 넣으면 여기와 학생 디벗에 나와요.</p>'}</div></div>
+    <h2 style="margin-top:18px">찾은 짝 (${ms.length}명)</h2>
+    <div class="notes">${ms.map(([pid, m]) => { const p = S.players[pid]; return p ? `<div class="note"><div class="who">${esc(p.name)} · ${esc(S.teams[p.team].name)}</div><div class="learn">실제: <b>${esc(m.real)}</b></div><div class="learn">우리: <b>${esc(m.ours)}</b></div></div>` : ""; }).join("")}</div>`;
+  },
+  make() {
+    const S = E.S;
+    return `<div class="guide"><span class="tag blue">안내 멘트</span> "모둠은 오늘 여행사예요. 여행지를 하나 골라 2박 3일 여행 상품을 만들고, 손님에게 할 판매 멘트를 영어로 세 문장 써요. 1라운드 판매원과 손님도 나눠요." <span class="dim">디벗에서 모둠 친구 누구나 같은 포스터를 함께 고칠 수 있어요. 아래 포스터가 바로 바뀌어요.</span></div>
+    <div class="grid">${E.activeTeams().map((t) => poster(t, true)).join("") || '<p class="dim">아직 들어온 학생이 없어요.</p>'}</div>`;
+  },
+  fair() {
+    const S = E.S, lb = E.salesRank(), max = Math.max(1, ...lb.map((r) => r.sales));
+    const deals = S.offers.filter((o) => o.status === "yes").slice(-8).reverse();
+    return `<div class="guide"><span class="tag blue">안내 멘트</span> ${S.round ? `"${S.round}라운드예요. 판매원은 부스에서 상품을 영어로 소개하고, 손님은 영어로 질문한 뒤 흥정해서 사요. 우리 모둠은 라운드마다 하나만 살 수 있어요."` : `"곧 여행 박람회를 열어요. 디벗에서 내 역할을 확인하세요."`}
+      <span class="dim">손님은 영어로 질문하고 디벗에서 '질문했어요'를 눌러야 가격을 제안할 수 있어요. 판매원이 디벗에서 수락하면 거래가 성사돼요.</span></div>
+    <div class="row"><div class="card" style="text-align:center;min-width:300px"><div class="dim">${S.round ? `${S.round}라운드 ${S.running ? "진행 중" : "끝"}` : "시작 전"}</div><div class="timer" id="tm">${S.running ? "" : "--:--"}</div>
+      <div class="ctrl" style="justify-content:center">${S.running ? '<button data-round="0">⏸ 멈추기</button>' : `<button class="primary" data-round="1">▶ 1라운드 시작</button><button class="primary" data-round="2">▶ 2라운드 (역할 바꾸기)</button>`}</div></div>
+    <div class="card grow"><h2>판매 순위</h2><div class="lb">${lb.map((r) => `<div><b style="color:${r.color}">${esc(r.agency)}</b><div class="bar2" style="--c:${r.color}"><i style="width:${(100 * r.sales) / max}%"></i></div><span><b>${r.sales}</b>달러 · ${r.sold}건</span></div>`).join("")}</div></div></div>
+    <div class="card" style="margin-top:14px"><h3>방금 성사된 거래</h3><div class="feed">${deals.map((o) => `<div>🤝 <b>${esc(S.teams[o.bteam].name)}</b>(${esc(o.buyerName)})이 <b>${esc((S.prods[o.booth] || {}).agency || S.teams[o.booth].name)}</b>의 상품을 <b>${o.price}달러</b>에 샀어요</div>`).join("") || '<div class="dim">아직 없어요.</div>'}</div></div>`;
+  },
+  result() {
+    const S = E.S, lb = E.salesRank(), cnt = {};
+    for (const o of S.offers) if (o.status === "yes") cnt[o.booth] = (cnt[o.booth] || 0) + 1;
+    const top = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0], tp = top ? S.prods[top[0]] || {} : null;
+    const rs = Object.entries(S.reasons);
+    return `<div class="guide"><span class="tag blue">안내 멘트</span> "결과를 발표해요! 그리고 우리 모둠이 산 상품과 그 이유를 디벗에 영어로 써요." <span class="dim">문장 틀이 디벗에 미리 들어 있어요.</span></div>
+    <div class="row"><div class="card navy grow" style="text-align:center"><div style="font-size:20px">🏆 Best Agency</div><div class="bigcode" style="letter-spacing:0;font-size:52px">${lb[0] && lb[0].sales ? esc(lb[0].agency) : "-"}</div><div>${lb[0] ? `${lb[0].sales}달러 · ${lb[0].sold}건` : ""}</div></div>
+      <div class="card grow" style="text-align:center"><div class="dim" style="font-size:18px">가장 많이 팔린 상품</div><div class="best learn">${tp ? esc(tp.title || tp.place || "") : "-"}</div><div class="dim">${tp ? `${esc(tp.place || "")} · ${top[1]}건` : ""}</div></div></div>
+    <div class="card" style="margin-top:14px"><div class="lb">${lb.map((r, i) => `<div><b style="color:${r.color}">${i + 1}. ${esc(r.agency)}</b><span class="dim">${esc(r.title)}</span><span><b>${r.sales}</b>달러</span></div>`).join("")}</div></div>
+    <h2 style="margin-top:18px">구매 이유 (${rs.length}명)</h2>
+    <div class="notes">${rs.map(([pid, r]) => { const p = S.players[pid]; return p ? `<div class="note"><div class="who">${esc(p.name)} · ${esc(S.teams[p.team].name)}</div><div class="learn">${esc(r.text)}</div></div>` : ""; }).join("")}</div>`;
+  },
+  reflect() {
+    const S = E.S, js = Object.entries(S.journal);
+    return `<div class="guide"><span class="tag blue">안내 멘트</span> "오늘 내가 말하거나 쓴 영어 문장 가운데 가장 기억에 남는 것을 하나 골라 성찰일지를 써요." <span class="dim">맞춤법은 보지 않아요. 다 모이면 오른쪽 위 <b>⬇ 결과 내려받기</b>로 포트폴리오용 파일을 받아요.</span></div>
+    <div class="row"><div class="card" style="min-width:260px;text-align:center"><div class="dim">성찰일지 제출</div><div class="timer">${js.length}<span style="font-size:30px"> / ${Object.keys(S.players).length}</span></div></div><div class="grow">${checkBox()}</div></div>
+    <div class="notes">${js.map(([pid, j]) => { const p = S.players[pid]; return p ? `<div class="note"><div class="who">${esc(p.name)} · ${esc(S.teams[p.team].name)}</div><b class="learn">"${esc(j.text)}"</b><div class="dim" style="font-size:15px;margin-top:4px">${esc(j.why)}</div></div>` : ""; }).join("")}</div>`;
+  },
+};
+function poster(t, withRoles) {
+  const p = E.S.prods[t.id] || {}, acts = [p.act0, p.act1, p.act2].filter(Boolean);
+  const roles = withRoles ? `<div style="margin-top:8px">${E.members(t.id).map((m) => `<span class="pill ${E.S.role[m.id] === "seller" ? "sell" : ""}">${esc(m.name)} · ${E.S.role[m.id] === "seller" ? "판매원" : "손님"}</span>`).join("")}<div class="dim" style="font-size:13px;margin-top:4px">1라운드 기준 (2라운드에 서로 바꿔요)</div></div>` : "";
+  return `<div class="poster" style="--c:${t.color}"><div class="ag">${esc(p.agency || t.name + " Travel")}</div><div class="tt learn">${esc(p.title || "상품 이름을 쓰는 중…")}</div><div class="pl">📍 ${esc(p.place || "여행지")}</div>
+    <ul class="learn">${acts.map((a) => `<li>${esc(a)}</li>`).join("") || '<li class="dim">할 일 3가지</li>'}</ul>${p.food ? `<div class="learn">🍜 ${esc(p.food)}</div>` : ""}<div class="pr">${p.price ? p.price + " 달러" : ""}</div>
+    ${[p.pitch0, p.pitch1, p.pitch2].filter(Boolean).map((x) => `<div class="learn" style="font-size:15px;color:var(--ink-2)">💬 ${esc(x)}</div>`).join("")}${roles}</div>`;
+}
+/* 장면 영상: 유튜브(소리 끔/켬) 또는 이 컴퓨터의 영상 파일. 화면을 다시 그려도 영상이 처음으로 돌아가지 않게 본문 밖(#dock)에 따로 둬요 */
+function dock() {
+  const ph = E.S.phase, on = KIND === "dub" && ["write", "stage", "compare"].includes(ph), d = $("#dock");
+  d.hidden = !on; d.classList.toggle("small", ph === "write");
+  if (!on) { if (d.dataset.key) { d.innerHTML = ""; d.dataset.key = ""; } return; }
+  const c = E.S.cfg, mute = ph !== "compare", src = localVideo || ST.ytEmbed(c.url, c.start, c.end, mute), key = src + "|" + mute;
+  if (d.dataset.key === key) return;
+  d.dataset.key = key;
+  const inner = localVideo ? `<video src="${esc(src)}" controls ${mute ? "muted" : ""} playsinline></video>`
+    : src ? `<iframe src="${esc(src)}" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>`
+    : `<div class="none">장면 영상을 '장면 준비'에서 넣으면 여기에 나와요.<br>넣지 않았다면 다른 창에서 ${mute ? "소리를 끄고 " : ""}틀어 주세요.</div>`;
+  d.innerHTML = `<div class="stagebox">${inner}</div><div style="text-align:center;color:#c9d9f6;font-size:14px;margin-top:6px">${mute ? "🔇 소리 없이 보는 장면" : "🔊 소리를 켜고 원래 장면 보기"}</div>`;
+}
+function bind() {
+  document.querySelectorAll("[data-w]").forEach((b) => (b.onclick = () => { act({ action: "word", d: +b.dataset.w }); setTimeout(() => say(E.S.cfg.exprs[E.S.wordIndex].en), 100); }));
+  if ($("#sayBtn")) $("#sayBtn").onclick = () => say(E.S.cfg.exprs[E.S.wordIndex].en);
+  if ($("#sayAll")) $("#sayAll").onclick = () => say(E.S.cfg.exprs.map((x) => x.en).join(". "));
+  document.querySelectorAll("[data-check]").forEach((b) => (b.onclick = () => act({ action: "check", on: !!b.dataset.check, when: b.dataset.check })));
+  document.querySelectorAll("[data-team]").forEach((b) => (b.onclick = () => act({ action: "stage", team: +b.dataset.team, seg: 0 })));
+  document.querySelectorAll("[data-seg]").forEach((b) => (b.onclick = () => act({ action: "stage", team: E.S.stage.team, seg: E.S.stage.seg + +b.dataset.seg })));
+  document.querySelectorAll("[data-round]").forEach((b) => (b.onclick = () => {
+    const r = +b.dataset.round;
+    if (r === 2 && !confirm("2라운드를 시작할까요? 판매원과 손님 역할이 서로 바뀌어요.")) return;
+    act({ action: "round", round: r });
+  }));
+  if ($("#f_file")) $("#f_file").onchange = (e) => { const f = e.target.files[0]; if (f) { localVideo = URL.createObjectURL(f); $("#saved").textContent = `영상 파일을 열었어요: ${f.name}`; } };
+  if ($("#save")) $("#save").onclick = () => {
+    const g = (id) => ($("#" + id) ? $("#" + id).value : undefined), cfg = { title: g("f_title"), titleKo: g("f_titleKo") };
+    if (KIND === "dub") Object.assign(cfg, { url: g("f_url").trim(), start: +g("f_start") || 0, end: +g("f_end") || 0, segs: +g("f_segs") || 4, real: g("f_real"),
+      chars: g("f_chars").split(",").map((x) => x.trim().replace(/[:<>]/g, "")).filter(Boolean).slice(0, 4) });
+    else Object.assign(cfg, { budget: Math.max(100, +g("f_budget") || 500), min: Math.max(50, +g("f_min") || 500), max: Math.max(100, +g("f_max") || 800), roundMin: Math.max(2, Math.min(15, +g("f_roundMin") || 6)) });
+    if (cfg.chars && cfg.chars.length < 1) cfg.chars = ["A", "B"];
+    cfg.exprs = E.S.cfg.exprs.map((x, i) => ({ en: (document.querySelector(`[data-ex="${i}"][data-f="en"]`).value || "").trim(), ko: (document.querySelector(`[data-ex="${i}"][data-f="ko"]`).value || "").trim() })).filter((x) => x.en);
+    if (!cfg.exprs.length) cfg.exprs = E.S.cfg.exprs;
+    act({ action: "cfg", cfg });
+    store.set(CFG_KEY, JSON.stringify(E.S.cfg));
+    document.activeElement.blur(); render();
+    $("#saved").textContent = "저장했어요 ✓";
+  };
+}
+function timer() {
+  const el = $("#tm"); if (!el || !E.S.running) return;
+  const left = Math.max(0, Math.round((E.S.endsAt - Date.now()) / 1000));
+  el.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`; el.classList.toggle("low", left <= 30);
+}
+/* 시연 모드: 가상 학생 넣기 */
+function demoBar() {
+  const bar = $("#demoBar"); bar.hidden = false;
+  const names = ["Tiger", "Cookie", "Rocket", "Mango", "Pixel", "Bubble", "Comet", "Lemon"];
+  let n = 0;
+  const b = document.createElement("button"); b.textContent = "+ 가상 학생";
+  b.onclick = () => { const nm = names[n % names.length] + (n >= names.length ? n : ""); E.playerAction("bot" + n, "join", { name: nm, team: n % 3 }); n++; changed(); };
+  bar.appendChild(b);
+}
+boot();
+</script>
+</body>
+</html>

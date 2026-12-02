@@ -33,6 +33,8 @@
       /* tw: 모둠별 진행 { round, endsAt, closingAt, subAt, done, given }, turn: 모둠별 지금 쓰는 학생, live: 모둠별 쓰는 중인 글 */
       roster: {}, stories: [], tw: {}, turn: {}, live: {}, picks: {}, filmsMade: false,
       watchIndex: -1, votes: {}, reactions: {}, guess: null, guessed: {}, sleuth: {},
+      /* 포트폴리오: 성찰일지와 자신감 자가평가 (교사가 결과 내려받기로 받아요) */
+      journal: {}, check: { on: false, when: "", ans: {} },
     };
   }
 
@@ -43,6 +45,7 @@
       this.S = saved && saved.teams ? saved : freshState(content.topics[0].id, opts.room);
       const S = this.S; /* 예전 버전에서 저장한 수업도 열리게 빈 칸을 채워요 */
       for (const k of ["tw", "turn", "live", "picks", "guessed", "sleuth", "roster", "votes", "reactions"]) if (!S[k]) S[k] = {};
+      if (!S.journal) S.journal = {}; if (!S.check) S.check = { on: false, when: "", ans: {} };
       if (S.write.roundsSet == null) S.write.roundsSet = 0;
       if (S.write.started && !Object.keys(S.tw).length) { S.write.done = true; for (const s of S.stories) S.tw[s.team] = { round: Math.max(0, S.write.rounds - 1), done: true }; }
       this.extraBanned = opts.extraBanned || [];
@@ -301,6 +304,7 @@
           break;
         }
         case "makeFilms": S.filmsMade = true; break;
+        case "check": S.check.on = !!b.on; S.check.when = clean(b.when, 20); break;
         case "pick": S.picks[b.team] = b.story; break;
         case "watch": {
           const n = this.screenList().length, was = S.watchIndex;
@@ -429,6 +433,17 @@
         g.picks[pid] = pick; this.bump();
         return { ok: true };
       }
+      if (type === "journal") {
+        const j = { text: clean(b.text, 200), where: clean(b.where, 200), why: clean(b.why, 300), at: Date.now() };
+        if (!j.text) return { ok: false, msg: "기억에 남는 영어 문장을 써 주세요" };
+        const is = this.safety(j.text + "\n" + j.where + "\n" + j.why); if (is.length) return { ok: false, msg: "고쳐 주세요 → " + is.join(", ") };
+        S.journal[pid] = j; this.bump(); return { ok: true };
+      }
+      if (type === "check") {
+        const n = Engine.CHECK_ITEMS.length, a = (b.ans || []).slice(0, n).map((x) => Math.max(0, Math.min(4, parseInt(x, 10) || 0)));
+        if (!S.check.on || a.length < n || a.some((x) => !x)) return { ok: false, msg: "모든 문항에 답해 주세요" };
+        S.check.ans[pid] = { a, when: S.check.when, at: Date.now() }; this.bump(); return { ok: true };
+      }
       if (type === "vote") {
         const t = parseInt(b.team, 10);
         if (S.phase !== "watch" || !(t >= 0 && t < S.teams.length) || t === pl.team) return { ok: false, msg: "다른 모둠에 투표해요" };
@@ -497,6 +512,21 @@
         sleuths: Object.entries(S.sleuth).filter(([pid]) => S.players[pid]).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([pid, n]) => ({ name: S.players[pid].name, n })),
       });
     }
+    /* ---------- 포트폴리오용 내려받기 (CSV, 엑셀에서 바로 열려요) ---------- */
+    csv() {
+      const S = this.S, rows = [], q = (x) => `"${String(x == null ? "" : x).replace(/"/g, '""')}"`, add = (...r) => rows.push(r.map(q).join(","));
+      const tn = (t) => (S.teams[t] ? S.teams[t].name : ""), T = this.topic();
+      add("릴레이 소설 (Relay Story)", T.title, T.ko || "", new Date(S.created).toLocaleString("ko-KR")); add();
+      add("[모둠 이야기]"); add("모둠", "화", "쓴 학생", "제목", "장면", "영어", "우리말 자막", "미션 단어 사용");
+      for (const st of S.stories) for (const e of st.episodes) e.scenes.forEach((sc, i) => add(tn(st.team), e.k + 1, e.writer, i ? "" : e.title, i + 1, sc.text, sc.ko, i ? "" : `${e.used.length}/${e.mission.length}`));
+      add(); add("[단어 게임]"); add("닉네임", "모둠", "푼 문제", "한 번에 맞힘");
+      for (const p of Object.values(S.players)) { const as = Object.values(p.answers || {}); add(p.name, tn(p.team), as.length, as.filter((a) => a.ok).length); }
+      add(); add("[성찰일지]"); add("닉네임", "모둠", "기억에 남는 영어 문장", "그 문장을 쓴 상황", "기억에 남은 이유");
+      for (const [pid, j] of Object.entries(S.journal)) { const p = S.players[pid]; if (p) add(p.name, tn(p.team), j.text, j.where, j.why); }
+      add(); add("[자신감 자가평가 (1 전혀 아니다 ~ 4 매우 그렇다)]"); add("닉네임", "모둠", "시점", ...Engine.CHECK_ITEMS);
+      for (const [pid, c] of Object.entries(S.check.ans)) { const p = S.players[pid]; if (p) add(p.name, tn(p.team), c.when, ...c.a); }
+      return "\ufeff" + rows.join("\r\n");
+    }
     playerView(pid) {
       const S = this.S, p = pid && S.players[pid], base = this.common(false, p ? p.team : null);
       const teamsLite = S.teams.map((t) => ({ id: t.id, name: t.name, color: t.color, count: this.members(t.id).length }));
@@ -508,6 +538,8 @@
         maxScenes: q.items.includes("bonus_scene") ? 3 : 2,
       });
       if (this.extraBanned.length) out.bannedX = this.extraBanned;
+      out.journal = S.journal[pid] || null;
+      out.check = S.check.on ? { when: S.check.when, items: Engine.CHECK_ITEMS, done: !!(S.check.ans[pid] && S.check.ans[pid].when === S.check.when) } : null;
       if (S.phase === "words") {
         const as = p.answers || {}, sc = Engine.score(Object.values(as)), f = p.fish || {};
         out.game = { done: Object.keys(as).join(","), ok: sc.ok, n: sc.n, earned: f.earned || 0, caught: f.caught || 0, laps: f.laps || 0 };
@@ -549,10 +581,19 @@
         out.guess = this.guessView(pid); out.sleuth = S.sleuth[pid] || 0;
         const mine = this.representative(p.team);
         out.myStory = mine ? mine.id : null;
+        /* 성찰일지에서 고를 수 있게 내가 쓴 영어 문장을 모아 보내요 */
+        out.mineLines = [];
+        for (const st of S.stories) for (const e of st.episodes) if (e.pid === pid) for (const sc of e.scenes) for (const ln of String(sc.text).split(/\n+/)) { const t = ln.replace(/^[^:]{1,20}:\s*/, "").trim(); if (t && out.mineLines.length < 10) out.mineLines.push(t.slice(0, 160)); }
       }
       return out;
     }
   }
+  /* 자신감 자가평가 문항 (js/studio.js와 같아요) */
+  Engine.CHECK_ITEMS = [
+    "나는 영어로 내 생각을 쓸 수 있다는 자신감이 있다.",
+    "나는 영어로 내 생각을 친구에게 말할 수 있다는 자신감이 있다.",
+    "나는 영어 문장이 완벽하지 않아도 내 생각을 전달하려고 시도한다.",
+  ];
   /* 시연용 예시 이야기 (단어 예문을 이어 붙여 만듦) */
   Engine.sample = function (T, round, j, needPick) {
     const W = T.words, mw = [0, 1, 2].map((x) => W[(round * 3 + x) % W.length]);

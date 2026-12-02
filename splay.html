@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Relay Story Live</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts/pretendard/pretendardvariable-dynamic-subset.css">
+<link rel="stylesheet" href="css/app.css">
+<style>
+  body { font-size:17px; }
+  main { max-width:640px; margin:10px auto 14px; padding:4px 16px 26px; background:rgba(246,250,255,.93); border-radius:8px; box-shadow:0 0 0 2px rgba(255,255,255,.55), 0 16px 36px rgba(8,30,90,.25); }
+  .top { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:14px; color:#dfe9fb; padding:10px 14px; margin:0 -16px 6px; background:var(--glass); border-radius:8px 8px 0 0; }
+  .top b { font-weight:700; filter:brightness(1.6) saturate(.8); }
+  .card { margin:12px 0; padding:18px; }
+  h1 { font-size:26px; margin:18px 0 8px; } h2 { font-size:20px; margin:0 0 10px; }
+  main button { width:100%; margin-top:8px; padding:13px 16px; font-size:17px; }
+  button.teamBtn { text-align:left; box-shadow:inset 6px 0 0 var(--c), inset 0 2px 0 #fff, 0 0 0 2px var(--frame-2), 0 4px 0 2px #7d9ed6; }
+  button.sel { background:linear-gradient(#f3f8ff, #dceaff); box-shadow:inset 6px 0 0 var(--c), inset 0 2px 0 #fff, 0 0 0 3px var(--blue), 0 4px 0 2px #1f56c8; }
+  main input:not([type=checkbox]):not([type=radio]), main textarea, main select { width:100%; margin-top:6px; }
+  textarea { min-height:70px; }
+  label { font-size:14px; color:var(--dim); display:block; margin-top:12px; }
+  .pledge { display:flex; gap:10px; align-items:flex-start; background:var(--tint); padding:14px; margin-top:14px; font-size:15px; line-height:1.55; }
+  .pledge input { width:22px; height:22px; margin-top:2px; flex:none; }
+  .codeIn { font-size:32px; text-align:center; letter-spacing:10px; text-transform:uppercase; font-weight:700; }
+  .mini { width:auto !important; display:inline-block; padding:7px 11px !important; font-size:14px !important; margin:4px 4px 0 0 !important; }
+  .opt.ok { background:var(--ok-bg); color:var(--ok); font-weight:700; } .opt.no { background:var(--bad-bg); color:var(--bad); }
+  .en { font-size:30px; font-weight:800; letter-spacing:-.02em; line-height:1.25; }
+  .seg { border-left:4px solid var(--frame-2); padding:4px 0 6px 12px; margin:14px 0; }
+  .seg.now { border-left-color:var(--red); background:#fff8dc; border-radius:0 6px 6px 0; }
+  .seg .sn { font-size:13px; font-weight:800; color:var(--red); }
+  .other { font-size:15px; color:var(--ink-2); margin:2px 0; }
+  .mine { font-size:24px; font-weight:800; line-height:1.35; margin:6px 0; color:var(--navy); }
+  .msg { min-height:20px; font-size:14px; margin-top:6px; }
+  .poster { background:#fff; border-radius:8px; box-shadow:inset 0 6px 0 var(--c), 0 0 0 2px var(--frame); padding:14px 16px; margin:10px 0; }
+  .poster .ag { font-size:13px; font-weight:800; color:var(--c); } .poster .tt { font-size:21px; font-weight:800; }
+  .poster .pr { font-size:22px; font-weight:800; color:var(--navy); } .poster ul { margin:6px 0 4px 18px; padding:0; }
+  .wallet { display:flex; justify-content:space-between; align-items:center; background:var(--navy); color:#fff; border-radius:6px; padding:12px 16px; margin-top:10px; font-size:17px; }
+  .wallet b { font-size:28px; }
+  .tleft { font-size:26px; font-weight:800; font-variant-numeric:tabular-nums; } .tleft.low { color:#ffb4ad; }
+  .offer { display:flex; gap:8px; align-items:center; justify-content:space-between; background:#fff; border-radius:6px; box-shadow:0 0 0 2px var(--frame); padding:10px 12px; margin:8px 0; }
+  .offer .btns { display:flex; gap:6px; flex:none; } .offer .btns button { width:auto; margin:0; padding:10px 14px; }
+  .st { font-size:13px; font-weight:800; padding:2px 8px; border-radius:3px; background:#eef3fb; } .st.yes { background:var(--ok-bg); color:var(--ok); } .st.no { background:var(--bad-bg); color:var(--bad); }
+  .scale { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:6px; } .scale button { margin:0; padding:10px 0; font-size:15px; }
+  .scale button.on { color:#fff; background:linear-gradient(#5d9cff, #2f6fe8 55%, #2459cc); }
+  .frame { background:#fff8dc; border-radius:6px; padding:10px 12px; font-size:15px; line-height:1.6; margin-top:8px; box-shadow:inset 4px 0 0 #ffd23f; }
+</style>
+</head>
+<body class="scene">
+<canvas id="bgScene" aria-hidden="true"></canvas>
+<main id="main">연결 중…</main>
+<div class="credit" id="credit"></div>
+<script src="js/config.js"></script>
+<script>if (window.RSL_CONFIG.firebase && !new URLSearchParams(location.search).has("demo")) document.write('<script src="vendor/firebase-app-compat.js"><\/script><script src="vendor/firebase-auth-compat.js"><\/script><script src="vendor/firebase-database-compat.js"><\/script>');</script>
+<script src="js/content.js"></script>
+<script src="js/bus.js"></script>
+<script src="js/pxart.js"></script>
+<script>PXA.backdrop(document.getElementById("bgScene"));</script>
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const P = RSLBus.params, DEMO = RSLBus.isDemo(), store = RSLBus.store;
+$("#credit").textContent = window.RSL_CONFIG.credit || "";
+const room = (P.get("r") || "").toUpperCase().trim();
+const JK = `rsl-join-${room}-${P.get("as") || ""}`;
+const FRAMED = window.top !== window;
+let link = null, V = null, lastKey = "", hardKey = "", pending = false, endsAt = 0;
+const quiz = { qi: 0, tries: 0, picked: -1 };
+const ui = { booth: -1 };
+
+async function boot() {
+  if (!room) { location.replace("play.html"); return; }
+  try { link = await RSLBus.player(room, P.get("as")); }
+  catch (e) { $("#main").innerHTML = `<div class="card"><h2>연결하지 못했어요</h2><p>${esc(String(e.message) === "NO_ROOM" ? "그런 수업 코드가 없어요." : RSLBus.explain(e))}</p><button onclick="location.href='index.html'">처음 화면으로</button></div>`; return; }
+  link.onView(onView);
+  setTimeout(() => { if (!V) $("#main").innerHTML = `<div class="card"><h2>선생님 화면을 기다리는 중이에요</h2><p class="dim">선생님 화면(전자칠판)이 열려 있는지 확인해 주세요.</p><button onclick="location.reload()">다시 시도</button></div>`; }, 8000);
+  setInterval(tick, 500);
+  if (P.get("name") && P.get("team") != null) setTimeout(async () => { if (V && !V.me) await link.send("join", { name: P.get("name"), team: +P.get("team") }); }, 700);
+}
+const typing = () => { const a = document.activeElement; return a && ((a.tagName === "INPUT" && !/checkbox|radio/.test(a.type)) || a.tagName === "TEXTAREA"); };
+function onView(v) {
+  if (!v) return;
+  if (!v.kind) { location.replace("play.html" + location.search); return; } /* 릴레이 소설 수업이면 원래 화면으로 */
+  V = v;
+  endsAt = v.endsAt ? v.endsAt - (link.offset || 0) : 0;
+  const hk = [v.phase, v.me ? 1 : 0, v.role, v.roleNow, v.running, v.round, v.stage && v.stage.team, v.check && v.check.done, v.check && v.check.when].join("|");
+  const key = JSON.stringify(v);
+  if (hk !== hardKey) { hardKey = hk; lastKey = key; if (typing()) document.activeElement.blur(); render(); window.scrollTo(0, 0); return; }
+  if (key === lastKey) return;
+  lastKey = key;
+  if (typing()) { pending = true; return; }
+  render();
+}
+document.addEventListener("focusout", () => setTimeout(() => { if (pending && !typing()) { pending = false; render(); } }, 60));
+function tick() {
+  const el = $("#tleft"); if (!el) return;
+  const left = Math.max(0, Math.round((endsAt - Date.now()) / 1000));
+  el.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`; el.classList.toggle("low", left <= 30);
+}
+function say(t) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(t).replace(/_+/g, " blank ")); u.lang = "en-US"; u.rate = 0.85; speechSynthesis.speak(u); } catch (e) {} }
+async function send(type, body, msgEl) {
+  const r = await link.send(type, body);
+  const el = msgEl && $(msgEl);
+  if (el) { el.className = "msg " + (r.ok ? "ok" : "warn"); el.textContent = r.ok ? "저장했어요 ✓" : r.msg || "다시 눌러 주세요"; }
+  return r;
+}
+
+/* ---------- 그리기 ---------- */
+function render() {
+  if (!V) return;
+  if (!V.me) return rJoin();
+  const head = `<div class="top"><span style="display:flex;align-items:center;gap:8px">${FRAMED ? "" : `<a class="homeBtn" href="index.html">🏠 처음</a>`}<span>${esc(V.me.name)} · <b style="color:${V.team.color}">${esc(V.team.name)}</b></span></span><span>${esc(V.mod)}</span></div>`;
+  const check = V.check && !V.check.done ? rCheck() : "";
+  $("#main").innerHTML = head + check + ((R[V.phase] || R.setup)());
+  bind();
+  tick();
+}
+function rJoin() {
+  const d = JSON.parse(store.get(JK) || "{}");
+  $("#main").innerHTML = `<h1 class="brk wordmark">Relay Story Live</h1>
+    <div class="card"><div class="dim">오늘 활동</div><h2>${esc(V.mod)}</h2><div class="en" style="font-size:22px">${esc(V.title)}</div><div class="dim">${esc(V.titleKo || "")}</div></div>
+    <div class="card"><label>닉네임 (실명 말고 별명!)</label><input id="nm" maxlength="12" placeholder="예: Moonlight" value="${esc(d.name || "")}">
+    <label>모둠 고르기</label>${V.teams.map((t) => `<button class="teamBtn ${d.team === t.id ? "sel" : ""}" data-jt="${t.id}" style="--c:${t.color}">${esc(t.name)} <span class="dim">${t.count}명</span></button>`).join("")}
+    <div class="pledge"><input type="checkbox" id="pledge" ${d.pledge ? "checked" : ""}><label for="pledge" style="margin:0;color:var(--ink);font-size:15px"><b>약속</b><br>친구를 존중하고, 반 친구들과 함께 볼 수 있는 내용만 쓸게요. 친구 실명과 나쁜 말은 쓰지 않을게요.</label></div>
+    <button class="primary" id="join">입장하기</button><div id="jm" class="warn"></div></div>`;
+  const saveJ = (x) => store.set(JK, JSON.stringify(Object.assign(JSON.parse(store.get(JK) || "{}"), x)));
+  $("#nm").oninput = () => saveJ({ name: $("#nm").value });
+  $("#pledge").onchange = () => saveJ({ pledge: $("#pledge").checked });
+  document.querySelectorAll("[data-jt]").forEach((b) => (b.onclick = () => { saveJ({ team: +b.dataset.jt }); document.querySelectorAll("[data-jt]").forEach((x) => x.classList.toggle("sel", x === b)); }));
+  $("#join").onclick = async () => {
+    const j = JSON.parse(store.get(JK) || "{}"), name = $("#nm").value.trim();
+    if (!name) return ($("#jm").textContent = "닉네임을 써 주세요");
+    if (j.team == null) return ($("#jm").textContent = "모둠을 골라 주세요");
+    if (!$("#pledge").checked) return ($("#jm").textContent = "약속에 체크해 주세요");
+    $("#join").disabled = true;
+    const r = await link.send("join", { name, team: j.team });
+    if (!r.ok) { $("#join").disabled = false; $("#jm").textContent = r.msg || "다시 시도해 주세요"; }
+  };
+}
+function rCheck() {
+  const sel = rCheck.sel || (rCheck.sel = []);
+  return `<div class="card" style="box-shadow:0 0 0 3px #ffd23f"><h2>자신감 체크 (${esc(V.check.when)})</h2><p class="dim" style="margin:0">정답은 없어요. 지금 내 마음과 가까운 것을 골라요.</p>
+    ${V.check.items.map((q, i) => `<label style="color:var(--ink);font-size:15px">${i + 1}. ${esc(q)}</label><div class="scale">${["전혀 아니다", "아니다", "그렇다", "매우 그렇다"].map((t, k) => `<button class="${sel[i] === k + 1 ? "on" : ""}" data-sc="${i}" data-v="${k + 1}">${t}</button>`).join("")}</div>`).join("")}
+    <button class="primary" id="ckSend">보내기</button><div class="msg" id="ckm"></div></div>`;
+}
+const exChips = (target) => `<div>${(V.exprs || []).map((x) => `<button class="mini learn" data-ins="${esc(x.en)}" data-to="${target || ""}">${esc(x.en)}</button>`).join("")}</div>`;
+
+/* 뜻 맞히기: 같은 학생에게는 같은 순서로 보기가 나와요 */
+function opts(qi) {
+  const ex = V.exprs, n = ex.length, idx = [qi];
+  let x = (qi * 7 + V.me.id.length * 3) % n; while (idx.length < Math.min(4, n)) { x = (x + 3) % n; if (!idx.includes(x)) idx.push(x); else x++; }
+  let seed = qi + V.me.id.charCodeAt(0); const a = idx.slice();
+  for (let i = a.length - 1; i > 0; i--) { seed = (seed * 9301 + 49297) % 233280; const j = Math.floor((seed / 233280) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+const R = {
+  setup() {
+    return `<div class="card"><h2>곧 시작해요!</h2><p>${esc(V.title)} <span class="dim">${esc(V.titleKo || "")}</span></p><div class="dim">우리 모둠</div>${V.team.members.map((m) => `<span class="chip">${esc(m)}</span>`).join("")}
+      <p class="dim">선생님 화면을 봐 주세요.</p></div>`;
+  },
+  words() {
+    const ex = V.exprs, n = ex.length;
+    if (quiz.qi < (V.quizDone || 0)) quiz.qi = V.quizDone;
+    if (quiz.qi >= n) return `<div class="card" style="text-align:center"><h2>다 맞혔어요! 🎉</h2><p class="dim">오늘의 표현을 다시 들어 보세요.</p>${ex.map((x) => `<button data-say="${esc(x.en)}" class="learn" style="text-align:left">🔊 <b>${esc(x.en)}</b> <span class="dim">${esc(x.ko)}</span></button>`).join("")}</div>`;
+    const q = ex[quiz.qi];
+    return `<div class="card"><div class="dim">뜻 맞히기 ${quiz.qi + 1} / ${n}</div><div class="en learn" style="margin:10px 0">${esc(q.en)}</div><button class="mini" data-say="${esc(q.en)}">🔊 듣기</button>
+      <div class="learn">${opts(quiz.qi).map((i) => `<button class="opt ${quiz.picked === i ? (i === quiz.qi ? "ok" : "no") : ""}" data-op="${i}">${esc(ex[i].ko)}</button>`).join("")}</div></div>`;
+  },
+  /* ---------- 더빙 ---------- */
+  write() {
+    if (!V.role) return pickRole();
+    let segs = "";
+    for (let s = 0; s < V.segs; s++) {
+      const row = V.script[s] || {}, others = V.chars.filter((c) => c !== V.role && row[c]).map((c) => `<div class="other learn"><b>${esc(c)}:</b> ${esc(row[c])}</div>`).join("");
+      segs += `<div class="seg"><div class="sn">토막 ${s + 1}</div>${others}<label style="margin-top:4px">${esc(V.role)}의 대사</label><textarea class="learn" data-seg="${s}" maxlength="160" placeholder="${esc(V.role)}: (영어로, 없으면 비워 둬요)">${esc(row[V.role] || draft(s))}</textarea><div class="msg" id="lm${s}"></div></div>`;
+    }
+    return `<div class="card"><h2>${esc(V.title)} · 대사 쓰기</h2><p class="dim" style="margin:0">나는 <b>${esc(V.role)}</b> 역할이에요. 장면 토막마다 표정과 몸짓을 보고 대사를 써요. 한 칸을 다 쓰면 자동 저장돼요.</p>
+      <button class="mini" id="reRole">역할 바꾸기</button></div>
+      <div class="card"><div class="dim">오늘의 표현 (누르면 지금 쓰는 칸에 들어가요)</div>${exChips()}</div>
+      <div class="card">${segs}</div>`;
+  },
+  stage() {
+    const st = V.stage || { team: -1 };
+    if (st.team < 0) return `<div class="card"><h2>더빙 무대</h2><p>선생님이 첫 모둠을 고르면 시작해요.</p>${myLines(-1)}</div>`;
+    if (st.team === V.me.team) return `<div class="card" style="box-shadow:0 0 0 3px #ffd23f"><h2>🎬 우리 모둠 차례!</h2><p class="dim" style="margin:0">지금 토막의 내 대사를 크게 읽어요.</p>${myLines(st.seg)}</div>`;
+    const lines = V.stageLines || [];
+    return `<div class="card"><h2>지금 무대: ${esc(st.teamName)}</h2><p class="dim" style="margin:0">가장 좋았던 대사 하나를 눌러 투표해요.</p>
+      <div class="learn">${lines.map((l) => `<button class="opt ${V.myVote === l.key ? "ok" : ""}" data-vote="${esc(l.key)}" style="text-align:left"><b>${esc(l.ch)}:</b> ${esc(l.text)}</button>`).join("") || '<p class="dim">아직 대사가 없어요.</p>'}</div></div>${myLines(-1)}`;
+  },
+  compare() {
+    const m = V.myMatch || {}, real = V.real || [];
+    return `<div class="card"><h2>실제 대사와 비교</h2><p class="dim" style="margin:0">원래 장면을 보고, 실제 대사 중 우리 대사와 <b>뜻이 같은</b> 문장을 하나 골라요.</p>
+      <div class="learn">${real.map((l, i) => `<button class="opt ${m.real === l || compare.pick === i ? "ok" : ""}" data-real="${i}" style="text-align:left">${esc(l)}</button>`).join("") || '<p class="dim">선생님 화면의 실제 대사를 보고 아래에 직접 써도 돼요.</p>'}</div>
+      ${real.length ? "" : '<label>실제 대사</label><input id="realIn" class="learn" maxlength="160">'}
+      <label>같은 뜻의 우리 대사</label><div>${(V.ours || []).slice(0, 12).map((o) => `<button class="mini learn" data-ours="${esc(o)}">${esc(o)}</button>`).join("")}</div>
+      <input id="oursIn" class="learn" maxlength="160" value="${esc(m.ours || "")}" placeholder="우리 대사를 눌러 넣거나 직접 써요">
+      <button class="primary" id="matchSend">보내기</button><div class="msg" id="mm">${V.myMatch ? "보냈어요 ✓ (다시 보내면 바뀌어요)" : ""}</div></div>`;
+  },
+  /* ---------- 여행 ---------- */
+  make() {
+    const p = V.prod || {}, f = (id, ph, max) => `<input class="learn" data-pf="${id}" maxlength="${max || 60}" placeholder="${esc(ph)}" value="${esc(p[id] || "")}">`;
+    return `<div class="card"><h2>우리 여행 상품 만들기</h2><p class="dim" style="margin:0">모둠 친구 누구나 함께 고칠 수 있어요. 칸을 다 쓰고 다른 곳을 누르면 저장돼요.</p>
+      <label>여행사 이름</label>${f("agency", "Sunrise Travel")}
+      <label>여행지</label>${f("place", "Jeju Island")}
+      <label>상품 이름 (2박 3일)</label>${f("title", "Jeju Ocean Adventure")}
+      <label>할 일 3가지</label>${f("act0", "swim at the beach")}${f("act1", "ride a horse")}${f("act2", "climb Hallasan")}
+      <label>먹을 것</label>${f("food", "black pork BBQ")}
+      <label>가격 (${V.cfg.min}~${V.cfg.max}달러)</label><input type="number" data-pf="price" min="${V.cfg.min}" max="${V.cfg.max}" step="10" value="${p.price || ""}" placeholder="${V.cfg.max}">
+      <div class="msg" id="pm"></div></div>
+      <div class="card"><h2>판매 멘트 3문장</h2><div class="frame learn">Welcome to ___ Travel! How about a trip to ___?<br>You can ___ there. It's famous for ___.<br>It's only ___ dollars!</div>
+      ${[0, 1, 2].map((i) => `<textarea class="learn" data-pf="pitch${i}" maxlength="140" placeholder="${["Welcome to Sunrise Travel! How about a trip to Jeju?", "You can swim at the beach. It's famous for its black pork.", "It's only 700 dollars!"][i]}">${esc(p["pitch" + i] || "")}</textarea>`).join("")}</div>
+      <div class="card"><h2>1라운드 내 역할</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="${V.baseRole === "seller" ? "primary" : ""}" data-role="seller">🧳 판매원</button><button class="${V.baseRole === "buyer" ? "primary" : ""}" data-role="buyer">🛍️ 손님</button></div>
+      <p class="dim" style="font-size:14px">2라운드에는 역할이 서로 바뀌어요. 모둠의 절반씩 나눠요.</p></div>`;
+  },
+  fair() {
+    const head = `<div class="wallet"><span>${V.round ? `${V.round}라운드 · ${V.roleNow === "seller" ? "🧳 판매원" : "🛍️ 손님"}` : "박람회 준비"}</span>${V.running ? '<span class="tleft" id="tleft"></span>' : "<span>대기 중</span>"}</div>`;
+    if (!V.running) return head + `<div class="card"><h2>${V.round ? "라운드가 끝났어요" : "곧 박람회가 열려요"}</h2><p>다음 라운드 내 역할: <b>${nextRole()}</b></p><p class="dim">선생님이 라운드를 시작하면 화면이 바뀌어요.</p></div>`;
+    return head + (V.roleNow === "seller" ? seller() : buyer());
+  },
+  result() {
+    const rows = (V.rank || []).map((r, i) => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--frame)"><b style="color:${r.color}">${i + 1}. ${esc(r.agency)}</b><span>${r.sales}달러 · ${r.sold}건</span></div>`).join("");
+    const bn = Object.values(V.boughtNames || {}), first = bn[0];
+    const tmpl = first ? `We bought ${first.title} for ${first.price} dollars. We chose it because ` : "We wanted to buy ___ because ";
+    return `<div class="card"><h2>🏆 결과</h2>${rows}</div>
+      <div class="card"><h2>우리가 고른 상품과 이유</h2>${bn.length ? bn.map((x) => `<div class="chip">🛍️ ${esc(x.title)} · ${x.price}달러</div>`).join("") : '<p class="dim">우리 모둠이 산 상품이 없어요. 사고 싶었던 상품과 이유를 써요.</p>'}
+      <textarea id="reasonIn" class="learn" maxlength="300" style="min-height:110px">${esc((V.reason && V.reason.text) || tmpl)}</textarea>
+      ${exChips("reasonIn")}<button class="primary" id="reasonSend">보내기</button><div class="msg" id="rm">${V.reason ? "보냈어요 ✓" : ""}</div></div>`;
+  },
+  reflect() {
+    const j = V.journal || {};
+    return `<div class="card"><h2>📝 성찰일지</h2><p class="dim" style="margin:0">맞춤법은 신경 쓰지 않아도 돼요.</p>
+      <label style="color:var(--ink)">1. 오늘 내가 쓰거나 말한 영어 문장 중 가장 기억에 남는 것</label>
+      <div>${(V.mine || []).map((m) => `<button class="mini learn" data-jt2="${esc(m)}">${esc(m)}</button>`).join("")}</div>
+      <input id="j1" class="learn" maxlength="200" value="${esc(j.text || "")}" placeholder="위에서 누르거나 직접 써요">
+      <label style="color:var(--ink)">2. 그 문장을 쓴 상황</label><textarea id="j2" maxlength="200" placeholder="예: 판매원일 때 손님에게 제주도를 추천하면서">${esc(j.where || "")}</textarea>
+      <label style="color:var(--ink)">3. 기억에 남은 이유</label><textarea id="j3" maxlength="300" placeholder="예: 완벽하지 않았지만 친구가 알아듣고 웃어서">${esc(j.why || "")}</textarea>
+      <button class="primary" id="jSend">보내기</button><div class="msg" id="jm2">${V.journal ? "보냈어요 ✓ (고쳐서 다시 보내도 돼요)" : ""}</div></div>`;
+  },
+};
+function compare() {}
+const nextRole = () => { const r = V.round === 1 ? (V.baseRole === "seller" ? "buyer" : "seller") : V.baseRole; return r === "seller" ? "🧳 판매원" : "🛍️ 손님"; };
+function draft(s) { return store.get(`rsl-dub-${room}-${s}`) || ""; }
+function pickRole() {
+  return `<div class="card"><h2>역할 고르기</h2><p class="dim" style="margin:0">모둠 안에서 인물을 하나씩 나눠요. 같은 인물을 둘이 맡으면 대사를 함께 써요.</p>
+    ${V.chars.map((c) => `<button data-char="${esc(c)}" style="text-align:left"><b>${esc(c)}</b> <span class="dim">${(V.takenBy[c] || []).map(esc).join(", ")}</span></button>`).join("")}</div>`;
+}
+function myLines(seg) {
+  if (!V.role) return "";
+  let out = ""; for (let s = 0; s < V.segs; s++) { const t = (V.script[s] || {})[V.role]; out += `<div class="seg ${s === seg ? "now" : ""}"><div class="sn">토막 ${s + 1}</div>${t ? `<div class="${s === seg ? "mine" : "other"} learn">${esc(t)}</div>` : '<div class="other dim">(대사 없음)</div>'}</div>`; }
+  return `<div class="card"><h2>내 대사 · ${esc(V.role)}</h2>${out}</div>`;
+}
+function poster(b) {
+  const acts = [b.act0, b.act1, b.act2].filter(Boolean);
+  return `<div class="poster" style="--c:${b.color || "var(--blue)"}"><div class="ag">${esc(b.agency || b.team)}</div><div class="tt learn">${esc(b.title || "")}</div><div class="learn" style="color:var(--blue);font-weight:700">📍 ${esc(b.place || "")}</div>
+    <ul class="learn">${acts.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>${b.food ? `<div class="learn">🍜 ${esc(b.food)}</div>` : ""}<div class="pr">${b.price ? b.price + " 달러" : ""}</div></div>`;
+}
+function seller() {
+  const p = V.prod || {}, inc = (V.incoming || []).slice().reverse();
+  return poster(Object.assign({ color: V.team.color, team: V.team.name }, p)) + `<div class="card"><h2>우리 부스 · 판매 ${V.sales}달러</h2><p class="dim" style="margin:0">손님이 오면 판매 멘트를 영어로 읽어 주고, 질문에 답해요.</p>
+    ${[p.pitch0, p.pitch1, p.pitch2].filter(Boolean).map((x) => `<div class="mine learn" style="font-size:20px">💬 ${esc(x)}</div>`).join("") || '<p class="dim">판매 멘트가 없어요. 포스터를 보고 말해요.</p>'}
+    <div class="frame learn">It's ___ dollars. / OK, ___ dollars. Deal! / Sorry, we can't.</div></div>
+    <div class="card"><h2>들어온 제안</h2>${inc.map((o) => `<div class="offer"><span><b style="color:${o.color}">${esc(o.team)}</b> ${esc(o.by)}<br><b style="font-size:22px">${o.price}달러</b></span>${o.status === "open" ? `<span class="btns"><button class="primary" data-dec="${o.id}" data-ok="1">수락</button><button data-dec="${o.id}" data-ok="0">거절</button></span>` : `<span class="st ${o.status}">${{ yes: "성사", no: "거절", closed: "취소" }[o.status]}</span>`}</div>`).join("") || '<p class="dim">아직 없어요.</p>'}<div class="msg" id="dm"></div></div>`;
+}
+function buyer() {
+  const bought = (V.bought || {})[V.round], booths = V.booths || [];
+  const top = `<div class="wallet" style="background:#1e8a4c"><span>우리 모둠 지갑</span><b>${V.wallet}달러</b></div>`;
+  if (bought) { const b = booths.find((x) => x.id === bought.booth) || {}; return top + `<div class="card" style="text-align:center"><h2>🎉 구매 완료!</h2><p class="learn"><b>${esc(b.title || b.agency || "")}</b><br>${bought.price}달러 (${esc(bought.by)})</p><p class="dim">이번 라운드는 하나만 살 수 있어요. 다른 부스도 구경하며 영어로 질문해 보세요.</p></div>`; }
+  const offers = (V.myOffers || []).slice().reverse().map((o) => { const b = booths.find((x) => x.id === o.booth) || {}; return `<div class="offer"><span>${esc(b.agency || "")} · ${o.price}달러 <span class="dim">(${esc(o.by)})</span></span><span class="st ${o.status}">${{ open: "기다리는 중", yes: "성사", no: "거절", closed: "취소" }[o.status]}</span></div>`; }).join("");
+  if (ui.booth < 0 || !booths.find((b) => b.id === ui.booth)) {
+    return top + `<div class="card"><h2>부스 고르기</h2><p class="dim" style="margin:0">부스에 가서 판매원 설명을 듣고 영어로 질문해요.</p>${booths.map((b) => `<button data-booth="${b.id}" style="text-align:left;box-shadow:inset 6px 0 0 ${b.color}, 0 0 0 2px var(--frame-2), 0 4px 0 2px #7d9ed6"><b>${esc(b.agency || b.team)}</b> <span class="dim">${esc(b.place || "")}</span>${V.visited[b.id] ? ' <span class="st yes">질문함</span>' : ""}<br><span class="learn" style="font-size:15px">${esc(b.title || "")} · ${b.price || "?"}달러</span></button>`).join("") || '<p class="dim">아직 상품이 없어요.</p>'}</div>`
+      + (offers ? `<div class="card"><h2>우리 모둠 제안</h2>${offers}</div>` : "");
+  }
+  const b = booths.find((x) => x.id === ui.booth), asked = V.visited[b.id];
+  return top + `<button class="mini" id="back">← 부스 목록</button>${poster(b)}
+    <div class="card"><h2>1. 영어로 질문하기</h2><p class="dim" style="margin:0">판매원에게 소리 내어 물어본 뒤 그 질문을 눌러요.</p>
+      <div class="learn">${V.qs.map((q) => `<button class="opt ${asked === q ? "ok" : ""}" data-q="${esc(q)}" style="text-align:left">${esc(q)}</button>`).join("")}</div></div>
+    <div class="card" style="${asked ? "" : "opacity:.55"}"><h2>2. 흥정하고 제안하기</h2><div class="frame learn">That's too expensive. Can you give us a discount?<br>How about ___ dollars?</div>
+      <label>제안할 가격 (지갑 ${V.wallet}달러)</label><input type="number" id="price" min="10" step="10" max="${V.wallet}" value="${Math.min(V.wallet, b.price || V.wallet)}">
+      <button class="primary" id="offerBtn" ${asked ? "" : "disabled"}>How about this price? 제안 보내기</button><div class="msg" id="om"></div></div>
+    ${offers ? `<div class="card"><h2>우리 모둠 제안</h2>${offers}</div>` : ""}`;
+}
+
+/* ---------- 버튼 ---------- */
+let lastFocus = null;
+function bind() {
+  document.querySelectorAll("textarea, input").forEach((el) => el.addEventListener("focus", () => (lastFocus = el)));
+  document.querySelectorAll("[data-say]").forEach((b) => (b.onclick = () => say(b.dataset.say)));
+  document.querySelectorAll("[data-ins]").forEach((b) => (b.onmousedown = (e) => e.preventDefault(), b.onclick = () => {
+    const el = b.dataset.to ? $("#" + b.dataset.to) : lastFocus; if (!el) return;
+    const s = el.selectionStart != null ? el.selectionStart : el.value.length, t = b.dataset.ins;
+    el.value = el.value.slice(0, s) + (s && !/\s$/.test(el.value.slice(0, s)) ? " " : "") + t + " " + el.value.slice(el.selectionEnd || s);
+    el.focus(); el.dispatchEvent(new Event("input"));
+  }));
+  /* 자신감 체크 */
+  document.querySelectorAll("[data-sc]").forEach((b) => (b.onclick = () => { rCheck.sel[+b.dataset.sc] = +b.dataset.v; render(); }));
+  if ($("#ckSend")) $("#ckSend").onclick = async () => { const r = await send("check", { ans: V.check.items.map((_, i) => rCheck.sel[i]) }, "#ckm"); if (r.ok) rCheck.sel = []; };
+  /* 뜻 맞히기 */
+  document.querySelectorAll("[data-op]").forEach((b) => (b.onclick = async () => {
+    const i = +b.dataset.op; quiz.tries++; quiz.picked = i; render();
+    if (i === quiz.qi) { const qi = quiz.qi, tries = quiz.tries; await link.send("ans", { qi, ok: true, tries }); setTimeout(() => { quiz.qi = qi + 1; quiz.tries = 0; quiz.picked = -1; render(); }, 600); }
+  }));
+  /* 더빙 */
+  document.querySelectorAll("[data-char]").forEach((b) => (b.onclick = () => link.send("role", { char: b.dataset.char })));
+  if ($("#reRole")) $("#reRole").onclick = () => { V.role = ""; render(); };
+  document.querySelectorAll("textarea[data-seg]").forEach((t) => {
+    const s = +t.dataset.seg;
+    t.oninput = () => store.set(`rsl-dub-${room}-${s}`, t.value);
+    t.onchange = () => send("line", { seg: s, text: t.value }, "#lm" + s);
+  });
+  document.querySelectorAll("[data-vote]").forEach((b) => (b.onclick = () => link.send("vote", { team: V.stage.team, key: b.dataset.vote })));
+  document.querySelectorAll("[data-real]").forEach((b) => (b.onclick = () => { compare.pick = +b.dataset.real; document.querySelectorAll("[data-real]").forEach((x) => x.classList.toggle("ok", x === b)); }));
+  document.querySelectorAll("[data-ours]").forEach((b) => (b.onclick = () => { $("#oursIn").value = b.dataset.ours.replace(/^[^:]{1,20}:\s*/, ""); }));
+  if ($("#matchSend")) $("#matchSend").onclick = () => {
+    const real = $("#realIn") ? $("#realIn").value : (V.real || [])[compare.pick != null ? compare.pick : -1] || (V.myMatch || {}).real || "";
+    if (!real) return ($("#mm").textContent = "실제 대사를 하나 골라 주세요");
+    send("match", { real, ours: $("#oursIn").value }, "#mm");
+  };
+  /* 여행 */
+  document.querySelectorAll("[data-pf]").forEach((el) => (el.onchange = () => send("prod", { field: el.dataset.pf, value: el.value }, "#pm")));
+  document.querySelectorAll("[data-role]").forEach((b) => (b.onclick = () => link.send("role", { role: b.dataset.role })));
+  document.querySelectorAll("[data-booth]").forEach((b) => (b.onclick = () => { ui.booth = +b.dataset.booth; render(); window.scrollTo(0, 0); }));
+  if ($("#back")) $("#back").onclick = () => { ui.booth = -1; render(); };
+  document.querySelectorAll("[data-q]").forEach((b) => (b.onclick = () => { say(b.dataset.q); link.send("visit", { booth: ui.booth, q: b.dataset.q }); }));
+  if ($("#offerBtn")) $("#offerBtn").onclick = async () => { const r = await send("offer", { booth: ui.booth, price: +$("#price").value }, "#om"); if (r.ok) $("#om").textContent = "제안을 보냈어요! 판매원이 수락하면 성사돼요."; };
+  document.querySelectorAll("[data-dec]").forEach((b) => (b.onclick = () => send("decide", { id: b.dataset.dec, ok: b.dataset.ok === "1" }, "#dm")));
+  if ($("#reasonSend")) $("#reasonSend").onclick = () => { const t = $("#reasonIn").value.trim(); if (/because$|___/i.test(t)) { $("#rm").className = "msg warn"; $("#rm").textContent = "because 뒤에 이유를 영어로 이어 써 주세요"; return; } send("reason", { text: t }, "#rm"); };
+  /* 성찰일지 */
+  document.querySelectorAll("[data-jt2]").forEach((b) => (b.onclick = () => { $("#j1").value = b.dataset.jt2; }));
+  if ($("#jSend")) $("#jSend").onclick = () => send("journal", { text: $("#j1").value, where: $("#j2").value, why: $("#j3").value }, "#jm2");
+}
+boot();
+</script>
+</body>
+</html>
