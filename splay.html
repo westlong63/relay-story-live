@@ -44,6 +44,7 @@
   .scale { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:6px; } .scale button { margin:0; padding:10px 0; font-size:15px; }
   .scale button.on { color:#fff; background:linear-gradient(#5d9cff, #2f6fe8 55%, #2459cc); }
   .frame { background:#fff8dc; border-radius:6px; padding:10px 12px; font-size:15px; line-height:1.6; margin-top:8px; box-shadow:inset 4px 0 0 #ffd23f; }
+  .pl-list { margin:6px 0 4px; padding-left:18px; } .pl-list li { margin:2px 0; } .pl-yes { font-weight:800; color:var(--blue); }
 </style>
 </head>
 <body class="scene">
@@ -124,7 +125,7 @@ function rJoin() {
     <div class="card"><div class="dim">오늘 활동</div><h2>${esc(V.mod)}</h2><div class="en" style="font-size:22px">${esc(V.title)}</div><div class="dim">${esc(V.titleKo || "")}</div></div>
     <div class="card"><label>닉네임 (실명 말고 별명!)</label><input id="nm" maxlength="12" placeholder="예: Moonlight" value="${esc(d.name || "")}">
     <label>모둠 고르기</label>${V.teams.map((t) => `<button class="teamBtn ${d.team === t.id ? "sel" : ""}" data-jt="${t.id}" style="--c:${t.color}">${esc(t.name)} <span class="dim">${t.count}명</span></button>`).join("")}
-    <div class="pledge"><input type="checkbox" id="pledge" ${d.pledge ? "checked" : ""}><label for="pledge" style="margin:0;color:var(--ink);font-size:15px"><b>약속</b><br>친구를 존중하고, 반 친구들과 함께 볼 수 있는 내용만 쓸게요. 친구 실명과 나쁜 말은 쓰지 않을게요.</label></div>
+    <div class="pledge"><input type="checkbox" id="pledge" ${d.pledge ? "checked" : ""}><label for="pledge" style="margin:0;color:var(--ink);font-size:15px"><b>윤리 서약</b><ul class="pl-list"><li>친구를 존중할게요.</li><li>친구 진짜 이름 대신 별명을 쓸게요.</li><li>나쁜 말이나 무서운 내용은 쓰지 않을게요.</li><li>반 친구 모두가 봐도 괜찮은 글만 쓸게요.</li></ul><span class="pl-yes">네, 지킬게요!</span></label></div>
     <button class="primary" id="join">입장하기</button><div id="jm" class="warn"></div></div>`;
   const saveJ = (x) => store.set(JK, JSON.stringify(Object.assign(JSON.parse(store.get(JK) || "{}"), x)));
   $("#nm").oninput = () => saveJ({ name: $("#nm").value });
@@ -134,7 +135,7 @@ function rJoin() {
     const j = JSON.parse(store.get(JK) || "{}"), name = $("#nm").value.trim();
     if (!name) return ($("#jm").textContent = "닉네임을 써 주세요");
     if (j.team == null) return ($("#jm").textContent = "모둠을 골라 주세요");
-    if (!$("#pledge").checked) return ($("#jm").textContent = "약속에 체크해 주세요");
+    if (!$("#pledge").checked) return ($("#jm").textContent = "윤리 서약에 체크해 주세요");
     $("#join").disabled = true;
     const r = await link.send("join", { name, team: j.team });
     if (!r.ok) { $("#join").disabled = false; $("#jm").textContent = r.msg || "다시 시도해 주세요"; }
