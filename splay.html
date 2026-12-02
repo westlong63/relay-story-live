@@ -198,7 +198,8 @@ const R = {
       ${real.length ? "" : '<label>실제 대사</label><input id="realIn" class="learn" maxlength="160">'}
       <label>같은 뜻의 우리 대사</label><div>${(V.ours || []).slice(0, 12).map((o) => `<button class="mini learn" data-ours="${esc(o)}">${esc(o)}</button>`).join("")}</div>
       <input id="oursIn" class="learn" maxlength="160" value="${esc(m.ours || "")}" placeholder="우리 대사를 눌러 넣거나 직접 써요">
-      <button class="primary" id="matchSend">보내기</button><div class="msg" id="mm">${V.myMatch ? "보냈어요 ✓ (다시 보내면 바뀌어요)" : ""}</div></div>`;
+      <button class="primary" id="matchSend">보내기</button><div class="msg" id="mm">${V.myMatch ? "보냈어요 ✓ (다시 보내면 바뀌어요)" : ""}</div></div>
+      ${V.linkTitle ? predictCard() : ""}`;
   },
   /* ---------- 여행 ---------- */
   make() {
@@ -245,6 +246,18 @@ const R = {
   },
 };
 function compare() {}
+/* 1차시 릴레이 소설과 잇기: 우리 모둠이 상상한 뒷이야기 vs 실제 장면 */
+function predictCard() {
+  const s = V.linkStory, x = V.myPredict || {}, sim = predictCard.sim || x.sim || 0;
+  return `<div class="card"><h2>1차시 우리 이야기 vs 실제 장면</h2>
+    ${s ? `<p class="dim" style="margin:0 0 6px">1차시에 우리 모둠(${esc(s.name)})이 상상한 뒷이야기${s.title ? ` · <span class="learn">${esc(s.title)}</span>` : ""}</p><div class="learn" style="background:#f3f8ff;border-radius:6px;padding:10px 12px;max-height:170px;overflow:auto;font-size:15px;line-height:1.6">${esc(s.text)}</div>`
+      : '<p class="dim" style="margin:0">1차시에 다른 모둠이었다면 선생님 화면에서 모둠 이야기를 찾아봐요.</p>'}
+    <label style="color:var(--ink)">실제 장면과 얼마나 비슷했나요?</label>
+    <div class="scale" style="grid-template-columns:repeat(3,1fr)">${["거의 같았어요", "조금 비슷했어요", "완전히 달랐어요"].map((t, i) => `<button class="${sim === i + 1 ? "on" : ""}" data-sim="${i + 1}">${t}</button>`).join("")}</div>
+    <label style="color:var(--ink)">영어로 한두 문장</label><div class="frame learn">In our story, ___. But in the real scene, ___.</div>
+    <textarea id="predIn" class="learn" maxlength="300">${esc(x.text || "In our story, ")}</textarea>
+    <button class="primary" id="predSend">보내기</button><div class="msg" id="prm">${V.myPredict ? "보냈어요 ✓" : ""}</div></div>`;
+}
 const nextRole = () => { const r = V.round === 1 ? (V.baseRole === "seller" ? "buyer" : "seller") : V.baseRole; return r === "seller" ? "🧳 판매원" : "🛍️ 손님"; };
 function draft(s) { return store.get(`rsl-dub-${room}-${s}`) || ""; }
 function pickRole() {
@@ -315,6 +328,12 @@ function bind() {
     t.onchange = () => send("line", { seg: s, text: t.value }, "#lm" + s);
   });
   document.querySelectorAll("[data-vote]").forEach((b) => (b.onclick = () => link.send("vote", { team: V.stage.team, key: b.dataset.vote })));
+  document.querySelectorAll("[data-sim]").forEach((b) => (b.onclick = () => { predictCard.sim = +b.dataset.sim; document.querySelectorAll("[data-sim]").forEach((x) => x.classList.toggle("on", x === b)); }));
+  if ($("#predSend")) $("#predSend").onclick = () => {
+    const t = $("#predIn").value.trim();
+    if (/In our story,\s*$/.test(t)) { $("#prm").className = "msg warn"; $("#prm").textContent = "문장을 끝까지 써 주세요"; return; }
+    send("predict", { sim: predictCard.sim || (V.myPredict || {}).sim || 0, text: t }, "#prm");
+  };
   document.querySelectorAll("[data-real]").forEach((b) => (b.onclick = () => { compare.pick = +b.dataset.real; document.querySelectorAll("[data-real]").forEach((x) => x.classList.toggle("ok", x === b)); }));
   document.querySelectorAll("[data-ours]").forEach((b) => (b.onclick = () => { $("#oursIn").value = b.dataset.ours.replace(/^[^:]{1,20}:\s*/, ""); }));
   if ($("#matchSend")) $("#matchSend").onclick = () => {

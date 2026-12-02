@@ -30,6 +30,7 @@
   h1 { font-size:54px; margin:4px 0 12px; line-height:1.12; }
   h2 { font-size:28px; margin:0 0 14px; }
   .eyebrow { font-size:30px; }
+  .scenebox { margin-top:14px; background:#fff; border-radius:8px; padding:14px 18px; box-shadow:inset 6px 0 0 #ffd23f, 0 0 0 2px var(--frame, #c9d8f0); max-width:1100px; }
   .seed { font-size:24px; color:var(--ink-2); max-width:1100px; line-height:1.5; }
   .row { display:flex; gap:24px; flex-wrap:wrap; align-items:flex-start; }
   .teams { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:12px; margin-top:24px; }
@@ -206,6 +207,7 @@ function act(b) {
 let pubTimer = null, pubSlow = false, renderPending = false;
 function changed(saveNow, slow) {
   link.saveState(E.S, saveNow === true);
+  if (E.S.stories.length) try { snapshotLesson(); } catch (e) {}
   /* 40ms 안에 생긴 변화를 모아 한 번에 보냄. 낚시 코인처럼 자주 바뀌는 것은 1.2초에 한 번만 (Firebase 무료 사용량 아끼기) */
   if (pubTimer && pubSlow && !slow) { clearTimeout(pubTimer); pubTimer = null; }
   if (!pubTimer) { pubSlow = !!slow; pubTimer = setTimeout(publish, slow ? 1200 : 40); }
@@ -310,14 +312,15 @@ function rTopic() {
       ${T.ko ? `<div style="font-size:20px;font-weight:600;color:var(--blue);margin:-4px 0 12px">${esc(T.ko)}</div>` : ""}
       <div class="seed">${esc(T.seed)}</div>
       ${T.seedKo ? `<div class="dim" style="font-size:16px;margin-top:4px">${esc(T.seedKo)}</div>` : ""}
-      <div style="margin-top:14px;font-size:19px">오늘의 단어 ${T.words.map((w) => `<span class="chip" style="font-size:17px">${esc(w.emoji || "")} ${esc(w.word)} <span class="dim">${esc(w.ko.split(",")[0])}</span></span>`).join("")}</div>
+      ${sceneBox(T)}
+      <div style="margin-top:14px;font-size:19px">${T.scene ? "장면 속 단어" : "오늘의 단어"} ${T.words.map((w) => `<span class="chip" style="font-size:17px">${esc(w.emoji || "")} ${esc(w.word)} <span class="dim">${esc(w.ko.split(",")[0])}</span></span>`).join("")}</div>
       <div class="settings">
         <button class="primary" id="btnRec">🎲 다른 주제 추천</button>
         <button id="btnList">주제 ${window.RSL_CONTENT.topics.length}개 모두 보기</button>
         ${used ? `<span class="dim">전에 한 주제예요 (${new Date(used).toLocaleDateString("ko-KR")})</span>` : `<span class="dim">이 컴퓨터에서 아직 안 한 주제예요</span>`}
-        <span style="flex:1"></span><a href="#" id="btnNewTopic" class="dim" style="font-size:15px">직접 만들기 (선택)</a>
+        <span style="flex:1"></span><a href="#" id="btnNewTopic" style="font-size:16px;font-weight:700">🎬 영화·드라마·소설 장면으로 시작하기</a>
       </div>
-      <div class="guide"><span class="tag blue">안내 멘트</span> ${cs ? `"오늘은 '${esc(cs.ko)}' 사건을 모둠 친구들과 영어로 한 명씩 차례로 이어 쓰고, 영상으로 보면서 다른 모둠의 범인을 맞혀요. 화면의 QR을 찍거나 코드를 넣고 별명으로 들어오세요."` : `"오늘은 이 주제로 모둠 친구들과 영어 이야기를 한 명씩 차례로 이어 쓰고, 마지막에 영상으로 다 같이 봐요. 화면의 QR을 찍거나 코드를 넣고 별명으로 들어오세요."`} <span class="dim">선생님은 영어를 읽지 않아도 돼요. 단어 발음과 영상은 컴퓨터가 읽어 줘요.</span></div>
+      <div class="guide"><span class="tag blue">안내 멘트</span> ${T.scene ? `"먼저 장면을 함께 봐요. 장면에 나온 표현을 게임으로 익힌 다음, 모둠 친구들과 한 명씩 이 장면 <b>바로 다음 이야기</b>를 영어로 이어 써요. 미리 줄거리를 정하지 않고, 앞 친구가 쓴 글에 맞춰 이어 가요."` : cs ? `"오늘은 '${esc(cs.ko)}' 사건을 모둠 친구들과 영어로 한 명씩 차례로 이어 쓰고, 영상으로 보면서 다른 모둠의 범인을 맞혀요. 화면의 QR을 찍거나 코드를 넣고 별명으로 들어오세요."` : `"오늘은 이 주제로 모둠 친구들과 영어 이야기를 한 명씩 차례로 이어 쓰고, 마지막에 영상으로 다 같이 봐요. 화면의 QR을 찍거나 코드를 넣고 별명으로 들어오세요."`} <span class="dim">선생님은 영어를 읽지 않아도 돼요. 단어 발음과 영상은 컴퓨터가 읽어 줘요.</span></div>
       <div class="settings">
         모둠 수 <select id="selTeams">${[2, 3, 4, 5, 6, 7, 8].map((n) => `<option ${n === V.teamCount ? "selected" : ""}>${n}</option>`).join("")}</select>
         쓰기 차례 <select id="selRounds"><option value="0" ${V.roundsSet ? "" : "selected"}>자동 (모둠 인원만큼)</option>${[2, 3, 4, 5, 6].map((n) => `<option value="${n}" ${n === V.roundsSet ? "selected" : ""}>${n}화까지</option>`).join("")}</select>
@@ -349,6 +352,7 @@ function rTopic() {
   $("#btnSafety").onclick = safetyModal;
   if ($("#btnCards")) $("#btnCards").onclick = () => act({ action: "cards", on: !V.cards });
   $("#btnNewTopic").onclick = (e) => { e.preventDefault(); topicModal(); };
+  if ($("#btnScene")) $("#btnScene").onclick = () => sceneModal(T);
   document.querySelectorAll("[data-kick]").forEach((c) => c.onclick = () => { if (confirm(`'${c.textContent}' 학생을 내보낼까요?`)) act({ action: "kick", pid: c.dataset.kick }); });
 }
 function topicListModal() {
@@ -531,7 +535,7 @@ function rWrite() {
   $("#main").innerHTML = `
   <h2 style="margin-bottom:4px">릴레이 소설 · ${esc(V.topic.title)}</h2>
   <div class="guide" style="margin-bottom:12px">${V.cards && V.hasCase ? `"모둠 친구들과 사건 이야기 하나를 <b>한 명씩 차례로</b> 이어 써요. 내 차례가 되면 <b>사건 카드</b>에 나온 내용을 이야기에 넣어요. 범인은 마지막 친구만 알아요!"` : `"모둠 친구들과 이야기 하나를 <b>한 명씩 차례로</b> 이어 써요. 친구가 쓰는 글은 모둠 디벗과 이 화면에 바로 보여요. 내 차례가 아닐 때는 친구 글을 읽으면서 이어 쓸 내용을 생각해요."`}
-    <span class="dim">모둠마다 자기 속도로 ${w.rounds}화까지 써요 (한 차례 ${Math.round(w.roundSec / 60)}분). 다 쓰면 바로 다음 친구에게 넘어가고, 시간이 끝나면 쓰던 내용이 자동으로 저장돼요.</span></div>
+    <span class="dim">모둠마다 자기 속도로 ${w.rounds}화까지 써요 (한 차례 ${Math.round(w.roundSec / 60)}분, 시간이 끝나면 자동 저장). ${V.cards && V.hasCase ? "" : "글의 구조: <b>시작</b>(누가, 어디서) → <b>사건</b> → <b>위기</b> → <b>끝</b>. 단계마다 이어 주는 말(One day, Then, Suddenly, But, Finally)이 디벗에 나와요."}</span></div>
   ${head}
   <div class="teams" id="wboard" style="grid-template-columns:repeat(auto-fit,minmax(480px,1fr));margin-top:14px">${teams.map((t) => {
     const tn = t.turn, R = tn && tn.role && CL ? CL.ROLE[tn.role] : null, s = t.stories[0];
@@ -749,29 +753,75 @@ function safetyModal() {
     $("#modal").innerHTML = ""; changed();
   };
 }
+/* 장면으로 시작하는 주제: 영상은 창(#modal)에서 틀어요. 화면을 다시 그려도 영상이 처음으로 돌아가지 않아요 */
+function ytEmbed(url, start, end) {
+  const m = String(url || "").match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/); if (!m) return "";
+  const q = ["rel=0", "playsinline=1", "modestbranding=1"]; if (+start > 0) q.push("start=" + Math.floor(+start)); if (+end > 0) q.push("end=" + Math.floor(+end));
+  return `https://www.youtube-nocookie.com/embed/${m[1]}?${q.join("&")}`;
+}
+function sceneBox(T) {
+  const sc = T.scene; if (!sc) return "";
+  if (sc.kind === "novel") return `<div class="scenebox"><div class="eyebrow">📖 오늘의 장면 · 영어 소설</div><div class="learn" style="font-size:22px;line-height:1.6;white-space:pre-wrap">${esc(sc.text)}</div></div>`;
+  return `<div class="scenebox"><div class="eyebrow">🎬 오늘의 장면 · ${sc.kind === "drama" ? "드라마" : "영화"}</div><button class="primary" id="btnScene" style="font-size:20px">▶ 장면 크게 보기 (소리 켜고)</button>
+    <span class="dim" style="margin-left:8px">${sc.start || sc.end ? `${fmtSec(sc.start)} ~ ${fmtSec(sc.end)}` : ""}</span></div>`;
+}
+const fmtSec = (s) => { s = Math.max(0, +s || 0); return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`; };
+function sceneModal(T) {
+  const src = ytEmbed(T.scene.url, T.scene.start, T.scene.end);
+  $("#modal").innerHTML = `<div class="modal"><div class="card" style="width:min(1280px,100%)">
+    <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">🎬 ${esc(T.title)}</h2><button id="mClose">닫기 ✕</button></div>
+    <div style="position:relative;aspect-ratio:16/9;background:#000;margin-top:10px">${src ? `<iframe src="${esc(src)}" style="position:absolute;inset:0;width:100%;height:100%;border:0" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>` : '<div style="color:#fff;padding:30px">유튜브 주소가 없어요. 다른 창에서 장면을 틀어 주세요.</div>'}</div>
+    <p class="dim" style="margin-bottom:0">학교에서 유튜브가 막혀 있으면 다른 창에서 장면을 틀어 주세요. 장면이 끝나는 순간: <span class="learn">${esc(T.seed)}</span></p></div></div>`;
+  $("#mClose").onclick = () => ($("#modal").innerHTML = "");
+}
+/* 2~3차시 더빙과 잇기: 이 컴퓨터에 1차시 이야기를 모둠별로 남겨 둬요 (더빙 준비 화면에서 불러와요) */
+let snapT = 0;
+function snapshotLesson() {
+  if (Date.now() - snapT < 4000) { clearTimeout(snapshotLesson.t); snapshotLesson.t = setTimeout(snapshotLesson, 4100); return; }
+  snapT = Date.now();
+  const S = E.S, T = E.topic(), withEps = S.stories.filter((s) => s.episodes.length); if (!withEps.length) return;
+  const teams = withEps.map((s) => { const t = S.teams[s.team] || {}; return { id: s.team, name: t.name, color: t.color, title: (s.episodes[0] && s.episodes[0].title) || "",
+    text: s.episodes.map((e) => e.scenes.map((x) => x.text).join(" ")).join(" ").replace(/\s+/g, " ").slice(0, 1400) }; });
+  const key = "rsl-relay-lessons", list = loadList(key).filter((x) => x.room !== S.room);
+  list.unshift({ room: S.room, at: Date.now(), title: T.title, ko: T.ko || "", scene: T.scene || null, seed: T.seed, teams });
+  store.set(key, JSON.stringify(list.slice(0, 8)));
+}
 let VOCAB = null;
 async function topicModal() {
   if (!VOCAB) { try { VOCAB = new Set((await (await fetch("assets/vocab_middle_2022.json")).json()).words.map((w) => w.toLowerCase())); } catch (e) { VOCAB = new Set(); } }
   const rows = Array.from({ length: 6 }, (_, i) => `<div style="display:grid;grid-template-columns:1fr 1fr 2fr;gap:6px;margin-top:6px">
       <input data-w="${i}" placeholder="단어 ${i + 1}"><input data-k="${i}" placeholder="뜻"><input data-x="${i}" placeholder="예문 (단어가 들어가게)"></div>`).join("");
   $("#modal").innerHTML = `<div class="modal"><div class="card">
-    <h2>＋ 새 주제 만들기 <span class="dim" style="font-size:15px">이 컴퓨터에 저장돼요</span></h2>
-    <input id="tTitle" style="width:100%" placeholder="주제 제목 (영어) 예: The Day Our Teacher Became a Cat">
-    <textarea id="tSeed" style="width:100%;margin-top:6px;min-height:60px" placeholder="시작 상황 한두 문장 (영어) 예: One morning, our homeroom teacher turns into a cat."></textarea>
-    <p class="dim" style="margin-bottom:0">단어 6개 · 2022 기본 어휘(중학교) 목록에 있는지 자동으로 확인해요</p>${rows}
+    <h2>🎬 장면으로 시작하는 주제 만들기 <span class="dim" style="font-size:15px">이 컴퓨터에 저장돼요</span></h2>
+    <p class="dim" style="margin-top:0">영화·드라마·영어 소설의 한 장면을 함께 보고, 학생들은 그 <b>바로 다음 이야기</b>를 이어 써요. 2~3차시 더빙에서는 같은 작품의 실제 뒷장면을 소리 없이 보고 더빙하면 1~3차시가 하나로 이어져요.</p>
+    <div style="display:grid;grid-template-columns:160px 1fr 1fr;gap:6px">
+      <select id="tKind"><option value="movie">영화</option><option value="drama">드라마</option><option value="novel">영어 소설</option></select>
+      <input id="tTitle" placeholder="제목 (영어) 예: Zootopia 2 · After the Chase"><input id="tKo" placeholder="우리말 제목 (선택)"></div>
+    <div id="tVid" style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:6px;margin-top:6px">
+      <input id="tUrl" placeholder="유튜브 주소 (전체관람가 장면)"><input id="tStart" type="number" min="0" placeholder="시작 (초)"><input id="tEnd" type="number" min="0" placeholder="끝 (초)"></div>
+    <textarea id="tText" style="width:100%;margin-top:6px;min-height:70px;display:none" placeholder="소설 장면 (영어 원문 5~8문장)"></textarea>
+    <textarea id="tSeed" style="width:100%;margin-top:6px;min-height:60px" placeholder="장면이 끝나는 순간 (영어 한두 문장) 예: The door slowly opens, and someone walks in."></textarea>
+    <input id="tChars" style="width:100%;margin-top:6px" placeholder="등장인물 (쉼표로, 최대 4명, 선택) 예: Judy, Nick">
+    <p class="dim" style="margin-bottom:0">장면에 나온 단어 6개 · 게임으로 먼저 익히고 이야기에 넣어요. 2022 기본 어휘(중학교) 목록에 있으면 초록색이에요</p>${rows}
     <div id="tMsg" class="warn" style="margin-top:8px"></div>
     ${custom().length ? `<p class="dim">내가 만든 주제: ${custom().map((t) => `<span class="chip">${esc(t.title)} <a href="#" data-del="${t.id}">지우기</a></span>`).join("")}</p>` : ""}
     <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end"><button id="mCancel">취소</button><button class="primary" id="mSave">저장하고 이 주제로</button></div></div></div>`;
   document.querySelectorAll("[data-w]").forEach((el) => el.oninput = () => { const w = el.value.trim().toLowerCase(); el.style.outline = !w ? "" : VOCAB.size && !VOCAB.has(w) ? "2px solid var(--bad)" : "2px solid var(--ok)"; });
   document.querySelectorAll("[data-del]").forEach((a) => a.onclick = (e) => { e.preventDefault(); store.set("rsl-custom-topics", JSON.stringify(custom().filter((t) => t.id !== a.dataset.del))); E.C = content(); topicModal(); changed(); });
+  $("#tKind").onchange = () => { const nv = $("#tKind").value === "novel"; $("#tVid").style.display = nv ? "none" : "grid"; $("#tText").style.display = nv ? "block" : "none"; };
   $("#mCancel").onclick = () => ($("#modal").innerHTML = "");
   $("#mSave").onclick = () => {
-    const title = $("#tTitle").value.trim(), seed = $("#tSeed").value.trim();
+    const title = $("#tTitle").value.trim(), seed = $("#tSeed").value.trim(), kind = $("#tKind").value;
     const words = [0, 1, 2, 3, 4, 5].map((i) => ({ word: $(`[data-w="${i}"]`).value.trim(), ko: $(`[data-k="${i}"]`).value.trim(), pos: "", ex: $(`[data-x="${i}"]`).value.trim() }));
     const bad = words.filter((w) => !w.word || !w.ko || !w.ex || !RSLEngine.wordRe(w.word).test(w.ex));
     if (!title || !seed) return ($("#tMsg").textContent = "제목과 시작 상황을 써 주세요.");
     if (bad.length) return ($("#tMsg").textContent = "단어 6개 모두 뜻과 예문을 넣어 주세요. 예문에는 그 단어가 들어가야 해요.");
-    const t = { id: "c" + Date.now().toString(36), title, seed, characters: JSON.parse(JSON.stringify(window.RSL_CONTENT.topics[0].characters)), words, screens: [] };
+    const scene = { kind, url: $("#tUrl").value.trim(), start: +$("#tStart").value || 0, end: +$("#tEnd").value || 0, text: kind === "novel" ? $("#tText").value.trim().slice(0, 1500) : "" };
+    if (kind === "novel" ? !scene.text : !/(youtu\.be\/|v=|embed\/|shorts\/)[\w-]{11}/.test(scene.url)) return ($("#tMsg").textContent = kind === "novel" ? "소설 장면을 넣어 주세요." : "유튜브 주소를 넣어 주세요. (막혀 있으면 장면은 다른 창에서 틀고, 주소 칸에 아무 유튜브 주소나 넣어도 돼요)");
+    const names = $("#tChars").value.split(",").map((x) => x.trim().replace(/[:<>]/g, "")).filter(Boolean).slice(0, 4);
+    const pal = ["#ffce3c", "#6eaaff", "#ff8fa3", "#7ed492"];
+    const characters = names.length ? Object.assign({ Narrator: { gender: "n" } }, Object.fromEntries(names.map((n, i) => [n, { gender: i % 2 ? "m" : "f", color: pal[i] }]))) : JSON.parse(JSON.stringify(window.RSL_CONTENT.topics[0].characters));
+    const t = { id: "c" + Date.now().toString(36), title, ko: $("#tKo").value.trim(), genre: { movie: "영화 장면", drama: "드라마 장면", novel: "영어 소설" }[kind], seed, characters, words, screens: [], scene };
     store.set("rsl-custom-topics", JSON.stringify(custom().concat([t])));
     E.C = content(); $("#modal").innerHTML = ""; act({ action: "topic", topic: t.id });
   };

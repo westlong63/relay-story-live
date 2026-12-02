@@ -55,6 +55,8 @@
   .poster { background:#fff; border-radius:8px; box-shadow:inset 0 6px 0 var(--c), 0 0 0 2px var(--frame), 0 8px 18px rgba(13,44,120,.12); padding:16px 18px; }
   .poster .ag { font-size:14px; font-weight:800; color:var(--c); } .poster .tt { font-size:24px; font-weight:800; line-height:1.25; margin:2px 0; }
   .poster .pl { font-size:16px; color:var(--blue); font-weight:700; } .poster ul { margin:8px 0 6px 18px; padding:0; font-size:16px; line-height:1.5; }
+  .linkbox { background:#fff8dc; border-radius:6px; box-shadow:inset 4px 0 0 #ffd23f; padding:12px 14px; margin-top:14px; }
+  .mini2 { display:block; width:100%; text-align:left; margin-top:6px; font-size:16px; }
   .four { display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; }
   .bedit { display:grid; gap:8px; margin-top:8px; } .brow { display:grid; grid-template-columns:90px repeat(3, 1fr); gap:8px; align-items:center; } .brow b { font-size:15px; }
   .bopt { display:grid; grid-template-columns:52px 1fr; gap:4px; } .bopt input:first-child { text-align:center; } .bopt input:last-child { grid-column:span 2; font-size:14px; }
@@ -189,7 +191,7 @@ const checkBox = () => `<div class="card" style="margin-top:14px"><h3>자신감 
   <div class="ctrl">${["시작 전", "중간", "끝"].map((w) => `<button class="${E.S.check.on && E.S.check.when === w ? "primary" : ""}" data-check="${w}">${w}</button>`).join("")}<button class="ghost" data-check="">끄기</button></div></div>`;
 const words = () => {
   const S = E.S, x = S.cfg.exprs[S.wordIndex] || {}, rk = E.quizRank();
-  return `<div class="guide"><span class="tag blue">안내 멘트</span> "오늘 쓸 영어 표현이에요. 함께 듣고 따라 읽은 다음, 디벗에서 뜻 맞히기를 해요." <span class="dim">🔊를 누르면 컴퓨터가 읽어 줘요. 선생님은 영어를 읽지 않아도 돼요.</span></div>
+  return `<div class="guide"><span class="tag blue">안내 멘트</span> ${KIND === "dub" ? '"뒷장면에서 인물들이 실제로 쓰는 표현이에요. 함께 듣고 따라 읽은 다음, 디벗에서 뜻 맞히기를 해요. 대사를 쓸 때 이 표현을 넣어 봐요."' : '"여행지를 소개하고 흥정할 때 쓰는 표현이에요. 함께 듣고 따라 읽은 다음, 디벗에서 뜻 맞히기를 해요."'} <span class="dim">🔊를 누르면 컴퓨터가 읽어 줘요. 선생님은 영어를 읽지 않아도 돼요.</span></div>
   <div class="row"><div class="card grow" style="text-align:center"><div class="dim">표현 ${S.wordIndex + 1} / ${S.cfg.exprs.length}</div>
     <div class="expr learn">${esc(x.en)}</div><div class="exko">${esc(x.ko)}</div>
     <div class="ctrl" style="justify-content:center"><button data-w="-1">◀ 이전</button><button class="primary" id="sayBtn">🔊 듣기</button><button data-w="1">다음 ▶</button><button class="ghost" id="sayAll">전체 듣기</button></div></div>
@@ -200,7 +202,7 @@ const R = {
     const S = E.S, c = S.cfg, dub = KIND === "dub";
     const ex = c.exprs.map((x, i) => `<div class="exrow"><input data-ex="${i}" data-f="en" value="${esc(x.en)}" placeholder="English"><input data-ex="${i}" data-f="ko" value="${esc(x.ko)}" placeholder="우리말 뜻"></div>`).join("");
     return `<div class="guide"><span class="tag blue">준비</span> ${dub
-      ? "소리를 끈 장면을 보고 모둠이 대사를 쓴 뒤, 장면에 맞춰 직접 더빙해요. 아래에 오늘 장면 정보를 넣고 <b>저장</b>을 누르세요."
+      ? "1차시에 본 장면의 <b>바로 뒷장면</b>을 소리 없이 보고, 모둠이 대사를 쓴 뒤 장면에 맞춰 직접 더빙해요. 마지막에 소리를 켜고 실제 대사, 그리고 1차시에 우리가 상상한 뒷이야기와 비교해요. 아래에 장면 정보를 넣고 <b>저장</b>을 누르세요."
       : "모둠마다 여행사가 되어 여행 상품을 만들고, 판매원과 손님이 되어 가상 화폐로 흥정하고 사요. 아래 숫자를 확인하고 <b>저장</b>을 누르세요."}
       <span class="dim">한 번 저장하면 이 컴퓨터에 남아서 다음 반 수업에도 그대로 쓰여요. 학생은 지금부터 QR로 들어올 수 있어요.</span></div>
     <div class="row"><div class="card grow form">
@@ -215,7 +217,8 @@ const R = {
         <div class="three"><div><label>라운드 시간 (분)</label><input id="f_roundMin" type="number" min="2" max="15" value="${c.roundMin}"></div></div>
         <p class="dim" style="font-size:14px;margin:8px 0 0">가격이 지갑보다 비싸게 시작해서, 손님은 흥정해야 살 수 있어요. 라운드마다 모둠 절반은 판매원, 절반은 손님이고 2라운드에서 역할을 바꿔요.</p>
         ${boardEditor(c.board)}`}
-      <label>오늘의 표현 6개 (뜻 맞히기 게임과 문장 도우미에 나와요)</label>${ex}
+      ${dub ? linkBox() : ""}
+      <label>${dub ? "뒷장면 실제 대사에 나오는 표현 6개 (뜻 맞히기 게임과 대사 쓰기 도우미에 나와요)" : "여행지를 소개하고 흥정할 때 쓰는 표현 6개 (뜻 맞히기 게임과 문장 도우미에 나와요)"}</label>${ex}
       <div class="ctrl"><button class="primary" id="save">저장</button><span id="saved" class="ok"></span>${dub ? '<span class="dim">장면은 전체관람가, 1분 안팎, 인물 2~4명, 표정과 몸짓이 큰 장면이 좋아요.</span>' : ""}</div>
     </div>${joinCard()}</div>
     ${checkBox()}
@@ -243,8 +246,9 @@ const R = {
   },
   compare() {
     const S = E.S, real = E.realLines(), ms = Object.entries(S.matches);
-    return `<div class="guide"><span class="tag blue">안내 멘트</span> "이번에는 소리를 켜고 원래 장면을 봐요. 실제 대사 가운데 우리 모둠 대사와 뜻이 같은 문장을 하나 찾아 디벗에 적어요." <span class="dim">우리 대사가 실제와 달라도 괜찮아요. 뜻이 통하면 성공이에요.</span></div>
+    return `<div class="guide"><span class="tag blue">안내 멘트</span> "이번에는 소리를 켜고 원래 장면을 봐요. 실제 대사 가운데 우리 모둠 대사와 뜻이 같은 문장을 하나 찾아 디벗에 적어요.${S.cfg.link ? " 그리고 1차시에 우리 모둠이 상상한 뒷이야기와 실제 장면이 얼마나 비슷했는지도 영어로 써요." : ""}" <span class="dim">우리 대사가 실제와 달라도 괜찮아요. 뜻이 통하면 성공이에요.</span></div>
     <div class="row"><div class="card grow"><h3>실제 대사</h3>${real.length ? real.map((l) => `<div class="seg learn" style="font-size:19px">${esc(l)}</div>`).join("") : '<p class="dim">준비 화면에서 실제 대사를 넣으면 여기와 학생 디벗에 나와요.</p>'}</div></div>
+    ${S.cfg.link ? linkCompare() : ""}
     <h2 style="margin-top:18px">찾은 짝 (${ms.length}명)</h2>
     <div class="notes">${ms.map(([pid, m]) => { const p = S.players[pid]; return p ? `<div class="note"><div class="who">${esc(p.name)} · ${esc(S.teams[p.team].name)}</div><div class="learn">실제: <b>${esc(m.real)}</b></div><div class="learn">우리: <b>${esc(m.ours)}</b></div></div>` : ""; }).join("")}</div>`;
   },
@@ -284,6 +288,27 @@ const R = {
     <div class="notes">${js.map(([pid, j]) => { const p = S.players[pid]; return p ? `<div class="note"><div class="who">${esc(p.name)} · ${esc(S.teams[p.team].name)}</div><b class="learn">"${esc(j.text)}"</b><div class="dim" style="font-size:15px;margin-top:4px">${esc(j.why)}</div></div>` : ""; }).join("")}</div>`;
   },
 };
+/* 더빙 준비: 1차시 릴레이 소설과 잇기 (이 컴퓨터에서 한 릴레이 소설 수업을 불러와요) */
+function relayLessons() { try { return JSON.parse(store.get("rsl-relay-lessons") || "[]"); } catch (e) { return []; } }
+function linkBox() {
+  const L = E.S.cfg.link, list = relayLessons();
+  const when = (t) => new Date(t).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });
+  return `<div class="linkbox"><b>🔗 1차시 릴레이 소설과 잇기</b>
+    ${L ? `<div style="margin-top:6px">잇는 중: <b class="learn">${esc(L.title)}</b> <span class="dim">(${when(L.at)} 수업 · 모둠 ${L.teams.length}개)</span> <button class="ghost" id="unlink">잇기 끊기</button></div>
+      <div class="dim" style="font-size:14px;margin-top:4px">학생들이 1차시와 <b>같은 모둠</b>으로 들어오게 해 주세요. 마지막 단계에서 모둠마다 1차시에 쓴 뒷이야기와 실제 장면을 비교해요. 반이 바뀌면 잇기를 끊고 그 반의 1차시 수업을 다시 골라 주세요.</div>`
+    : list.length ? `<div class="dim" style="font-size:14px;margin:4px 0">이 컴퓨터에서 한 릴레이 소설 수업이에요. 고르면 같은 영상이 들어가고, 시작 시간은 1차시 장면이 끝난 곳이 돼요. 끝 시간과 실제 대사만 넣으면 돼요.</div>
+      ${list.map((x, i) => `<button class="mini2" data-link="${i}">${esc(x.title)} <span class="dim">${when(x.at)} · 모둠 ${x.teams.length}개</span></button>`).join("")}`
+    : '<div class="dim" style="font-size:14px;margin-top:4px">이 컴퓨터에서 한 릴레이 소설 수업이 아직 없어요. 1차시를 이 컴퓨터에서 하면 여기서 불러올 수 있어요. 잇지 않아도 더빙은 그대로 할 수 있어요.</div>'}</div>`;
+}
+function linkCompare() {
+  const S = E.S, L = S.cfg.link, pr = Object.entries(S.predict || {});
+  return `<h2 style="margin-top:18px">1차시에 우리가 상상한 뒷이야기 vs 실제 장면</h2>
+    <div class="notes">${L.teams.map((t) => { const mine = pr.filter(([pid]) => S.players[pid] && S.players[pid].team === t.id).map(([, x]) => x), n = [0, 0, 0]; mine.forEach((x) => n[x.sim - 1]++);
+      return `<div class="note" style="box-shadow:inset 4px 0 0 ${t.color}, 0 0 0 2px var(--frame)"><div class="who">${esc(t.name)}${t.title ? ` · <span class="learn">${esc(t.title)}</span>` : ""}</div>
+        <div class="learn" style="font-size:15px;max-height:120px;overflow:auto">${esc(t.text)}</div>
+        <div style="margin-top:6px;font-size:14px">${["거의 같았어요", "조금 비슷했어요", "완전히 달랐어요"].map((x, i) => `${x} <b>${n[i]}</b>`).join(" · ")}</div>
+        ${mine.slice(-2).map((x) => `<div class="learn" style="font-size:15px;margin-top:4px">💬 ${esc(x.text)}</div>`).join("")}</div>`; }).join("")}</div>`;
+}
 /* 준비 화면: 상품 고르기 판 고치기 (예산, 칸 값, 카드 글자) */
 function boardEditor(bd) {
   if (!bd) return "";
@@ -340,6 +365,14 @@ function bind() {
     act({ action: "round", round: r });
   }));
   if ($("#f_file")) $("#f_file").onchange = (e) => { const f = e.target.files[0]; if (f) { localVideo = URL.createObjectURL(f); $("#saved").textContent = `영상 파일을 열었어요: ${f.name}`; } };
+  document.querySelectorAll("[data-link]").forEach((b) => (b.onclick = () => {
+    const x = relayLessons()[+b.dataset.link]; if (!x) return;
+    const sc = x.scene || {}, cfg = { link: { title: x.title, at: x.at, room: x.room, teams: x.teams }, title: x.title, titleKo: x.ko ? `${x.ko} · 뒷장면` : E.S.cfg.titleKo };
+    if (sc.url) Object.assign(cfg, { url: sc.url, start: +sc.end || 0, end: 0 });
+    act({ action: "cfg", cfg }); store.set(CFG_KEY, JSON.stringify(E.S.cfg)); render();
+    $("#saved").textContent = sc.url ? "불러왔어요. 뒷장면이 끝나는 시간(끝)을 넣고 저장해 주세요." : "불러왔어요.";
+  }));
+  if ($("#unlink")) $("#unlink").onclick = () => { act({ action: "cfg", cfg: { link: null } }); store.set(CFG_KEY, JSON.stringify(E.S.cfg)); render(); };
   if ($("#b_reset")) $("#b_reset").onclick = () => { if (!confirm("상품 고르기 판을 처음 값으로 되돌릴까요?")) return; act({ action: "cfg", cfg: { board: TripBoard.fresh() } }); store.set(CFG_KEY, JSON.stringify(E.S.cfg)); render(); };
   if ($("#save")) $("#save").onclick = () => {
     const g = (id) => ($("#" + id) ? $("#" + id).value : undefined), cfg = { title: g("f_title"), titleKo: g("f_titleKo") };

@@ -76,6 +76,11 @@
   .rank { font-size:44px; font-weight:800; color:var(--navy); }
   /* 쓰기 도우미 */
   .flow { background:#fff; border:1px solid var(--line); border-top:3px solid var(--blue); padding:12px 14px; margin:12px 0; font-size:15px; }
+  .struct { display:grid; grid-template-columns:repeat(4,1fr); gap:4px; margin:0 0 10px; }
+  .struct span { text-align:center; background:#eef3fb; border-radius:6px; padding:6px 2px; font-size:14px; color:var(--dim); line-height:1.2; }
+  .struct span small { display:block; font-size:11px; } .struct span.past { background:#e2f3e8; color:var(--ok); }
+  .struct span.on { background:var(--blue); color:#fff; box-shadow:0 0 0 2px #ffd23f; } .struct span.on b { color:#fff; }
+  .conn { margin-right:4px !important; } .conn small { font-size:11px; }
   .flow b { color:var(--navy); } .flow li { margin:3px 0; }
   .gram { margin-top:6px; font-size:14px; }
   .gram .gi { background:#FFF7E0; border-left:3px solid #E0A400; padding:7px 10px; margin-top:5px; line-height:1.5; }
@@ -402,6 +407,7 @@ const CS = () => (V && V.clue ? CS0() : null); /* 지금 수업이 사건 구조
 function rTopic() {
   const T = V.topic, cs = CS();
   return `<div class="card"><div class="dim">오늘의 주제</div><h1>${esc(T.title)}</h1>${T.ko ? `<div style="font-weight:600;color:var(--blue);font-size:14px">${esc(T.ko)}</div>` : ""}
+    ${T.scene ? `<div class="flow" style="margin:8px 0">🎬 <b>오늘은 장면에서 시작해요.</b> 선생님 화면의 장면을 함께 보고, 바로 다음에 일어날 일을 모둠이 한 명씩 이어 써요.${T.scene.kind === "novel" && T.scene.text ? `<div class="learn" style="margin-top:8px;white-space:pre-wrap;font-size:16px">${esc(T.scene.text)}</div>` : ""}</div><div class="dim">장면이 끝나는 순간</div>` : ""}
     <p style="font-size:19px">${esc(T.seed)}</p>${T.seedKo ? `<p class="dim" style="font-size:14px">${esc(T.seedKo)}</p>` : ""}
     <div>등장인물: ${T.characters.map((c) => `<span class="chip">${esc(c)}</span>`).join("")} + 새 인물도 OK</div></div>
     ${cs ? `<div class="card"><div class="dim">🔍 오늘의 사건</div><h2>${esc(cs.title)}</h2><div style="font-weight:600;color:var(--blue);font-size:14px">${esc(cs.ko)}</div>
@@ -768,6 +774,22 @@ function rWrite() {
   if (V.watch) return rWatcher();
   return `<div class="card"><h2>잠시만 기다려 주세요</h2><p class="dim">곧 우리 모둠 차례표에 들어가요. 선생님 화면을 봐 주세요.</p></div>`;
 }
+/* 글의 구조 (chained writing): 시작 → 사건 → 위기 → 끝. 내 차례가 어디인지 보여 주고, 그 단계에서 쓰기 좋은 연결 표현을 눌러 넣어요 */
+const STAGES = [["시작", "누가, 어디서"], ["사건", "무슨 일이"], ["위기", "더 큰 문제"], ["끝", "어떻게 해결"]];
+const CONN = [
+  [["One day,", "어느 날,"], ["Right after that,", "그 직후,"], ["At first,", "처음에는"], ["It was", "그때는 ~였다"]],
+  [["Then,", "그러고 나서"], ["Suddenly,", "갑자기"], ["After that,", "그 후에"], ["So", "그래서"]],
+  [["But", "하지만"], ["At that moment,", "바로 그 순간"], ["However,", "그런데"], ["Because of this,", "이것 때문에"]],
+  [["Finally,", "마침내"], ["In the end,", "결국"], ["From that day,", "그날부터"], ["They learned that", "그들은 ~을 배웠다"]],
+];
+function stageOf(r, n) { if (r === 0) return 0; if (r + 1 >= n) return 3; return n <= 3 ? 1 : r < Math.ceil((n - 1) / 2) ? 1 : 2; }
+function structHtml(r, n) {
+  const st = stageOf(r, n);
+  return `<div class="struct">${STAGES.map(([a, b], i) => `<span class="${i === st ? "on" : i < st ? "past" : ""}"><b>${a}</b><small>${b}</small></span>`).join("")}</div>`;
+}
+function connHtml(r, n) {
+  return `<div style="margin-top:8px;font-size:13px;color:var(--dim)">이어 주는 말 · 누르면 쓰던 칸에 들어가요</div><div>${CONN[stageOf(r, n)].map(([en, ko]) => `<button class="mini learn conn" data-conn="${esc(en)}">${esc(en)} <small class="dim">${esc(ko)}</small></button>`).join("")}</div>`;
+}
 function rWriter() {
   const w = V.write, h = V.held, cs = CS(), part = h.clue, d = draft();
   /* 사건 구조: 그림이 되는 화면 묘사를 카드에 맞게 미리 넣어 둬요 (마지막 화는 봉투를 연 뒤에) */
@@ -784,8 +806,9 @@ function rWriter() {
       <textarea data-f="ko${i}" style="min-height:70px" placeholder="갑자기 문이 열렸다.&#10;준: 저게 뭐야?">${esc(d["ko" + i] || "")}</textarea>
     </div>`).join("");
   const F = window.RSL_CONTENT.hints.flow, fl = w.round === 0 ? F.first : w.round + 1 >= w.rounds ? F.last : F.middle;
-  const tips = cs ? ["위의 사건 카드 내용을 이야기에 넣어요", "🧩 쉬운 모드에서 사건 문장을 골라 넣고, 내 문장을 한 줄 더해 봐요", "미션 단어를 넣으면 영상에서 금색으로 빛나요"] : fl.tips;
-  const flow = `<div class="flow"><b>${cs ? "이렇게 써요" : esc(fl.title)}</b><ul style="margin:6px 0 0;padding-left:20px">${tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
+  const sceneTips = ["방금 본 장면이 끝난 바로 그 순간부터 써요", "장면 속 인물 이름을 그대로 써도 돼요", "장면에서 배운 단어를 넣어 봐요"];
+  const tips = cs ? ["위의 사건 카드 내용을 이야기에 넣어요", "🧩 쉬운 모드에서 사건 문장을 골라 넣고, 내 문장을 한 줄 더해 봐요", "미션 단어를 넣으면 영상에서 금색으로 빛나요"] : V.topic.scene && w.round === 0 ? sceneTips : fl.tips;
+  const flow = `<div class="flow">${cs ? "" : structHtml(w.round, w.rounds)}<b>${cs ? "이렇게 써요" : esc(fl.title)}</b><ul style="margin:6px 0 0;padding-left:20px">${tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>${cs ? "" : connHtml(w.round, w.rounds)}
     <div class="modes"><button id="mEasy" class="${easyOn() ? "on" : ""}">🧩 쉬운 모드<small>${cs ? "사건 문장을 골라 넣어요. 우리말 자막도 같이 채워져요" : "문장 틀을 고르고 단어만 골라 넣어요. 우리말 자막도 같이 채워져요"}</small></button>
       <button id="mFree" class="${easyOn() ? "" : "on"}">✏️ 도전 모드<small>내 문장으로 자유롭게 써요. 막히면 💡 힌트</small></button></div>
     <div class="dim" style="font-size:13px;margin-top:6px">영어 도우미는 고쳐 보면 좋은 곳만 알려 줘요. 점수와 상관없고, 안 고쳐도 제출돼요.</div></div>`;
@@ -934,6 +957,7 @@ function bindWrite() {
   const save = () => { const d = draft(); fields.forEach((f) => (d[f.dataset.f] = f.value)); d.dirty = true; saveDraft(d); check(); gramAll(); liveSoon(); };
   fields.forEach((f) => (f.oninput = save));
   trackFields();
+  document.querySelectorAll("[data-conn]").forEach((b) => { b.onmousedown = (e) => e.preventDefault(); b.onclick = () => insertText(b.dataset.conn); });
   $("#hintBtn").onclick = () => { if ($("#sheet").hidden && easyOn()) hintTab = "blk"; hintSheet($("#sheet").hidden); };
   $("#mEasy").onclick = () => { store.set("rsl-easy", "1"); $("#mEasy").classList.add("on"); $("#mFree").classList.remove("on"); hintTab = "blk"; hintSheet(true); };
   $("#mFree").onclick = () => { store.set("rsl-easy", "0"); $("#mFree").classList.add("on"); $("#mEasy").classList.remove("on"); if (hintTab === "blk") hintSheet(false); const f = document.querySelector('[data-f="text0"]'); if (f) f.focus(); };

@@ -461,7 +461,7 @@
       return { ok: false };
     }
     /* ---------- 화면에 보낼 정보 ---------- */
-    publicTopic() { const T = this.topic(); return { id: T.id, title: T.title, ko: T.ko || "", seed: T.seed, seedKo: T.seedKo || "", words: T.words, screens: T.screens || [], characters: Object.keys(T.characters).filter((n) => n !== "Narrator"), custom: !!T.custom }; }
+    publicTopic() { const T = this.topic(); return { id: T.id, title: T.title, ko: T.ko || "", seed: T.seed, seedKo: T.seedKo || "", words: T.words, screens: T.screens || [], characters: Object.keys(T.characters).filter((n) => n !== "Narrator"), custom: !!T.custom, scene: T.scene || null }; }
     /* 학생 화면에는 주제 번호만 보내요 (단어·예문·사건 카드는 디벗이 이미 갖고 있음). 선생님이 직접 만든 주제만 통째로 보내요.
        쓰기 진행(몇 화, 남은 시간)은 모둠마다 달라서 그 학생 모둠의 것을 넣어요 */
     common(full, teamId) {

@@ -36,9 +36,9 @@
     title: "Sinseo Travel Fair", titleKo: "신서 여행 박람회", budget: 1000, min: 1000, max: 1600, roundMin: 6,
     board: TB ? TB.fresh() : null,
     exprs: [
-      { en: "How about a trip to Jeju?", ko: "제주 여행은 어때요?" }, { en: "You can swim there.", ko: "거기서 수영할 수 있어요." },
-      { en: "It's famous for its beaches.", ko: "그곳은 해변으로 유명해요." }, { en: "How much is it?", ko: "얼마예요?" },
-      { en: "Can you give us a discount?", ko: "깎아 주실 수 있어요?" }, { en: "It's a deal!", ko: "좋아요, 거래 성사!" },
+      { en: "Let's go to Japan!", ko: "일본으로 가요!" }, { en: "You will stay in a tent.", ko: "텐트에서 지낼 거예요." },
+      { en: "You can go scuba diving.", ko: "스쿠버 다이빙을 할 수 있어요." }, { en: "It's famous for its beaches.", ko: "그곳은 해변으로 유명해요." },
+      { en: "How much is it?", ko: "얼마예요?" }, { en: "Can you give us a discount?", ko: "깎아 주실 수 있어요?" },
     ],
   };
   const TRIP_Q = ["How much is it?", "What can we do there?", "What can we eat there?", "Why should we go there?", "How long is the trip?"];
@@ -55,7 +55,7 @@
       teams: TEAM_NAMES.map((n, i) => ({ id: i, name: n, color: TEAM_COLORS[i] })),
       players: {}, wordIndex: 0, quiz: {}, journal: {}, check: { on: false, when: "", ans: {} },
     };
-    if (kind === "dub") Object.assign(S, { roles: {}, scripts: {}, stage: { team: -1, seg: 0 }, votes: {}, matches: {} });
+    if (kind === "dub") Object.assign(S, { roles: {}, scripts: {}, stage: { team: -1, seg: 0 }, votes: {}, matches: {}, predict: {} });
     else Object.assign(S, { prods: {}, role: {}, round: 0, endsAt: 0, running: false, visits: {}, offers: [], bought: {}, sales: {}, reasons: {} });
     return S;
   }
@@ -70,6 +70,7 @@
       this.realNames = opts.realNames || [];
       if (kind === "trip" && TB && !(this.S.cfg.board && this.S.cfg.board.rows)) this.S.cfg.board = TB.fresh();
       if (kind === "trip" && TB) TB.upgrade(this.S.cfg.board, this.S.prods);
+      if (kind === "dub" && !this.S.predict) this.S.predict = {};
     }
     bump() { this.S.v++; }
     members(t) { return Object.values(this.S.players).filter((p) => p.team === t).sort((a, b) => a.joined - b.joined); }
@@ -156,6 +157,15 @@
       return { ok: true, slow: true };
     }
     a_vote(p, b) { const t = +b.team; if (t === p.team || !this.S.teams[t]) return { ok: false, msg: "다른 모둠의 대사에 투표해요" }; (this.S.votes[p.id] = this.S.votes[p.id] || {})[t] = clean(b.key, 20); return { ok: true }; }
+    /* 1차시 릴레이 소설과 잇기: 우리 모둠이 상상한 뒷이야기와 실제 뒷장면이 얼마나 비슷했는지 */
+    linkStory(team) { const L = this.S.cfg.link; return L && L.teams ? L.teams.find((t) => t.id === team) || null : null; }
+    a_predict(p, b) {
+      const sim = Math.max(1, Math.min(3, +b.sim || 0)), text = clean(b.text, 300);
+      if (!+b.sim) return { ok: false, msg: "얼마나 비슷했는지 골라 주세요" };
+      if (!text || /___/.test(text)) return { ok: false, msg: "빈칸을 채워 영어 문장을 완성해 주세요" };
+      const g = this.guard(text); if (g) return g;
+      this.S.predict[p.id] = { sim, text, at: Date.now() }; return { ok: true };
+    }
     a_match(p, b) {
       const ours = clean(b.ours, 160), g = this.guard(ours); if (g) return g;
       this.S.matches[p.id] = { real: clean(b.real, 160), ours, at: Date.now() }; return { ok: true };
@@ -265,7 +275,10 @@
           v.stage = { team: S.stage.team, seg: S.stage.seg, teamName: S.teams[S.stage.team] ? S.teams[S.stage.team].name : "" };
           if (S.stage.team >= 0 && S.stage.team !== p.team) { v.stageLines = this.scriptOf(S.stage.team); v.myVote = (S.votes[pid] || {})[S.stage.team] || ""; }
         }
-        if (S.phase === "compare") { v.real = this.realLines(); v.myMatch = S.matches[pid] || null; v.ours = this.scriptOf(p.team).map((l) => `${l.ch}: ${l.text}`); }
+        if (S.phase === "compare") {
+          v.real = this.realLines(); v.myMatch = S.matches[pid] || null; v.ours = this.scriptOf(p.team).map((l) => `${l.ch}: ${l.text}`);
+          if (S.cfg.link) { v.linkTitle = S.cfg.link.title; v.linkStory = this.linkStory(p.team); v.myPredict = S.predict[pid] || null; }
+        }
         if (S.phase === "reflect") v.mine = this.scriptOf(p.team).filter((l) => l.ch === S.roles[pid]).map((l) => l.text);
       } else {
         v.cfg = { budget: S.cfg.budget, min: S.cfg.min, max: S.cfg.max }; v.qs = TRIP_Q; v.board = S.cfg.board;
@@ -304,6 +317,10 @@
         for (const t of this.activeTeams()) for (const l of this.scriptOf(t.id)) add(t.name, l.seg + 1, l.ch, l.text, (tal[t.id] || {})[l.key] || 0);
         add(); add("[실제 대사와 비교]"); add("닉네임", "모둠", "실제 대사", "같은 뜻의 우리 대사");
         for (const [pid, m] of Object.entries(S.matches)) { const p = S.players[pid]; if (p) add(p.name, tn(p.team), m.real, m.ours); }
+        if (S.cfg.link) {
+          add(); add(`[1차시 릴레이 소설과 실제 뒷장면 비교] ${S.cfg.link.title}`); add("닉네임", "모둠", "얼마나 비슷했나", "쓴 글");
+          for (const [pid, x] of Object.entries(S.predict || {})) { const p = S.players[pid]; if (p) add(p.name, tn(p.team), ["거의 같았어요", "조금 비슷했어요", "완전히 달랐어요"][x.sim - 1], x.text); }
+        }
       } else {
         add("[여행 상품]"); const bd = S.cfg.board || { rows: [], tiers: [] };
         add("모둠", "여행사", "여행지", "상품 이름", ...bd.rows.map((r) => r.ko), "고르기 판에 쓴 돈", "가격", "판매 멘트 1", "판매 멘트 2", "판매 멘트 3", "판매액");
