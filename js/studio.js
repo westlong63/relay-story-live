@@ -9,6 +9,7 @@
   const clean = (s, max) => String(s == null ? "" : s).replace(/\r/g, "").replace(/[<>]/g, "").slice(0, max || 200).trim();
   const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const ascii = (s) => /^[\x00-\x7f]+$/.test(s);
+  const TB = global.TripBoard || (typeof require !== "undefined" ? require("./tripboard.js") : null);
 
   const MODS = {
     dub: {
@@ -32,7 +33,8 @@
     real: "",
   };
   const TRIP_CFG = {
-    title: "Sinseo Travel Fair", titleKo: "신서 여행 박람회", budget: 500, min: 500, max: 800, roundMin: 6,
+    title: "Sinseo Travel Fair", titleKo: "신서 여행 박람회", budget: 1000, min: 1000, max: 1600, roundMin: 6,
+    board: TB ? TB.fresh() : null,
     exprs: [
       { en: "How about a trip to Jeju?", ko: "제주 여행은 어때요?" }, { en: "You can swim there.", ko: "거기서 수영할 수 있어요." },
       { en: "It's famous for its beaches.", ko: "그곳은 해변으로 유명해요." }, { en: "How much is it?", ko: "얼마예요?" },
@@ -66,6 +68,7 @@
       this.S = saved && saved.kind === kind && saved.teams ? saved : freshState(kind, opts.room, opts.cfg);
       this.banned = (global.RSL_CONTENT ? global.RSL_CONTENT.banned : []).concat(opts.extraBanned || []);
       this.realNames = opts.realNames || [];
+      if (kind === "trip" && TB && !(this.S.cfg.board && this.S.cfg.board.rows)) this.S.cfg.board = TB.fresh();
     }
     bump() { this.S.v++; }
     members(t) { return Object.values(this.S.players).filter((p) => p.team === t).sort((a, b) => a.joined - b.joined); }
@@ -165,6 +168,17 @@
       const v = clean(b.value, f.startsWith("pitch") ? 140 : 60), g = this.guard(v); if (g) return g;
       pr[f] = v; return { ok: true, slow: true };
     }
+    /* 여행 상품 고르기 판: 줄(r)마다 카드(o) 하나. 같은 카드를 다시 누르면 취소 */
+    a_pick(p, b) {
+      const S = this.S, bd = S.cfg.board, r = +b.r, o = +b.o;
+      if (S.phase !== "make") return { ok: false, msg: "상품 만들기 시간에 고를 수 있어요" };
+      if (!bd || !bd.rows[r] || !(o >= -1 && o < bd.tiers.length)) return { ok: false };
+      const pr = (S.prods[p.team] = S.prods[p.team] || {}), pk = (pr.pick = Array.isArray(pr.pick) ? pr.pick : bd.rows.map(() => -1));
+      while (pk.length < bd.rows.length) pk.push(-1);
+      pk[r] = pk[r] === o ? -1 : o;
+      return { ok: true };
+    }
+    boardStatus(team) { const bd = this.S.cfg.board, pr = this.S.prods[team] || {}; return bd && TB ? TB.status(bd, pr.pick) : { ok: true, msg: "" }; }
     roleOf(pid) { const r = this.S.role[pid] || "buyer"; return this.S.round === 2 ? (r === "seller" ? "buyer" : "seller") : r; }
     wallet(team, round) { const b = (this.S.bought[team] || {})[round]; return this.S.cfg.budget - (b ? b.price : 0); }
     a_visit(p, b) {
@@ -253,7 +267,7 @@
         if (S.phase === "compare") { v.real = this.realLines(); v.myMatch = S.matches[pid] || null; v.ours = this.scriptOf(p.team).map((l) => `${l.ch}: ${l.text}`); }
         if (S.phase === "reflect") v.mine = this.scriptOf(p.team).filter((l) => l.ch === S.roles[pid]).map((l) => l.text);
       } else {
-        v.cfg = { budget: S.cfg.budget, min: S.cfg.min, max: S.cfg.max }; v.qs = TRIP_Q;
+        v.cfg = { budget: S.cfg.budget, min: S.cfg.min, max: S.cfg.max }; v.qs = TRIP_Q; v.board = S.cfg.board;
         v.prod = S.prods[p.team] || {}; v.baseRole = S.role[pid] || "buyer";
         v.round = S.round; v.running = S.running; v.endsAt = S.endsAt; v.roleNow = this.roleOf(pid);
         if (S.phase === "fair" || S.phase === "result") {
@@ -270,7 +284,7 @@
           v.reason = S.reasons[pid] || null;
           v.boughtNames = {}; for (const [r, x] of Object.entries(v.bought)) { const pr = S.prods[x.booth] || {}; v.boughtNames[r] = { title: pr.title || pr.place || S.teams[x.booth].name, place: pr.place || "", price: x.price }; }
         }
-        if (S.phase === "reflect") v.mine = [v.prod.pitch0, v.prod.pitch1, v.prod.pitch2].filter(Boolean);
+        if (S.phase === "reflect") v.mine = [v.prod.pitch0, v.prod.pitch1, v.prod.pitch2].filter(Boolean).concat(S.cfg.board && TB ? TB.sentences(S.cfg.board, v.prod.pick) : []);
       }
       return v;
     }
@@ -290,8 +304,13 @@
         add(); add("[실제 대사와 비교]"); add("닉네임", "모둠", "실제 대사", "같은 뜻의 우리 대사");
         for (const [pid, m] of Object.entries(S.matches)) { const p = S.players[pid]; if (p) add(p.name, tn(p.team), m.real, m.ours); }
       } else {
-        add("[여행 상품]"); add("모둠", "여행사", "여행지", "상품 이름", "할 일 1", "할 일 2", "할 일 3", "음식", "가격", "판매 멘트 1", "판매 멘트 2", "판매 멘트 3", "판매액");
-        for (const t of this.activeTeams()) { const p = S.prods[t.id] || {}; add(t.name, p.agency, p.place, p.title, p.act0, p.act1, p.act2, p.food, p.price, p.pitch0, p.pitch1, p.pitch2, S.sales[t.id] || 0); }
+        add("[여행 상품]"); const bd = S.cfg.board || { rows: [], tiers: [] };
+        add("모둠", "여행사", "여행지", "상품 이름", ...bd.rows.map((r) => r.ko), "고르기 판에 쓴 돈", "가격", "판매 멘트 1", "판매 멘트 2", "판매 멘트 3", "판매액");
+        for (const t of this.activeTeams()) {
+          const p = S.prods[t.id] || {}, pk = Array.isArray(p.pick) ? p.pick : [];
+          const cells = bd.rows.map((r, i) => (pk[i] >= 0 && r.opts[pk[i]] ? `${r.opts[pk[i]].en} (${bd.tiers[pk[i]]})` : ""));
+          add(t.name, p.agency, p.place, p.title, ...cells, TB ? TB.total(bd, pk) : "", p.price, p.pitch0, p.pitch1, p.pitch2, S.sales[t.id] || 0);
+        }
         add(); add("[거래 기록]"); add("라운드", "산 모둠", "제안한 학생", "판 모둠", "가격", "결과");
         for (const o of S.offers) add(o.round, tn(o.bteam), o.buyerName, tn(o.booth), o.price, { yes: "성사", no: "거절", closed: "취소", open: "대기" }[o.status]);
         add(); add("[구매 이유]"); add("닉네임", "모둠", "쓴 글");

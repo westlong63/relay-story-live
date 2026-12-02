@@ -55,6 +55,9 @@
   .poster { background:#fff; border-radius:8px; box-shadow:inset 0 6px 0 var(--c), 0 0 0 2px var(--frame), 0 8px 18px rgba(13,44,120,.12); padding:16px 18px; }
   .poster .ag { font-size:14px; font-weight:800; color:var(--c); } .poster .tt { font-size:24px; font-weight:800; line-height:1.25; margin:2px 0; }
   .poster .pl { font-size:16px; color:var(--blue); font-weight:700; } .poster ul { margin:8px 0 6px 18px; padding:0; font-size:16px; line-height:1.5; }
+  .four { display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; }
+  .bedit { display:grid; gap:8px; margin-top:8px; } .brow { display:grid; grid-template-columns:90px repeat(3, 1fr); gap:8px; align-items:center; } .brow b { font-size:15px; }
+  .bopt { display:grid; grid-template-columns:52px 1fr; gap:4px; } .bopt input:first-child { text-align:center; } .bopt input:last-child { grid-column:span 2; font-size:14px; }
   .poster .pr { font-size:28px; font-weight:800; color:var(--navy); font-variant-numeric:tabular-nums; }
   .timer { font-size:84px; font-weight:800; color:var(--navy); font-variant-numeric:tabular-nums; line-height:1; } .timer.low { color:var(--red); }
   .bar2 { height:30px; background:#dbe6f5; border-radius:4px; overflow:hidden; } .bar2 i { display:block; height:100%; background:var(--c); }
@@ -95,6 +98,8 @@
 <script>if (window.RSL_CONFIG.firebase && !new URLSearchParams(location.search).has("demo")) document.write('<script src="vendor/firebase-app-compat.js"><\/script><script src="vendor/firebase-auth-compat.js"><\/script><script src="vendor/firebase-database-compat.js"><\/script>');</script>
 <script src="js/content.js"></script>
 <script src="js/qrcode.js"></script>
+<script src="js/tripboard.js"></script>
+<script>TripBoard.injectCss();</script>
 <script src="js/studio.js"></script>
 <script src="js/bus.js"></script>
 <script src="js/pxart.js"></script>
@@ -208,7 +213,8 @@ const R = {
         <label>실제 대사 (선택) · 한 줄에 하나씩 "인물: 대사". 3단계 비교 시간에 보여 줘요</label><textarea id="f_real" rows="5" placeholder="Judy: ...&#10;Nick: ...">${esc(c.real)}</textarea>`
       : `<div class="three"><div><label>모둠 지갑 (라운드마다, 달러)</label><input id="f_budget" type="number" value="${c.budget}"></div><div><label>상품 가격 최저</label><input id="f_min" type="number" value="${c.min}"></div><div><label>상품 가격 최고</label><input id="f_max" type="number" value="${c.max}"></div></div>
         <div class="three"><div><label>라운드 시간 (분)</label><input id="f_roundMin" type="number" min="2" max="15" value="${c.roundMin}"></div></div>
-        <p class="dim" style="font-size:14px;margin:8px 0 0">가격이 지갑보다 비싸게 시작해서, 손님은 흥정해야 살 수 있어요. 라운드마다 모둠 절반은 판매원, 절반은 손님이고 2라운드에서 역할을 바꿔요.</p>`}
+        <p class="dim" style="font-size:14px;margin:8px 0 0">가격이 지갑보다 비싸게 시작해서, 손님은 흥정해야 살 수 있어요. 라운드마다 모둠 절반은 판매원, 절반은 손님이고 2라운드에서 역할을 바꿔요.</p>
+        ${boardEditor(c.board)}`}
       <label>오늘의 표현 6개 (뜻 맞히기 게임과 문장 도우미에 나와요)</label>${ex}
       <div class="ctrl"><button class="primary" id="save">저장</button><span id="saved" class="ok"></span>${dub ? '<span class="dim">장면은 전체관람가, 1분 안팎, 인물 2~4명, 표정과 몸짓이 큰 장면이 좋아요.</span>' : ""}</div>
     </div>${joinCard()}</div>
@@ -244,8 +250,10 @@ const R = {
   },
   make() {
     const S = E.S;
-    return `<div class="guide"><span class="tag blue">안내 멘트</span> "모둠은 오늘 여행사예요. 여행지를 하나 골라 2박 3일 여행 상품을 만들고, 손님에게 할 판매 멘트를 영어로 세 문장 써요. 1라운드 판매원과 손님도 나눠요." <span class="dim">디벗에서 모둠 친구 누구나 같은 포스터를 함께 고칠 수 있어요. 아래 포스터가 바로 바뀌어요.</span></div>
-    <div class="grid">${E.activeTeams().map((t) => poster(t, true)).join("") || '<p class="dim">아직 들어온 학생이 없어요.</p>'}</div>`;
+    const bd = S.cfg.board;
+    return `<div class="guide"><span class="tag blue">안내 멘트</span> "모둠은 오늘 여행사예요. ${bd ? `딱 ${TripBoard.money(bd.budget)}달러로 2박 3일 여행 상품을 만들어요. 숙소, 교통, 식사, 활동에서 하나씩 골라 돈을 딱 맞게 써야 해요. 비싼 걸 고르면 다른 데서 아껴야 해요.` : "여행지를 하나 골라 2박 3일 여행 상품을 만들어요."} 그다음 여행지와 상품 이름을 정하고, 판매 멘트를 영어로 세 문장 써요." <span class="dim">판의 색깔 점은 그 카드를 고른 모둠이에요. 모둠 친구 누구나 디벗에서 함께 고를 수 있어요.</span></div>
+    ${bd ? `<div class="card" style="padding:12px 18px 16px"><h2 style="text-align:center;margin-bottom:8px">${TripBoard.money(bd.budget)}달러로 여행 상품 만들기 <span class="learn" style="color:var(--blue);font-size:20px">Plan a trip with $${TripBoard.money(bd.budget)}</span></h2>${TripBoard.html(bd, [], { big: true, dots: boardDots() })}</div>` : ""}
+    <h2 style="margin-top:18px">모둠 상품</h2><div class="grid">${E.activeTeams().map((t) => poster(t, true)).join("") || '<p class="dim">아직 들어온 학생이 없어요.</p>'}</div>`;
   },
   fair() {
     const S = E.S, lb = E.salesRank(), max = Math.max(1, ...lb.map((r) => r.sales));
@@ -276,11 +284,33 @@ const R = {
     <div class="notes">${js.map(([pid, j]) => { const p = S.players[pid]; return p ? `<div class="note"><div class="who">${esc(p.name)} · ${esc(S.teams[p.team].name)}</div><b class="learn">"${esc(j.text)}"</b><div class="dim" style="font-size:15px;margin-top:4px">${esc(j.why)}</div></div>` : ""; }).join("")}</div>`;
   },
 };
+/* 준비 화면: 상품 고르기 판 고치기 (예산, 칸 값, 카드 글자) */
+function boardEditor(bd) {
+  if (!bd) return "";
+  return `<label style="margin-top:16px">상품 고르기 판 · 줄마다 하나씩 골라 예산을 딱 맞게 써요</label>
+    <div class="four"><div><label>만들기 예산 (달러)</label><input id="b_budget" type="number" value="${bd.budget}"></div>${bd.tiers.map((t, i) => `<div><label>${i + 1}번째 칸 값</label><input data-bt="${i}" type="number" value="${t}"></div>`).join("")}</div>
+    <div class="bedit">${bd.rows.map((r, ri) => `<div class="brow"><b>${r.icon} ${esc(r.ko)}</b>${r.opts.map((o, oi) => `<div class="bopt"><input data-bo="${ri}:${oi}:e" value="${esc(o.e)}"><input data-bo="${ri}:${oi}:en" value="${esc(o.en)}" placeholder="English"><input data-bo="${ri}:${oi}:ko" value="${esc(o.ko)}" placeholder="우리말"></div>`).join("")}</div>`).join("")}</div>
+    <p class="dim" style="font-size:14px;margin:6px 0 0">영어는 문장에 들어가요: ${bd.rows.map((r) => `<span class="learn">${esc(r.say.replace("{}", "___"))}</span>`).join(" · ")}</p>
+    <div class="ctrl" style="margin-top:6px"><button class="ghost" id="b_reset">판 처음 값으로</button></div>`;
+}
+function readBoard() {
+  const bd = JSON.parse(JSON.stringify(E.S.cfg.board || TripBoard.fresh()));
+  if (!$("#b_budget")) return bd;
+  bd.budget = Math.max(0, +$("#b_budget").value || bd.budget);
+  document.querySelectorAll("[data-bt]").forEach((el) => (bd.tiers[+el.dataset.bt] = Math.max(0, +el.value || 0)));
+  document.querySelectorAll("[data-bo]").forEach((el) => { const [r, o, f] = el.dataset.bo.split(":"); const v = el.value.replace(/[<>]/g, "").trim(); if (v) bd.rows[+r].opts[+o][f] = v.slice(0, f === "e" ? 4 : 40); });
+  return bd;
+}
+function boardDots() {
+  const dots = {};
+  for (const t of E.activeTeams()) { const pk = (E.S.prods[t.id] || {}).pick || []; pk.forEach((o, r) => { if (o >= 0) ((dots[r] = dots[r] || {})[o] = dots[r][o] || []).push({ color: t.color, name: t.name }); }); }
+  return dots;
+}
 function poster(t, withRoles) {
-  const p = E.S.prods[t.id] || {}, acts = [p.act0, p.act1, p.act2].filter(Boolean);
+  const p = E.S.prods[t.id] || {}, acts = [p.act0, p.act1, p.act2].filter(Boolean), bd = E.S.cfg.board, st = E.boardStatus(t.id);
   const roles = withRoles ? `<div style="margin-top:8px">${E.members(t.id).map((m) => `<span class="pill ${E.S.role[m.id] === "seller" ? "sell" : ""}">${esc(m.name)} · ${E.S.role[m.id] === "seller" ? "판매원" : "손님"}</span>`).join("")}<div class="dim" style="font-size:13px;margin-top:4px">1라운드 기준 (2라운드에 서로 바꿔요)</div></div>` : "";
   return `<div class="poster" style="--c:${t.color}"><div class="ag">${esc(p.agency || t.name + " Travel")}</div><div class="tt learn">${esc(p.title || "상품 이름을 쓰는 중…")}</div><div class="pl">📍 ${esc(p.place || "여행지")}</div>
-    <ul class="learn">${acts.map((a) => `<li>${esc(a)}</li>`).join("") || '<li class="dim">할 일 3가지</li>'}</ul>${p.food ? `<div class="learn">🍜 ${esc(p.food)}</div>` : ""}<div class="pr">${p.price ? p.price + " 달러" : ""}</div>
+    ${bd ? TripBoard.chosenHtml(bd, p.pick) + `<div style="font-size:14px;font-weight:700;color:${st.ok ? "var(--ok)" : st.left < 0 ? "var(--red)" : "var(--dim)"}">${esc(st.msg)}</div>` : ""}${acts.length ? `<ul class="learn">${acts.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}${p.food ? `<div class="learn">🍜 ${esc(p.food)}</div>` : ""}<div class="pr">${p.price ? p.price + " 달러" : ""}</div>
     ${[p.pitch0, p.pitch1, p.pitch2].filter(Boolean).map((x) => `<div class="learn" style="font-size:15px;color:var(--ink-2)">💬 ${esc(x)}</div>`).join("")}${roles}</div>`;
 }
 /* 장면 영상: 유튜브(소리 끔/켬) 또는 이 컴퓨터의 영상 파일. 화면을 다시 그려도 영상이 처음으로 돌아가지 않게 본문 밖(#dock)에 따로 둬요 */
@@ -306,14 +336,16 @@ function bind() {
   document.querySelectorAll("[data-round]").forEach((b) => (b.onclick = () => {
     const r = +b.dataset.round;
     if (r === 2 && !confirm("2라운드를 시작할까요? 판매원과 손님 역할이 서로 바뀌어요.")) return;
+    if (r === 1 && E.S.cfg.board) { const notyet = E.activeTeams().filter((t) => !E.boardStatus(t.id).ok).map((t) => t.name); if (notyet.length && !confirm(`아직 예산을 딱 맞추지 못한 모둠이 있어요: ${notyet.join(", ")}\n그래도 1라운드를 시작할까요?`)) return; }
     act({ action: "round", round: r });
   }));
   if ($("#f_file")) $("#f_file").onchange = (e) => { const f = e.target.files[0]; if (f) { localVideo = URL.createObjectURL(f); $("#saved").textContent = `영상 파일을 열었어요: ${f.name}`; } };
+  if ($("#b_reset")) $("#b_reset").onclick = () => { if (!confirm("상품 고르기 판을 처음 값으로 되돌릴까요?")) return; act({ action: "cfg", cfg: { board: TripBoard.fresh() } }); store.set(CFG_KEY, JSON.stringify(E.S.cfg)); render(); };
   if ($("#save")) $("#save").onclick = () => {
     const g = (id) => ($("#" + id) ? $("#" + id).value : undefined), cfg = { title: g("f_title"), titleKo: g("f_titleKo") };
     if (KIND === "dub") Object.assign(cfg, { url: g("f_url").trim(), start: +g("f_start") || 0, end: +g("f_end") || 0, segs: +g("f_segs") || 4, real: g("f_real"),
       chars: g("f_chars").split(",").map((x) => x.trim().replace(/[:<>]/g, "")).filter(Boolean).slice(0, 4) });
-    else Object.assign(cfg, { budget: Math.max(100, +g("f_budget") || 500), min: Math.max(50, +g("f_min") || 500), max: Math.max(100, +g("f_max") || 800), roundMin: Math.max(2, Math.min(15, +g("f_roundMin") || 6)) });
+    else Object.assign(cfg, { budget: Math.max(100, +g("f_budget") || 1000), min: Math.max(50, +g("f_min") || 1000), max: Math.max(100, +g("f_max") || 1600), roundMin: Math.max(2, Math.min(15, +g("f_roundMin") || 6)), board: readBoard() });
     if (cfg.chars && cfg.chars.length < 1) cfg.chars = ["A", "B"];
     cfg.exprs = E.S.cfg.exprs.map((x, i) => ({ en: (document.querySelector(`[data-ex="${i}"][data-f="en"]`).value || "").trim(), ko: (document.querySelector(`[data-ex="${i}"][data-f="ko"]`).value || "").trim() })).filter((x) => x.en);
     if (!cfg.exprs.length) cfg.exprs = E.S.cfg.exprs;

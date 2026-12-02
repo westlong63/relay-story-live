@@ -54,6 +54,8 @@
 <script>if (window.RSL_CONFIG.firebase && !new URLSearchParams(location.search).has("demo")) document.write('<script src="vendor/firebase-app-compat.js"><\/script><script src="vendor/firebase-auth-compat.js"><\/script><script src="vendor/firebase-database-compat.js"><\/script>');</script>
 <script src="js/content.js"></script>
 <script src="js/bus.js"></script>
+<script src="js/tripboard.js"></script>
+<script>TripBoard.injectCss();</script>
 <script src="js/pxart.js"></script>
 <script>PXA.backdrop(document.getElementById("bgScene"));</script>
 <script>
@@ -199,17 +201,20 @@ const R = {
   },
   /* ---------- 여행 ---------- */
   make() {
-    const p = V.prod || {}, f = (id, ph, max) => `<input class="learn" data-pf="${id}" maxlength="${max || 60}" placeholder="${esc(ph)}" value="${esc(p[id] || "")}">`;
-    return `<div class="card"><h2>우리 여행 상품 만들기</h2><p class="dim" style="margin:0">모둠 친구 누구나 함께 고칠 수 있어요. 칸을 다 쓰고 다른 곳을 누르면 저장돼요.</p>
+    const p = V.prod || {}, bd = V.board, f = (id, ph, max) => `<input class="learn" data-pf="${id}" maxlength="${max || 60}" placeholder="${esc(ph)}" value="${esc(p[id] || "")}">`;
+    const sents = bd ? TripBoard.sentences(bd, p.pick) : [];
+    return `<div class="card"><h2>${bd ? `${TripBoard.money(bd.budget)}달러로 여행 상품 만들기` : "우리 여행 상품 만들기"}</h2>
+      <p class="dim" style="margin:0 0 4px">줄마다 하나씩 골라 <b style="color:var(--red)">딱 ${bd ? TripBoard.money(bd.budget) : ""}달러</b>를 맞춰요. 비싼 걸 고르면 다른 줄에서 아껴야 해요. 모둠 친구가 고르면 내 화면도 같이 바뀌어요.</p>
+      ${bd ? TripBoard.meter(bd, p.pick) + TripBoard.html(bd, p.pick, { pick: true }) : ""}<div class="msg" id="bm"></div></div>
+      <div class="card"><h2>여행사와 상품 이름</h2><p class="dim" style="margin:0">칸을 다 쓰고 다른 곳을 누르면 저장돼요.</p>
       <label>여행사 이름</label>${f("agency", "Sunrise Travel")}
       <label>여행지</label>${f("place", "Jeju Island")}
       <label>상품 이름 (2박 3일)</label>${f("title", "Jeju Ocean Adventure")}
-      <label>할 일 3가지</label>${f("act0", "swim at the beach")}${f("act1", "ride a horse")}${f("act2", "climb Hallasan")}
-      <label>먹을 것</label>${f("food", "black pork BBQ")}
-      <label>가격 (${V.cfg.min}~${V.cfg.max}달러)</label><input type="number" data-pf="price" min="${V.cfg.min}" max="${V.cfg.max}" step="10" value="${p.price || ""}" placeholder="${V.cfg.max}">
+      <label>박람회 판매 가격 (${V.cfg.min}~${V.cfg.max}달러)</label><input type="number" data-pf="price" min="${V.cfg.min}" max="${V.cfg.max}" step="10" value="${p.price || ""}" placeholder="${V.cfg.max}">
       <div class="msg" id="pm"></div></div>
-      <div class="card"><h2>판매 멘트 3문장</h2><div class="frame learn">Welcome to ___ Travel! How about a trip to ___?<br>You can ___ there. It's famous for ___.<br>It's only ___ dollars!</div>
-      ${[0, 1, 2].map((i) => `<textarea class="learn" data-pf="pitch${i}" maxlength="140" placeholder="${["Welcome to Sunrise Travel! How about a trip to Jeju?", "You can swim at the beach. It's famous for its black pork.", "It's only 700 dollars!"][i]}">${esc(p["pitch" + i] || "")}</textarea>`).join("")}</div>
+      <div class="card"><h2>판매 멘트 3문장</h2><div class="frame learn">Welcome to ___ Travel! How about a trip to ___?<br>You will stay in ___. You can ___.<br>We chose ___ because ___.</div>
+      ${sents.length ? `<label>우리가 고른 카드로 만든 문장 (누르면 들어가요)</label><div>${sents.map((x) => `<button class="mini learn" data-ins="${esc(x)}">${esc(x)}</button>`).join("")}</div>` : ""}
+      ${[0, 1, 2].map((i) => `<textarea class="learn" data-pf="pitch${i}" maxlength="140" placeholder="${["Welcome to Sunrise Travel! How about a trip to Jeju?", "You will stay in a tent. You can go scuba diving.", "We chose a tent because we wanted to go scuba diving."][i]}">${esc(p["pitch" + i] || "")}</textarea>`).join("")}</div>
       <div class="card"><h2>1라운드 내 역할</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="${V.baseRole === "seller" ? "primary" : ""}" data-role="seller">🧳 판매원</button><button class="${V.baseRole === "buyer" ? "primary" : ""}" data-role="buyer">🛍️ 손님</button></div>
       <p class="dim" style="font-size:14px">2라운드에는 역할이 서로 바뀌어요. 모둠의 절반씩 나눠요.</p></div>`;
   },
@@ -251,9 +256,9 @@ function myLines(seg) {
   return `<div class="card"><h2>내 대사 · ${esc(V.role)}</h2>${out}</div>`;
 }
 function poster(b) {
-  const acts = [b.act0, b.act1, b.act2].filter(Boolean);
+  const acts = [b.act0, b.act1, b.act2].filter(Boolean), ch = V.board ? TripBoard.chosenHtml(V.board, b.pick) : "";
   return `<div class="poster" style="--c:${b.color || "var(--blue)"}"><div class="ag">${esc(b.agency || b.team)}</div><div class="tt learn">${esc(b.title || "")}</div><div class="learn" style="color:var(--blue);font-weight:700">📍 ${esc(b.place || "")}</div>
-    <ul class="learn">${acts.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>${b.food ? `<div class="learn">🍜 ${esc(b.food)}</div>` : ""}<div class="pr">${b.price ? b.price + " 달러" : ""}</div></div>`;
+    ${ch}${acts.length ? `<ul class="learn">${acts.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}${b.food ? `<div class="learn">🍜 ${esc(b.food)}</div>` : ""}<div class="pr">${b.price ? b.price + " 달러" : ""}</div></div>`;
 }
 function seller() {
   const p = V.prod || {}, inc = (V.incoming || []).slice().reverse();
@@ -287,10 +292,10 @@ function bind() {
   document.querySelectorAll("textarea, input").forEach((el) => el.addEventListener("focus", () => (lastFocus = el)));
   document.querySelectorAll("[data-say]").forEach((b) => (b.onclick = () => say(b.dataset.say)));
   document.querySelectorAll("[data-ins]").forEach((b) => (b.onmousedown = (e) => e.preventDefault(), b.onclick = () => {
-    const el = b.dataset.to ? $("#" + b.dataset.to) : lastFocus; if (!el) return;
+    const el = b.dataset.to ? $("#" + b.dataset.to) : (lastFocus && document.body.contains(lastFocus) ? lastFocus : [...document.querySelectorAll("main textarea")].find((t) => !t.value) || document.querySelector("main textarea")); if (!el) return;
     const s = el.selectionStart != null ? el.selectionStart : el.value.length, t = b.dataset.ins;
     el.value = el.value.slice(0, s) + (s && !/\s$/.test(el.value.slice(0, s)) ? " " : "") + t + " " + el.value.slice(el.selectionEnd || s);
-    el.focus(); el.dispatchEvent(new Event("input"));
+    el.focus(); el.dispatchEvent(new Event("input")); el.dispatchEvent(new Event("change"));
   }));
   /* 자신감 체크 */
   document.querySelectorAll("[data-sc]").forEach((b) => (b.onclick = () => { rCheck.sel[+b.dataset.sc] = +b.dataset.v; render(); }));
@@ -317,6 +322,7 @@ function bind() {
     send("match", { real, ours: $("#oursIn").value }, "#mm");
   };
   /* 여행 */
+  document.querySelectorAll("[data-tb]").forEach((b) => (b.onclick = () => { const [r, o] = b.dataset.tb.split(":").map(Number); send("pick", { r, o }, "#bm"); }));
   document.querySelectorAll("[data-pf]").forEach((el) => (el.onchange = () => send("prod", { field: el.dataset.pf, value: el.value }, "#pm")));
   document.querySelectorAll("[data-role]").forEach((b) => (b.onclick = () => link.send("role", { role: b.dataset.role })));
   document.querySelectorAll("[data-booth]").forEach((b) => (b.onclick = () => { ui.booth = +b.dataset.booth; render(); window.scrollTo(0, 0); }));
