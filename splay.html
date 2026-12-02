@@ -208,7 +208,7 @@ const R = {
       ${bd ? TripBoard.meter(bd, p.pick) + TripBoard.html(bd, p.pick, { pick: true }) : ""}<div class="msg" id="bm"></div></div>
       <div class="card"><h2>여행사와 상품 이름</h2><p class="dim" style="margin:0">칸을 다 쓰고 다른 곳을 누르면 저장돼요.</p>
       <label>여행사 이름</label>${f("agency", "Sunrise Travel")}
-      <label>여행지</label>${f("place", "Jeju Island")}
+      <label>여행지 (고른 나라의 도시나 섬)</label>${f("place", "Tokyo")}
       <label>상품 이름 (2박 3일)</label>${f("title", "Jeju Ocean Adventure")}
       <label>박람회 판매 가격 (${V.cfg.min}~${V.cfg.max}달러)</label><input type="number" data-pf="price" min="${V.cfg.min}" max="${V.cfg.max}" step="10" value="${p.price || ""}" placeholder="${V.cfg.max}">
       <div class="msg" id="pm"></div></div>

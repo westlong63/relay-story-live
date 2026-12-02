@@ -69,6 +69,7 @@
       this.banned = (global.RSL_CONTENT ? global.RSL_CONTENT.banned : []).concat(opts.extraBanned || []);
       this.realNames = opts.realNames || [];
       if (kind === "trip" && TB && !(this.S.cfg.board && this.S.cfg.board.rows)) this.S.cfg.board = TB.fresh();
+      if (kind === "trip" && TB) TB.upgrade(this.S.cfg.board, this.S.prods);
     }
     bump() { this.S.v++; }
     members(t) { return Object.values(this.S.players).filter((p) => p.team === t).sort((a, b) => a.joined - b.joined); }

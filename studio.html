@@ -251,7 +251,7 @@ const R = {
   make() {
     const S = E.S;
     const bd = S.cfg.board;
-    return `<div class="guide"><span class="tag blue">안내 멘트</span> "모둠은 오늘 여행사예요. ${bd ? `딱 ${TripBoard.money(bd.budget)}달러로 2박 3일 여행 상품을 만들어요. 숙소, 교통, 식사, 활동에서 하나씩 골라 돈을 딱 맞게 써야 해요. 비싼 걸 고르면 다른 데서 아껴야 해요.` : "여행지를 하나 골라 2박 3일 여행 상품을 만들어요."} 그다음 여행지와 상품 이름을 정하고, 판매 멘트를 영어로 세 문장 써요." <span class="dim">판의 색깔 점은 그 카드를 고른 모둠이에요. 모둠 친구 누구나 디벗에서 함께 고를 수 있어요.</span></div>
+    return `<div class="guide"><span class="tag blue">안내 멘트</span> "모둠은 오늘 여행사예요. ${bd ? `딱 ${TripBoard.money(bd.budget)}달러로 2박 3일 여행 상품을 만들어요. 나라, 숙소, 교통, 식사, 활동에서 하나씩 골라 돈을 딱 맞게 써야 해요. 비싼 걸 고르면 다른 데서 아껴야 해요.` : "여행지를 하나 골라 2박 3일 여행 상품을 만들어요."} 그다음 여행지와 상품 이름을 정하고, 판매 멘트를 영어로 세 문장 써요." <span class="dim">판의 색깔 점은 그 카드를 고른 모둠이에요. 모둠 친구 누구나 디벗에서 함께 고를 수 있어요.</span></div>
     ${bd ? `<div class="card" style="padding:12px 18px 16px"><h2 style="text-align:center;margin-bottom:8px">${TripBoard.money(bd.budget)}달러로 여행 상품 만들기 <span class="learn" style="color:var(--blue);font-size:20px">Plan a trip with $${TripBoard.money(bd.budget)}</span></h2>${TripBoard.html(bd, [], { big: true, dots: boardDots() })}</div>` : ""}
     <h2 style="margin-top:18px">모둠 상품</h2><div class="grid">${E.activeTeams().map((t) => poster(t, true)).join("") || '<p class="dim">아직 들어온 학생이 없어요.</p>'}</div>`;
   },

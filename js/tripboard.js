@@ -9,10 +9,12 @@
   const DEFAULT = {
     budget: 1000, tiers: [0, 200, 400],
     rows: [
+      { key: "country", icon: "🌏", ko: "나라", en: "Where will you go?", say: "Let's go to {}!",
+        opts: [{ e: "🏝️", en: "Korea", ko: "한국 (국내)", bg: "sea" }, { e: "🗻", en: "Japan", ko: "일본", bg: "sky" }, { e: "🗽", en: "the USA", ko: "미국", bg: "sea" }] },
       { key: "stay", icon: "🛏️", ko: "숙소", en: "Where will you stay?", say: "You will stay in {}.",
         opts: [{ e: "⛺", en: "a tent", ko: "텐트 캠핑", bg: "land" }, { e: "🏡", en: "a guesthouse", ko: "게스트하우스", bg: "town" }, { e: "🏨", en: "an ocean-view hotel", ko: "바다 전망 호텔", bg: "sea" }] },
-      { key: "move", icon: "🧭", ko: "교통", en: "How will you get there?", say: "You will travel {}.",
-        opts: [{ e: "🚌", en: "by bus", ko: "버스 (8시간)", bg: "land" }, { e: "🚄", en: "by train", ko: "기차 (3시간)", bg: "town" }, { e: "✈️", en: "by plane", ko: "비행기 (1시간)", bg: "sky" }] },
+      { key: "move", icon: "🧭", ko: "현지 교통", en: "How will you get around?", say: "You will get around {}.",
+        opts: [{ e: "🚶", en: "on foot", ko: "걸어서", bg: "land" }, { e: "🚌", en: "by bus", ko: "버스", bg: "town" }, { e: "🚕", en: "by taxi", ko: "택시", bg: "town" }] },
       { key: "food", icon: "🍴", ko: "식사", en: "What will you eat?", say: "You can eat {}.",
         opts: [{ e: "🍜", en: "cup noodles", ko: "컵라면", bg: "table" }, { e: "🍢", en: "street food", ko: "시장 길거리 음식", bg: "town" }, { e: "🍽️", en: "a fancy dinner", ko: "고급 레스토랑", bg: "night" }] },
       { key: "act", icon: "🎯", ko: "활동", en: "What will you do?", say: "You can go {}.",
@@ -20,6 +22,13 @@
     ],
   };
   const fresh = () => JSON.parse(JSON.stringify(DEFAULT));
+  /* 예전 판(나라 줄 없음)에 나라 줄을 맨 위에 끼워 넣고, 모둠이 고른 칸도 한 줄씩 밀어요 */
+  function upgrade(board, prods) {
+    if (!board || !board.rows || board.rows.some((r) => r.key === "country")) return false;
+    board.rows.unshift(JSON.parse(JSON.stringify(DEFAULT.rows[0])));
+    for (const p of Object.values(prods || {})) if (Array.isArray(p.pick)) p.pick.unshift(-1);
+    return true;
+  }
   const picks = (pick) => (Array.isArray(pick) ? pick : []);
   function total(board, pick) { let t = 0; picks(pick).forEach((o, r) => { if (o >= 0 && board.rows[r]) t += +board.tiers[o] || 0; }); return t; }
   function filled(board, pick) { return board.rows.every((_, r) => picks(pick)[r] >= 0); }
@@ -100,7 +109,7 @@
   function injectCss() { if (typeof document === "undefined" || document.getElementById("tbCss")) return; const s = document.createElement("style"); s.id = "tbCss"; s.textContent = CSS; document.head.appendChild(s); }
   function chosenHtml(board, pick) { const c = chosen(board, pick); return c.length ? `<div class="tb-chosen learn">${c.map((x) => `<span>${x.e} ${esc(x.en)}</span>`).join("")}</div>` : ""; }
 
-  const TripBoard = { DEFAULT, fresh, total, filled, status, sentences, chosen, html, meter, chosenHtml, injectCss, money };
+  const TripBoard = { DEFAULT, fresh, upgrade, total, filled, status, sentences, chosen, html, meter, chosenHtml, injectCss, money };
   g.TripBoard = TripBoard;
   if (typeof module !== "undefined" && module.exports) module.exports = TripBoard;
 })(typeof window !== "undefined" ? window : globalThis);
