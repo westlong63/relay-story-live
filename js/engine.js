@@ -20,6 +20,10 @@
   const clean = (s, max) => String(s == null ? "" : s).replace(/\r/g, "").replace(/[<>]/g, "").slice(0, max).trim();
   function seeded(seed) { let x = seed; return () => { x = (x * 1103515245 + 12345) & 0x7fffffff; return x / 0x7fffffff; }; }
   function shuffle(arr, rnd) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  /* 대사 전체를 감싼 따옴표만 벗겨요. Look at the note. "Find the door." 처럼 안에 든 인용은 그대로 둬요 */
+  const unquote = (t) => (/^["“][^"“”]*["”]$/.test(t) ? t.slice(1, -1).trim() : t);
+  /* 대사에만 나오는 인물: Mr./Captain은 남자 목소리, Ms./Mrs.는 여자 목소리로 */
+  const genderOf = (n) => (/^(mr|dr|captain|capt|officer|uncle|grandpa|grandfather|king|prince|sir|pilot|coach)\b/i.test(n) ? "m" : /^(ms|mrs|miss|aunt|grandma|grandmother|queen|princess|madam)\b/i.test(n) ? "f" : "?");
   const sentences = (t) => (String(t).match(/[^.!?]+[.!?]+/g) || (String(t).trim() ? [t] : [])).length;
 
   function makeTeams(n) { return Array.from({ length: n }, (_, i) => ({ id: i, name: TEAM_NAMES[i], color: TEAM_COLORS[i] })); }
@@ -203,11 +207,11 @@
         const m = line.match(/^((?:(?:Mr|Mrs|Ms|Dr)\.\s)?[A-Z][A-Za-z' -]{0,18}?)\s*:\s*(.+)$/); /* Mr. Choi: … 처럼 호칭이 붙은 이름도 대사로 */
         if (m && !["From", "To", "PS", "P.S"].includes(m[1])) {
           const name = m[1].trim();
-          if (!chars[name]) chars[name] = { voice: "extra" + (Object.keys(chars).length % 6), color: null };
-          lines.push([name, m[2].replace(/^["“]|["”]$/g, "").trim(), "", r]);
+          if (!chars[name]) chars[name] = { voice: "extra" + (Object.keys(chars).length % 6), color: null, gender: genderOf(name) };
+          lines.push([name, unquote(m[2].trim()), "", r]);
         } else for (const s of line.split(/(?<=[.!?])\s+(?=[A-Z"“])/)) if (s.trim()) lines.push(["Narrator", s.trim(), "", r]);
       });
-      const kos = String(ko || "").split(/\n+/).map((x) => x.trim().replace(/^[^:：\s]{1,12}\s*[:：]\s*/, "").replace(/^["“]|["”]$/g, "")).filter(Boolean);
+      const kos = String(ko || "").split(/\n+/).map((x) => x.trim().replace(/^[^:：\s]{1,12}\s*[:：]\s*/, "")).map(unquote).filter(Boolean);
       if (kos.length === raws.length) raws.forEach((_, r) => {
         const sub = lines.filter((l) => l[3] === r), parts = kos[r].split(/(?<=[.!?])\s+/).filter(Boolean);
         sub.forEach((l, j) => (l[2] = parts.length === sub.length ? parts[j] : kos[r]));

@@ -154,6 +154,7 @@
   }
 
   /* ---------- 등장인물 ---------- */
+  const MALE_TITLE = /^(mr|dr|captain|capt|officer|uncle|grandpa|grandfather|king|prince|sir|pilot|coach)\b/i, FEMALE_TITLE = /^(ms|mrs|miss|aunt|grandma|grandmother|queen|princess|madam)\b/i;
   function charStyle(name) {
     if (CHARACTERS[name]) return CHARACTERS[name];
     const r = rng(hash(name));
@@ -165,7 +166,12 @@
       style: pick(["bob", "spiky", "long"]), glasses: r() < 0.3, robot: /robo|robot|bot\b|android|cyborg/i.test(name),
       alien: /alien|zork|zib|zoe\b|xo\b/i.test(name),
     };
-    return CHARACTERS[name];
+    /* 호칭으로 모습 맞추기: Mr./Captain → 짧은 머리, Ms./Mrs. → 긴 머리, Captain·Pilot → 남색 제복 */
+    const c = CHARACTERS[name];
+    if (MALE_TITLE.test(name)) { c.style = "spiky"; if (c.hair[0] > 120 || c.hair[2] > 100) c.hair = [40, 30, 28]; }
+    else if (FEMALE_TITLE.test(name) && c.style === "spiky") c.style = "long";
+    if (/^(captain|capt|pilot)\b/i.test(name)) { c.top = [38, 56, 110]; c.top_dark = [30, 45, 88]; c.pants = [38, 56, 110]; c.shoes = [40, 40, 40]; }
+    return c;
   }
   /* 사건 카드 속 동물·유령 용의자: 아이 그림과 같은 칸(28×46, 발바닥이 맨 아래)에 그려서 같은 자리에 서요 */
   const FUR = { dog: [[184, 126, 74], [128, 82, 46], [244, 226, 196]], cat: [[238, 152, 72], [196, 108, 42], [252, 232, 200]], hamster: [[242, 196, 132], [206, 150, 90], [255, 244, 224]],
@@ -526,5 +532,5 @@
     const bg = (first && find(String(first).toLowerCase())) || find(low) || "sky";
     return { bg, day: DAY_WORDS.some((w) => has(low, w.replace(".", ""))) && bg !== "dawn" };
   }
-  global.PixelArt = { compose, starfield, W, H, charStyle, BG_IDS, pickBackground, kid };
+  global.PixelArt = { compose, starfield, W, H, charStyle, BG_IDS, pickBackground, kid, MALE_TITLE, FEMALE_TITLE };
 })(window);
