@@ -9,7 +9,6 @@
   const ITEMS = [
     { id: "bgm", min: 0.5, name: "배경음악", en: "Background music" },
     { id: "voice_cast", min: 0.7, name: "캐릭터별 목소리", en: "Voice casting" },
-    { id: "bonus_scene", min: 0.85, name: "보너스 장면 +1", en: "Bonus scene" },
   ];
   const PHASES = ["topic", "words", "write", "video", "watch"];
   const EMOJI = ["clap", "laugh", "wow", "heart"];
@@ -25,6 +24,10 @@
   /* 대사에만 나오는 인물: Mr./Captain은 남자 목소리, Ms./Mrs.는 여자 목소리로 */
   const genderOf = (n) => (/^(mr|dr|captain|capt|officer|uncle|grandpa|grandfather|king|prince|sir|pilot|coach)\b/i.test(n) ? "m" : /^(ms|mrs|miss|aunt|grandma|grandmother|queen|princess|madam)\b/i.test(n) ? "f" : "?");
   const sentences = (t) => (String(t).match(/[^.!?]+[.!?]+/g) || (String(t).trim() ? [t] : [])).length;
+  /* 한 사람이 한 차례에 쓰는 양: 최대 4문장. 줄마다 문장 끝(. ! ?)을 세고, 끝 표시가 없는 줄도 한 문장 */
+  const MAX_SENT = 4;
+  const sentCount = (t) => String(t || "").split(/\n+/).map((l) => l.trim().replace(/\b(Mr|Mrs|Ms|Dr|St)\./g, "$1")).filter(Boolean)
+    .reduce((n, l) => n + Math.max(1, (l.match(/[.!?]+["”']?(?=\s|$)/g) || []).length), 0);
 
   function makeTeams(n) { return Array.from({ length: n }, (_, i) => ({ id: i, name: TEAM_NAMES[i], color: TEAM_COLORS[i] })); }
   const Clue = () => global.RSL_CLUE || null;
@@ -289,7 +292,6 @@
         case "quiz": {
           const st = ["open", "results"].includes(b.state) ? b.state : "closed";
           if (st === "open" && b.min) S.quizEndsAt = Date.now() + Math.max(1, Math.min(20, +b.min || 7)) * 60000;
-          if (st === "open" && (b.game === "run" || b.game === "fish")) S.quizGame = b.game; /* 단어 낚시 또는 단어 달리기 */
           if (st !== "open") S.quizEndsAt = null;
           S.quiz = st; break;
         }
@@ -378,16 +380,14 @@
         this.bump();
         return { ok: true };
       }
-      if (type === "fish") {
-        if (S.phase !== "words" || S.quiz !== "open") return { ok: false, msg: "지금은 낚시 시간이 아니에요" };
+      if (type === "fish") { /* 단어 달리기 점수 (이름은 예전 낚시 게임 그대로) */
+        if (S.phase !== "words" || S.quiz !== "open") return { ok: false, msg: "지금은 단어 게임 시간이 아니에요" };
         const num = (v, max) => Math.max(0, Math.min(max, parseInt(v, 10) || 0));
         const f = pl.fish && pl.fish.earned != null ? pl.fish : (pl.fish = { earned: 0, caught: 0, best: 0, rod: 0, pond: 0, coins: 0 });
         f.earned = Math.max(f.earned, num(b.earned, 1000000)); f.caught = Math.max(f.caught, num(b.caught, 100000)); f.laps = Math.max(f.laps || 0, num(b.laps, 1000));
         f.best = Math.max(f.best || 0, num(b.best, 4)); f.rod = num(b.rod, 2); f.pond = num(b.pond, 2); f.coins = num(b.coins, 1000000);
         if (b.rare && (b.rare.kind === "goal" || b.rare.kind === "fever")) {
           S.catchFeed = (S.catchFeed || []).concat({ name: pl.name, team: pl.team, kind: b.rare.kind, at: Date.now() }).slice(-8);
-        } else if (b.rare && num(b.rare.tier, 4) >= 3) {
-          S.catchFeed = (S.catchFeed || []).concat({ name: pl.name, team: pl.team, tier: num(b.rare.tier, 4), pond: num(b.rare.pond, 2), at: Date.now() }).slice(-8);
         }
         this.bump();
         return { ok: true, slow: true };
@@ -399,7 +399,7 @@
         const cur = S.live[pl.team];
         if (cur && cur.done && cur.r === tw.round) return { ok: true };
         S.live[pl.team] = { r: tw.round, title: this.mask(clean(b.title, 50)), at: Date.now(),
-          scenes: (b.scenes || []).slice(0, 3).map((s) => ({ screen: this.mask(clean(s.screen, 160)), text: this.mask(clean(s.text, 600)), ko: this.mask(clean(s.ko, 400)) })) };
+          scenes: (b.scenes || []).slice(0, 1).map((s) => ({ screen: this.mask(clean(s.screen, 160)), text: this.mask(clean(s.text, 600)), ko: this.mask(clean(s.ko, 400)) })) };
         this.bump();
         return { ok: true, slow: true };
       }
@@ -410,9 +410,11 @@
         if (round !== tw.round) return { ok: false, msg: "차례가 이미 넘어갔어요" };
         const story = this.heldStory(pid);
         if (!story) return { ok: false, msg: "지금은 다른 친구가 쓰는 차례예요" };
-        const team = pl.team, max = this.teamQuiz(team).items.includes("bonus_scene") ? 3 : 2;
-        const scenes = (b.scenes || []).slice(0, max).map((s) => ({ screen: clean(s.screen, 160), text: clean(s.text, 600), ko: clean(s.ko, 400) })).filter((s) => s.text);
-        if (!scenes.length) return { ok: false, msg: "장면 1의 이야기를 써 주세요" };
+        const team = pl.team;
+        const scenes = (b.scenes || []).slice(0, 1).map((s) => ({ screen: clean(s.screen, 160), text: clean(s.text, 600), ko: clean(s.ko, 400) })).filter((s) => s.text);
+        if (!scenes.length) return { ok: false, msg: "이야기를 써 주세요" };
+        const nS = sentCount(scenes[0].text); /* 시간이 끝나 자동 저장될 때는 그대로 받아요 */
+        if (nS > MAX_SENT && !b.auto) return { ok: false, msg: `${MAX_SENT}문장까지 (지금 ${nS}문장)` };
         const title = clean(b.title, 50);
         /* 마지막 화에는 갈림길을 남기지 않아요 */
         const next = round + 1 < w.rounds && b.next && b.next.question && b.next.a && b.next.b ? { question: clean(b.next.question, 80), a: clean(b.next.a, 40), b: clean(b.next.b, 40) } : null;
@@ -473,7 +475,7 @@
       const wr = { started: w.started, round: 0, rounds: w.started ? w.rounds : this.autoRounds(), roundSec: w.roundSec, done: w.done, closing: false, endsAt: null };
       if (tw) { wr.round = Math.min(tw.round, wr.rounds - 1); wr.done = !!tw.done; wr.closing = !!tw.closingAt; wr.endsAt = tw.done ? null : tw.endsAt || null; }
       return { room: S.room, phase: S.phase, topic: full || T.custom ? this.publicTopic() : { id: T.id, title: T.title }, wordIndex: S.wordIndex, quiz: S.quiz,
-        write: wr, clue: !!this.caseOf(), filmsMade: S.filmsMade, quizEnd: S.quiz === "open" ? S.quizEndsAt || null : null, quizGame: S.quizGame || "fish" };
+        write: wr, clue: !!this.caseOf(), filmsMade: S.filmsMade, quizEnd: S.quiz === "open" ? S.quizEndsAt || null : null, quizGame: "run" };
     }
     storyBrief(s, withText) {
       const cs = s.env && Clue() ? Clue().of(this.S.topicId) : null;
@@ -539,7 +541,7 @@
       const out = Object.assign(base, {
         role: "player", me: { id: p.id, name: p.name, team: p.team }, teams: teamsLite,
         team: { id: t.id, name: t.name, color: t.color, members: this.members(t.id).map((m) => m.name), quiz: { acc: Math.round(q.acc * 100), items: q.items } },
-        maxScenes: q.items.includes("bonus_scene") ? 3 : 2,
+        maxScenes: 1,
       });
       if (this.extraBanned.length) out.bannedX = this.extraBanned;
       out.journal = S.journal[pid] || null;
@@ -607,10 +609,12 @@
     const sayKo = ["우와, 저것 좀 봐!", "믿을 수가 없어!", "같이 가자.", "이거 진짜 멋지다!", "준비됐어?"];
     const titles = ["The Beginning", "A Big Surprise", "The Secret Plan", "The Last Chance", "A New Friend", "Back Home"];
     const screens = T.screens && T.screens.length ? T.screens : [T.seed];
+    /* 한 사람 최대 4문장: 넘치면 두 번째 예문을 빼요 */
+    const two = sentCount(`${mw[0].ex} ${mw[1].ex}\n${a}: ${say[(round + j) % say.length]}\n${b}: ${mw[2].ex}`) <= MAX_SENT;
     return {
       title: titles[(round + j) % titles.length],
-      scenes: [{ screen: screens[(round + j) % screens.length], text: `${mw[0].ex} ${mw[1].ex}\n${a}: ${say[(round + j) % say.length]}\n${b}: ${mw[2].ex}`,
-        ko: mw[0].exKo ? `${mw[0].exKo} ${mw[1].exKo}\n${sayKo[(round + j) % say.length]}\n${mw[2].exKo}` : "" }],
+      scenes: [{ screen: screens[(round + j) % screens.length], text: `${mw[0].ex}${two ? " " + mw[1].ex : ""}\n${a}: ${say[(round + j) % say.length]}\n${b}: ${mw[2].ex}`,
+        ko: mw[0].exKo ? `${mw[0].exKo}${two ? " " + mw[1].exKo : ""}\n${sayKo[(round + j) % say.length]}\n${mw[2].exKo}` : "" }],
       next: round < 5 ? { question: `What should ${a} do next?`, a: "Go and look", b: "Ask a friend for help" } : null,
       pick: needPick ? (j + round) % 2 : null,
     };
@@ -661,6 +665,6 @@
     /* 미끼: 한 번에 맞히면 2개, 다시 해서 맞히면 1개, 3연속 정답마다 1개 더 */
     bait: (first, combo) => (first ? 2 : 1) + (first && combo > 0 && combo % 3 === 0 ? 1 : 0),
   };
-  Engine.ITEMS = ITEMS; Engine.wordRe = wordRe; Engine.freshState = freshState; Engine.clean = clean;
+  Engine.ITEMS = ITEMS; Engine.MAX_SENT = MAX_SENT; Engine.sentCount = sentCount; Engine.wordRe = wordRe; Engine.freshState = freshState; Engine.clean = clean;
   if (typeof module !== "undefined") module.exports = Engine; else global.RSLEngine = Engine;
 })(typeof window !== "undefined" ? window : globalThis);
