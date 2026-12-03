@@ -225,6 +225,18 @@
   #liveBox p { margin:6px 0; }
   .caret { display:inline-block; width:3px; height:1.05em; background:var(--blue); vertical-align:-3px; margin-left:2px; animation:blink 1s steps(2) infinite; }
   @keyframes blink { 50% { opacity:0; } }
+  /* 앞 이야기 칸 */
+  .sofar h2 .dim { font-size:14px; font-weight:500; }
+  .sfb { max-height:calc(var(--vh, 100vh) * .34); overflow:auto; overscroll-behavior:contain; padding-right:6px; scroll-behavior:auto; }
+  .sf0 { color:var(--ink-2); font-size:15px; line-height:1.5; padding-bottom:8px; border-bottom:1px dashed var(--line-2); }
+  .sfb small { display:block; font-size:13px; color:var(--dim); font-weight:400; line-height:1.4; }
+  .sfe { border-left:3px solid var(--line-2); padding:2px 0 2px 12px; margin:12px 0 4px; }
+  .sfe.last { border-left-color:var(--blue); }
+  .sfh { font-size:13px; color:var(--dim); margin-bottom:2px; }
+  .sfh b { color:var(--navy); }
+  .sfnow { margin-left:6px; background:var(--navy); color:#fff; font-size:11px; padding:1px 6px; border-radius:3px; font-weight:700; }
+  .sfe p { margin:4px 0; line-height:1.5; font-size:16px; }
+  .sfe p.sfq { font-size:13px; color:var(--dim); }
   .nextme { background:#FFF3C4; border-left:4px solid #E0A400; padding:10px 12px; font-weight:700; margin-top:10px; }
   #sheet .ins.used { opacity:.5; }
   #sheet .detsw { display:flex; gap:6px; align-items:center; font-size:14px; margin:4px 0 6px; }
@@ -241,6 +253,7 @@
   @media (min-width:700px) {
     main, #sheet, .credit { zoom:1.2; }
     #sheet { max-height:calc(58vh / 1.2); }
+    .sfb { max-height:calc(var(--vh, 100vh) * .34 / 1.2); }
     .top { font-size:15px; }
     .stage-n, .hook, .gram { font-size:14px; }
   }
@@ -254,6 +267,12 @@
     body.sheet-open main { margin:0 404px 0 auto; max-width:760px; }
     body.sheet-open .hintBtn { display:none; }
     body.fishing main { max-width:1000px; }
+    /* 가로 화면: 왼쪽에 앞 이야기를 붙여 두고 오른쪽에서 써요 */
+    body.writing:not(.sheet-open) main { max-width:1000px; }
+    body.writing:not(.sheet-open) .wgrid { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,6fr); column-gap:16px; align-items:start; }
+    body.writing:not(.sheet-open) .wgrid > * { grid-column:2; }
+    body.writing:not(.sheet-open) .wgrid > .wside { grid-column:1; grid-row:1 / span 40; position:sticky; top:calc(var(--sh, 120px) + 8px); align-self:start; z-index:2; }
+    body.writing:not(.sheet-open) .wside .sfb { max-height:calc(var(--vh, 100vh) / 1.25 - var(--sh, 120px) - 90px); }
     .fgrid { grid-template-columns:1.05fr 1fr; align-items:start; }
     .pond { height:250px; }
     .rstage { height:330px; }
@@ -331,7 +350,11 @@ function topicOf(t) {
 }
 const banned = () => window.RSL_CONTENT.banned.concat((V && V.bannedX) || []);
 const hkOf = (v) => { const held = v.held || {}, g = v.guess || {}; return [v.phase, v.me ? 1 : 0, v.write && v.write.round, v.write && v.write.done, v.write && v.write.started, held.id, held.submitted, v.turn && v.turn.me, v.quiz, v.quizGame, v.wordIndex, v.watching && v.watching.id, g.story, g.state, v.check && v.check.when, v.check && v.check.done, !!v.journal].join("|"); };
-let lastLive = "";
+let lastLive = "", sfReset = false;
+/* 화면 키보드가 올라오면 보이는 높이에 맞춰 앞 이야기 칸 높이를 줄여요 */
+const setVH = () => { document.documentElement.style.setProperty("--vh", (window.visualViewport ? visualViewport.height : innerHeight) + "px"); setSH(); };
+function setSH() { const st = document.querySelector("main .sticky"), m = document.getElementById("main"); if (st && m) m.style.setProperty("--sh", st.offsetHeight + "px"); }
+setVH(); addEventListener("resize", setVH); if (window.visualViewport) visualViewport.addEventListener("resize", setVH);
 function onView(v) {
   if (!v) return;
   if (v.kind) { location.replace("splay.html" + location.search); return; } /* 더빙 스튜디오·여행 박람회 수업이면 그 화면으로 */
@@ -346,7 +369,7 @@ function onView(v) {
   const rest = JSON.stringify(v, (k, val) => (k === "v" || k === "left" || k === "live" ? undefined : val)), onlyLive = rest === lastLive;
   lastLive = rest;
   if (v.write && v.write.closing) autoSave();
-  if (hk !== hardKey) { hardKey = hk; lastKey = key; if (typing()) document.activeElement.blur(); render(); window.scrollTo(0, 0); return; } /* 단계나 차례가 바뀌면 맨 위부터 보여요 */
+  if (hk !== hardKey) { hardKey = hk; lastKey = key; sfReset = true; if (typing()) document.activeElement.blur(); render(); window.scrollTo(0, 0); return; } /* 단계나 차례가 바뀌면 맨 위부터 보여요 */
   if (key === lastKey) return;
   lastKey = key;
   if ($("#runRoot")) { game(); return; } /* 달리기 중에는 화면 전체를 다시 그리지 않아요 */
@@ -366,8 +389,18 @@ function render() {
   if (!V.me) return rJoin();
   const t = V.team;
   const head = `<div class="top"><span style="display:flex;align-items:center;gap:8px;min-width:0">${FRAMED ? "" : `<a class="homeBtn" id="homeBtn" href="index.html" aria-label="처음 화면으로">🏠 처음</a>`}<span>${esc(V.me.name)} · <b style="color:${t.color}">${esc(t.name)}</b></span></span><span>${esc(V.topic.title)}</span></div>`;
+  const sf0 = $("#sofar"), sfKeep = sf0 && !sfReset && sf0.scrollTop + sf0.clientHeight < sf0.scrollHeight - 6 ? sf0.scrollTop : null;
+  sfReset = false;
   $("#main").innerHTML = head + (V.check && !V.check.done ? rCheck() : "") + ({ topic: rTopic, words: rWords, write: rWrite, video: rVideo, watch: rWatch }[V.phase])();
   document.body.classList.toggle("fishing", !!$("#runRoot"));
+  document.body.classList.toggle("writing", !!$(".wgrid"));
+  const sf = $("#sofar");
+  if (sf) { /* 앞 이야기는 맨 아래(바로 앞 친구 글)를 보여 주고, 화면 폭이 바뀌어도 그 자리를 지켜요 */
+    setSH(); sf.scrollTop = sfKeep != null ? sfKeep : sf.scrollHeight;
+    let atEnd = sfKeep == null;
+    sf.onscroll = () => { atEnd = sf.scrollTop + sf.clientHeight >= sf.scrollHeight - 6; };
+    if (window.ResizeObserver) new ResizeObserver(() => { if (atEnd) sf.scrollTop = sf.scrollHeight; }).observe(sf);
+  }
   bind(); paintLive();
   if ($("#runRoot")) runMount();
   if (!(V.phase === "write" && V.held && !V.write.done)) hintSheet(false); else if (!$("#sheet").hidden) hintSheet(true);
@@ -590,9 +623,19 @@ function cardsHtml(part, opened) {
   const list = RSL_CLUE.cards(cs, part), n = list.filter((c) => c.t !== "why").length;
   return `<div class="ccards" style="grid-template-columns:repeat(${n > 4 ? 3 : n || 1},1fr)">${list.map((c) => `<div class="ccard c-${c.t}"><span class="lab">${esc(c.label)}</span>${c.t === "why" ? "" : `<span class="em">${c.emoji}</span>`}<b>${esc(c.en)}</b><small>${esc(c.ko)}</small>${c.sub ? `<i>${esc(c.sub)} · ${esc(c.subKo)}</i>` : ""}${c.note ? `<p>${esc(c.note)}<small>${esc(c.noteKo)}</small></p>` : ""}</div>`).join("")}</div>`;
 }
-function prevHtml(eps) {
-  const k = eps.length; if (!k) return "";
-  return `<div class="card"><h2>지금까지의 이야기 (${k}화)</h2>${k > 1 ? `<details><summary class="dim">앞부분 보기</summary>${eps.slice(0, -1).map(epHtml).join("")}</details>` : ""}${epHtml(eps[k - 1], k - 1)}</div>`;
+/* 앞 이야기: 쓰는 동안 계속 보이는 칸. 맨 아래가 바로 앞 친구의 글 */
+const spk = (l) => esc(l).replace(/^([A-Za-z][\w .'-]{0,20}):/, "<b>$1:</b>");
+function sfLines(sc) {
+  const en = String(sc.text || "").split(/\n+/).filter((l) => l.trim()), ko = String(sc.ko || "").split(/\n+/).filter((l) => l.trim());
+  return en.map((l, i) => `<p>${spk(l)}${ko[i] && ko[i].trim() !== "-" ? `<small>${esc(ko[i])}</small>` : ""}</p>`).join("") + (ko.length > en.length ? `<p><small>${esc(ko.slice(en.length).join(" "))}</small></p>` : "");
+}
+function soFar(eps, cs) {
+  const T = V.topic, k = eps.length;
+  const start = cs ? `🔍 ${esc(cs.incident)}${cs.incidentKo ? `<small>${esc(cs.incidentKo)}</small>` : ""}`
+    : `${T.scene && T.scene.kind === "novel" && T.scene.text && !k ? `<span class="learn" style="white-space:pre-wrap">${esc(T.scene.text)}</span><br>` : ""}${esc(T.seed)}${T.seedKo ? `<small>${esc(T.seedKo)}</small>` : ""}`;
+  const ep = (e, i) => `<div class="sfe${i === k - 1 ? " last" : ""}"><div class="sfh"><b>${(e.k != null ? e.k : i) + 1}화</b>${e.title ? ` ${esc(e.title)}` : ""} · ${esc(e.writer)}${i === k - 1 ? `<span class="sfnow">바로 앞</span>` : ""}</div>
+    ${e.scenes.map(sfLines).join("")}${e.next ? `<p class="sfq">❓ ${esc(e.next.question)} (A) ${esc(e.next.a)} / (B) ${esc(e.next.b)}</p>` : ""}</div>`;
+  return `<div class="card sofar wside"><h2>📖 앞 이야기 <span class="dim">${k ? `1~${k}화` : "시작"}</span></h2><div id="sofar" class="sfb"><div class="sf0">${start}</div>${eps.map(ep).join("")}</div></div>`;
 }
 const missionHtml = (mis) => mis.map((m) => { const mw = V.topic.words.find((x) => x.word === m); return `<span class="chip" data-w="${esc(m)}">${esc(m)}${mw ? ` <small>${esc(mw.ko.split(",")[0])}</small>` : ""}</span>`; }).join("");
 const storyHtml = (s) => `<div class="card"><h2>${esc(s.title || "우리 모둠 이야기")}</h2><div class="dim">by ${esc([...new Set(s.writers)].join(", "))} · 미션 단어 ${s.used}/${s.total}</div>${s.episodes.map(epHtml).join("")}</div>`;
@@ -646,13 +689,13 @@ function rWriter() {
       <div>미션: <span id="mission">${missionHtml(h.mission)}</span></div>${orderHtml()}</div>
     ${h.submitted ? `<div class="card" style="border:2px solid var(--ok)"><b class="ok">✓ 제출했어요!</b> <span class="dim">${next ? `곧 ${esc(next)} 차례로 넘어가요.` : "곧 다음으로 넘어가요."}</span></div>` : ""}
     ${roleBar()}${cardsHtml(part, d.env)}
-    ${prevHtml(h.episodes) || (cs ? "" : `<div class="card"><h2>우리 모둠 이야기의 1화를 시작해요</h2><p class="dim">${esc(V.topic.seed)}</p></div>`)}
-    ${flow}
-    ${h.twist ? `<div class="twist"><b>Twist 카드</b> (넣으면 더 재밌어요): ${esc(h.twist)}${(window.RSL_CONTENT.twistsKo || {})[h.twist] ? `<div class="dim" style="font-size:14px">${esc(window.RSL_CONTENT.twistsKo[h.twist])}</div>` : ""}</div>` : ""}
+    <div class="wgrid">${soFar(h.episodes, cs)}
     ${h.choice ? `<div class="twist">❓ 앞사람이 남긴 갈림길: <b>${esc(h.choice.question)}</b>
         <button data-pick="0" class="${d.pick === 0 ? "sel" : ""}">A) ${esc(h.choice.a)}</button><button data-pick="1" class="${d.pick === 1 ? "sel" : ""}">B) ${esc(h.choice.b)}</button></div>` : ""}
-    ${cs ? "" : `<div class="card"><label>이번 화 제목 (선택)</label><input data-f="title" value="${esc(d.title || "")}" placeholder="${w.round ? "The Secret Door" : "A Strange Night"}"></div>`}
+    ${h.twist ? `<div class="twist"><b>Twist 카드</b> (넣으면 더 재밌어요): ${esc(h.twist)}${(window.RSL_CONTENT.twistsKo || {})[h.twist] ? `<div class="dim" style="font-size:14px">${esc(window.RSL_CONTENT.twistsKo[h.twist])}</div>` : ""}</div>` : ""}
     ${box}
+    ${flow}
+    ${cs ? "" : `<div class="card"><label style="margin-top:0">이번 화 제목 (선택)</label><input data-f="title" value="${esc(d.title || "")}" placeholder="${w.round ? "The Secret Door" : "A Strange Night"}"></div>`}
     ${cs ? "" : w.round + 1 < w.rounds ? `<div class="card"><h2>다음 사람에게 갈림길 남기기 <span class="dim" style="font-size:14px">(선택)</span></h2>
       <input data-f="nq" value="${esc(d.nq || "")}" placeholder="What should Jun do?">
       <input data-f="na" value="${esc(d.na || "")}" placeholder="A) Open the door">
@@ -661,7 +704,7 @@ function rWriter() {
     ${DEMO ? `<button id="sample" class="ghost">(시연용) 예시로 채우기</button>` : ""}
     <button class="hintBtn" id="hintBtn">💡 힌트</button>
     <button class="primary" id="submit">${h.submitted ? "✓ 제출했어요" : "다 썼어요! 제출하고 다음 친구에게 ✓"}</button>
-    <div id="msg" class="warn"></div>`;
+    <div id="msg" class="warn"></div></div>`;
 }
 function rWatcher() {
   const w = V.write, x = V.watch, t = V.turn || {};
@@ -669,9 +712,9 @@ function rWatcher() {
     <div class="sticky"><div style="display:flex;justify-content:space-between;align-items:center"><div>👀 지금은 <b>${esc(t.writer || "친구")}</b> 차례 · ${w.round + 1}화 / ${w.rounds}화</div><div class="tleft" id="tleft"></div></div>${orderHtml()}</div>
     ${t.next === V.me.name ? `<div class="nextme">다음은 내 차례예요! 친구 글을 읽으면서 이어 쓸 내용을 생각해 봐요.</div>` : ""}
     ${roleBar()}${cardsHtml(x.clue)}
+    <div class="wgrid">${soFar(x.episodes, CS())}
     <div class="card liveCard"><h2>✏️ ${esc(t.writer || "친구")}의 글 <span class="dim" style="font-size:14px;font-weight:500">쓰는 대로 바로 보여요</span></h2><div id="liveBox"></div></div>
-    <div class="card"><div class="dim" style="margin-bottom:4px">이번 화 미션 단어 · 친구가 쓰면 색이 바뀌어요</div><span id="mission">${missionHtml(x.mission)}</span></div>
-    ${prevHtml(x.episodes)}`;
+    <div class="card"><div class="dim" style="margin-bottom:4px">이번 화 미션 단어 · 친구가 쓰면 색이 바뀌어요</div><span id="mission">${missionHtml(x.mission)}</span></div></div>`;
 }
 /* 친구가 쓰는 글: 이 칸만 다시 그려요 */
 function paintLive() {
