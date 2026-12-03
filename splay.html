@@ -300,7 +300,8 @@ function predictCard() {
     <button class="primary" id="predSend">보내기</button><div class="msg" id="prm">${V.myPredict ? "보냈어요 ✓" : ""}</div></div>`;
 }
 const nextRole = () => { const r = V.round === 1 ? (V.baseRole === "seller" ? "buyer" : "seller") : V.baseRole; return r === "seller" ? "🧳 판매원" : "🛍️ 손님"; };
-function draft(s) { return store.get(`rsl-dub-${room}-${s}`) || ""; }
+const GEN = () => (V && V.gen ? "-g" + V.gen : ""); /* 선생님이 초기화하면 초안도 새로 */
+function draft(s) { return store.get(`rsl-dub-${room}${GEN()}-${s}`) || ""; }
 function pickRole() {
   return `<div class="card"><h2>역할 고르기</h2><p class="dim" style="margin:0">모둠 안에서 인물을 하나씩 나눠요. 같은 인물을 둘이 맡으면 대사를 함께 써요.</p>
     ${V.chars.map((c) => `<button data-char="${esc(c)}" style="text-align:left"><b>${esc(c)}</b> <span class="dim">${(V.takenBy[c] || []).map(esc).join(", ")}</span></button>`).join("")}</div>`;
@@ -494,7 +495,7 @@ function bind() {
   if ($("#reRole")) $("#reRole").onclick = () => { V.role = ""; render(); };
   document.querySelectorAll("textarea[data-seg]").forEach((t) => {
     const s = +t.dataset.seg;
-    t.oninput = () => store.set(`rsl-dub-${room}-${s}`, t.value);
+    t.oninput = () => store.set(`rsl-dub-${room}${GEN()}-${s}`, t.value);
     t.onchange = () => send("line", { seg: s, text: t.value }, "#lm" + s);
   });
   document.querySelectorAll("[data-rec]").forEach((b) => (b.onclick = () => openRec(+b.dataset.rec)));

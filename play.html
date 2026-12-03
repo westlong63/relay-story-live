@@ -511,9 +511,11 @@ function teamPart() {
     <p class="dim" style="font-size:14px">한 번에 맞힌 비율 = 모둠 정답률. 높을수록 영상에 배경음악, 인물별 목소리 추가</p></div>`;
 }
 let G = null, gSeq = 0;
-const GK = () => `rsl-game-${room}-${V.me.id}-${V.topic.id}`;
+/* gen: 선생님이 초기화하면 1씩 올라가요 → 디벗에 남은 게임 기록·초안도 새로 시작 */
+const GEN = () => (V && V.gen ? "-g" + V.gen : "");
+const GK = () => `rsl-game-${room}-${V.me.id}-${V.topic.id}${GEN()}`;
 function game() {
-  const key = V.topic.id + "|" + V.me.id;
+  const key = V.topic.id + "|" + V.me.id + GEN();
   if (!G || G.key !== key) {
     let loc = {}; try { loc = JSON.parse(store.get(GK()) || "{}"); } catch (e) {}
     G = { key, qs: RSLEngine.game(V.topic), done: loc.done || {}, cur: null, tries: 1, t0: 0, spell: "", used: [], fb: null, combo: loc.combo || 0 };
@@ -550,9 +552,9 @@ function sfx(k, n) {
 const quizLeft = () => (V && V.quizEnd ? Math.round((V.quizEnd - (link.offset || 0) - Date.now()) / 1000) : null);
 /* ---------- 단어 달리기: 단어 문을 맞는 줄로 통과하고, 철자를 모아 FEVER! (그림과 조작은 js/wordrun.js) ---------- */
 let RS = null, rSendT = null, RN = { lastQ: null };
-const RK = () => `rsl-run-${room}-${V.me.id}-${V.topic.id}`;
+const RK = () => `rsl-run-${room}-${V.me.id}-${V.topic.id}${GEN()}`;
 function runState() {
-  const key = V.topic.id + "|" + V.me.id;
+  const key = V.topic.id + "|" + V.me.id + GEN();
   if (!RS || RS.key !== key) {
     let s = {}; try { s = JSON.parse(store.get(RK()) || "{}"); } catch (e) {}
     RS = Object.assign({ earned: 0, laps: 0, best: 0, tries: {}, pass: 1, rep: {} }, s, { key });
@@ -654,7 +656,7 @@ function epHtml(e, i) {
     ${e.scenes.map((s) => `<p>${esc(s.text).replace(/\n/g, "<br>")}</p>${s.ko ? `<p class="dim" style="font-size:13px">${esc(s.ko).replace(/\n/g, "<br>")}</p>` : ""}`).join("")}
     ${e.next ? `<p class="dim">❓ ${esc(e.next.question)} (A) ${esc(e.next.a)} / (B) ${esc(e.next.b)}</p>` : ""}</div>`;
 }
-const dk = () => `rsl-draft-${room}-${V.me.id}-${V.write.round}`;
+const dk = () => `rsl-draft-${room}-${V.me.id}-${V.write.round}${GEN()}`;
 const draft = () => { try { return JSON.parse(store.get(dk()) || "{}"); } catch (e) { return {}; } };
 const saveDraft = (d) => store.set(dk(), JSON.stringify(d));
 /* ---------- 릴레이 소설 (턴제): 내 차례면 쓰고, 아니면 친구가 쓰는 글을 바로 봐요 ---------- */

@@ -110,3 +110,59 @@ a.homeBtn[hidden] { display:none; }
 a.homeBtn:hover { filter:brightness(1.05); }
 a.homeBtn:active { transform:translateY(2px); box-shadow:inset 0 2px 0 #fff, 0 0 0 2px var(--frame-2), 0 1px 0 2px #7d9ed6; }
 a.homeBtn:focus-visible { outline:3px solid #ffd23f; outline-offset:2px; }
+/* ---------- 선생님 화면 공통 (js/teacherui.js): 아래 이동 막대, 초기화, 메뉴, 짧은 안내 ---------- */
+body.tui { padding-bottom:92px; }
+body.tui .credit { margin-bottom:8px; }
+.tnav { position:fixed; left:0; right:0; bottom:0; z-index:30; height:80px; display:flex; align-items:center; gap:16px; padding:0 24px; background:var(--glass); box-shadow:0 -1px 0 rgba(255,255,255,.2), 0 -8px 24px rgba(8,24,70,.22); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); }
+.tnav .tsp { width:230px; flex:none; }
+.tnav button.tprev, .tnav button.tnext { flex:none; min-width:230px; font-size:20px; padding:8px 22px 10px; line-height:1.2; text-align:center; }
+.tnav button small { display:block; font-size:12px; font-weight:600; opacity:.7; letter-spacing:0; }
+.tnav button.tnext:disabled { opacity:.55; }
+.tnav .tmid { flex:1; min-width:0; display:flex; align-items:center; justify-content:center; gap:18px; color:#dfe9ff; font-size:16px; white-space:nowrap; }
+.tnav .tdots { display:flex; gap:7px; }
+.tnav .tdots i { width:11px; height:11px; border-radius:50%; background:rgba(255,255,255,.28); }
+.tnav .tdots i.done { background:#9fc0f5; } .tnav .tdots i.on { background:#ffd23f; box-shadow:0 0 0 3px rgba(255,210,63,.35); }
+.tnav .tstep b { color:#fff; }
+.tnav .tlate { display:flex; align-items:center; gap:8px; background:#fff; color:var(--ink-2); padding:4px 12px 4px 4px; border-radius:6px; cursor:pointer; font-size:12px; line-height:1.25; box-shadow:0 0 0 2px var(--frame); }
+.tnav .tlate svg { width:52px; height:52px; display:block; }
+.tnav .tlate b { color:var(--blue); font-size:17px; letter-spacing:2px; }
+/* 헤더 오른쪽 버튼: 초기화(빨강 테두리)와 메뉴 */
+header button.hbtn { padding:7px 14px; font-size:15px; font-weight:700; line-height:1.2; white-space:nowrap; }
+header button.hbtn.reset { color:var(--red); box-shadow:inset 0 2px 0 #fff, 0 0 0 2px #f2b3ae, 0 3px 0 2px #d98b84; }
+/* 덮개 창 */
+.tov { position:fixed; inset:0; z-index:70; background:rgba(9,24,70,.6); display:flex; align-items:center; justify-content:center; padding:16px; }
+.tov .tbox { background:#fff; border-radius:10px; padding:22px 24px; width:min(560px,100%); max-height:92vh; overflow:auto; box-shadow:0 20px 50px rgba(8,24,70,.4); }
+.tov h2 { margin:0 0 12px; }
+.tov button.topt { display:flex; align-items:center; gap:14px; width:100%; text-align:left; margin:0 0 12px; padding:14px 16px; font-size:19px; }
+.tov button.topt .ic { font-size:30px; width:40px; text-align:center; flex:none; }
+.tov button.topt small { display:block; font-size:14px; font-weight:500; color:var(--dim); margin-top:2px; }
+.tov button.topt.danger { color:var(--red); box-shadow:inset 0 2px 0 #fff, 0 0 0 2px #f2b3ae, 0 4px 0 2px #d98b84; }
+.tov button.tcancel { width:100%; margin-top:4px; }
+.tov .tqrbox { text-align:center; width:min(520px,100%); }
+.tov .tqr svg { width:min(380px,70vw); height:auto; }
+.tov .tcode { font-size:56px; font-weight:800; letter-spacing:8px; color:var(--navy); }
+.tov .turl { font-size:14px; word-break:break-all; margin-bottom:10px; }
+/* ⚙ 메뉴 */
+.tmenu { position:fixed; z-index:60; background:#fff; border-radius:8px; padding:10px; min-width:280px; box-shadow:0 0 0 2px var(--frame), 0 16px 36px rgba(8,24,70,.3); }
+.tmenu > button { display:block; width:100%; text-align:left; margin:0 0 8px; font-size:16px; }
+.tmenu hr { border:0; border-top:1px solid var(--line); margin:6px 0 10px; }
+.tmenu .tseg { margin:2px 0 10px; } .tmenu .tseg .dim { font-size:13px; margin-bottom:4px; }
+.tmenu .segs { display:flex; gap:6px; } .tmenu .segs button { flex:1; padding:7px 4px; font-size:14px; }
+.tmenu .segs button.on { color:#fff; background:linear-gradient(#5d9cff,#2f6fe8 55%,#2459cc); box-shadow:inset 0 2px 0 rgba(255,255,255,.5), 0 0 0 2px #163f9e, 0 3px 0 2px #0f2c73; }
+/* 안내 한 줄 + 펼치는 안내 멘트 */
+.guide.g1 { display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px; }
+.guide.g1 .gl { flex:1; min-width:280px; font-size:19px; }
+.guide details.say { flex:none; }
+.guide details.say summary { cursor:pointer; list-style:none; font-size:15px; font-weight:700; color:#ffe58a; padding:4px 10px; border-radius:4px; background:rgba(255,255,255,.12); }
+.guide details.say summary::-webkit-details-marker { display:none; }
+.guide details.say[open] { flex-basis:100%; }
+.guide details.say[open] summary { display:inline-block; }
+.guide .sayq { margin-top:8px; font-size:18px; line-height:1.6; }
+/* 접히는 설정 상자 */
+details.setbox { background:#fff; border-radius:6px; box-shadow:0 0 0 2px var(--frame); padding:10px 16px; margin:14px 0 0; }
+details.setbox > summary { cursor:pointer; font-size:17px; font-weight:700; color:var(--navy); padding:4px 0; }
+details.setbox > summary .dim { font-weight:500; font-size:15px; }
+details.setbox[open] > summary { margin-bottom:8px; }
+/* 머리 줄이 좁을 때: 단계 번호 숨기고 간격 줄이기 (1366·1536 노트북) */
+@media (max-width:1700px) { header .step { padding:0 8px; font-size:15px; } header .step .n { display:none; } header .meta { gap:8px; } }
+@media (max-width:1450px) { header .brand small, header #count { display:none; } header .step { padding:0 6px; font-size:14px; } header .brand { margin-right:6px; } header button.hbtn { padding:6px 10px; font-size:14px; } a.homeBtn { padding:6px 9px; } }

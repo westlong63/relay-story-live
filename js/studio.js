@@ -101,7 +101,13 @@
           break;
         case "role": if (S.players[b.pid]) S.role[b.pid] = b.role === "seller" ? "seller" : "buyer"; break;
         case "kick": delete S.players[b.pid]; break;
-        case "reset": { const keep = S.cfg, room = S.room; this.S = freshState(this.kind, room, keep); break; }
+        /* 초기화. keep: 참여 학생은 그대로. gen이 바뀌면 디벗에 남은 초안도 새로 시작해요 */
+        case "reset": {
+          const keep = S.cfg, room = S.room, old = S.players;
+          this.S = freshState(this.kind, room, keep); this.S.gen = (S.gen || 0) + 1;
+          if (b.keep) for (const p of Object.values(old)) this.S.players[p.id] = { id: p.id, name: p.name, team: p.team, joined: p.joined };
+          break;
+        }
         default: return false;
       }
       this.bump();
@@ -282,7 +288,7 @@
     }
 
     /* ---------- 화면 정보 ---------- */
-    pub() { return { kind: this.kind, mod: this.M.name, phase: this.S.phase, title: this.S.cfg.title, titleKo: this.S.cfg.titleKo, teams: this.S.teams.map((t) => ({ id: t.id, name: t.name, color: t.color, count: this.members(t.id).length })) }; }
+    pub() { return { kind: this.kind, mod: this.M.name, phase: this.S.phase, gen: this.S.gen || 0, title: this.S.cfg.title, titleKo: this.S.cfg.titleKo, teams: this.S.teams.map((t) => ({ id: t.id, name: t.name, color: t.color, count: this.members(t.id).length })) }; }
     playerView(pid) {
       const S = this.S, p = S.players[pid];
       const v = this.pub();

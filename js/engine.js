@@ -307,7 +307,7 @@
         case "nextRound": for (const [tid, tw] of Object.entries(S.tw)) if (!tw.done && !tw.closingAt && (b.team == null || +tid === +b.team)) tw.closingAt = Date.now(); break;
         /* 자리에 없는 학생 대신 같은 화를 다른 친구가 쓰게 */
         case "passTurn": { const tw = S.tw[b.team]; if (!tw || tw.done) return false; this.giveTurn(+b.team, S.turn[b.team]); break; }
-        case "restartWriting": this.startWriting(); break;
+        case "restartWriting": S.gen = (S.gen || 0) + 1; this.startWriting(); break;
         case "kick": if (b.pid && S.players[b.pid]) delete S.players[b.pid]; break;
         case "moveTeam": {
           const p = S.players[b.pid]; if (!p || !(b.team >= 0 && b.team < S.teams.length)) return false;
@@ -339,12 +339,21 @@
           } else return false;
           break;
         }
+        /* 초기화. keep: 참여 학생은 그대로 두고 점수·글만 지워요. gen이 바뀌면 디벗에 남은 게임·초안도 새로 시작해요 */
         case "reset": {
-          const w = S.write;
+          const w = S.write, old = S.players;
           this.S = freshState(S.topicId, S.room); this.S.teamCount = S.teamCount; this.S.teams = makeTeams(S.teamCount);
           Object.assign(this.S.write, { roundsSet: w.roundsSet || 0, roundSec: w.roundSec, cards: !!w.cards });
+          this.S.gen = (S.gen || 0) + 1;
+          if (b.keep) for (const p of Object.values(old)) if (p.team < this.S.teams.length) this.S.players[p.id] = { id: p.id, name: p.name, team: p.team, joined: p.joined, answers: {} };
           break;
         }
+        /* 이 단계만 다시: 단어 게임 / 함께 보기 (쓰기는 restartWriting) */
+        case "resetQuiz":
+          S.quiz = "closed"; S.quizEndsAt = null; S.wordIndex = 0; S.catchFeed = []; S.quizMin = 7; S.gen = (S.gen || 0) + 1;
+          for (const p of Object.values(S.players)) { p.answers = {}; p.fish = {}; p.chUsed = 0; }
+          break;
+        case "resetWatch": S.watchIndex = 0; S.votes = {}; S.reactions = {}; S.guess = null; S.guessed = {}; S.sleuth = {}; break;
         default: return false;
       }
       this.bump();
@@ -510,7 +519,7 @@
       const wr = { started: w.started, round: 0, rounds: w.started ? w.rounds : this.autoRounds(), roundSec: w.roundSec, done: w.done, closing: false, endsAt: null };
       if (tw) { wr.round = Math.min(tw.round, wr.rounds - 1); wr.done = !!tw.done; wr.closing = !!tw.closingAt; wr.endsAt = tw.done ? null : tw.endsAt || null; }
       return { room: S.room, phase: S.phase, topic: full || T.custom ? this.publicTopic() : { id: T.id, title: T.title }, wordIndex: S.wordIndex, quiz: S.quiz,
-        write: wr, clue: !!this.caseOf(), filmsMade: S.filmsMade, quizEnd: S.quiz === "open" ? S.quizEndsAt || null : null, quizGame: "run" };
+        write: wr, clue: !!this.caseOf(), filmsMade: S.filmsMade, quizEnd: S.quiz === "open" ? S.quizEndsAt || null : null, quizGame: "run", gen: S.gen || 0 };
     }
     storyBrief(s, withText) {
       const cs = s.env && Clue() ? Clue().of(this.S.topicId) : null;
