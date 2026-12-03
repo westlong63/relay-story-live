@@ -23,7 +23,7 @@
   function WordRun(root, api) {
     this.api = api; this.root = root;
     root.innerHTML = `<div class="run">
-      <div class="rhud pxt"><span class="rh"></span><span class="rsc">⭐ <b>0</b></span><span class="rcb"></span><span class="rgo"></span><span class="rtm"></span></div>
+      <div class="rhud pxt"><span class="rh"></span><span class="rsc">⭐ <b>0</b></span><span class="rch"></span><span class="rcb"></span><span class="rgo"></span><span class="rtm"></span></div>
       <div class="rprog" aria-hidden="true"><i class="fill"></i><span class="a">중앙대</span><span class="b">신서중</span><div class="trk"><img class="me" src="assets/px/run0.png" alt=""></div></div>
       <div class="rspell pxt"></div>
       <div class="rstage"><canvas class="rcv"></canvas><div class="rbanner"></div><div class="rsigns"></div><div class="rpops"></div><div class="rover"></div></div>
@@ -31,11 +31,13 @@
     </div>`;
     const $ = (s) => root.querySelector(s);
     this.cv = $(".rcv"); this.x = this.cv.getContext("2d", { alpha: false }) || this.cv.getContext("2d"); this.stage = $(".rstage");
-    this.el = { hearts: $(".rh"), score: $(".rsc b"), combo: $(".rcb"), goal: $(".rgo"), time: $(".rtm"), spell: $(".rspell"), banner: $(".rbanner"), signs: $(".rsigns"), pops: $(".rpops"), over: $(".rover"),
+    this.el = { hearts: $(".rh"), score: $(".rsc b"), chance: $(".rch"), combo: $(".rcb"), goal: $(".rgo"), time: $(".rtm"), spell: $(".rspell"), banner: $(".rbanner"), signs: $(".rsigns"), pops: $(".rpops"), over: $(".rover"),
       fill: $(".rprog .fill"), trk: $(".rprog .trk") };
     this.st = api.state;
     /* 그림 한 칸을 S조각으로 나눠 움직여요. 느린 기기면 1로 낮춰요 */
     this.S = 2; this.perf = []; this.fx = []; this.shown = this.st.earned; this.shownI = -1;
+    /* 🎁 찬스 카드: 점수가 단계를 넘을 때마다 1장 (이야기 쓸 때 써요) */
+    this.chGot = this.chances().got;
     this.reset(true);
     /* 조작: 버튼은 누르는 순간 반응, 화면은 위아래로 밀면 줄 바꾸기, 톡 치면 점프, 키보드는 ↑ ↓ 스페이스 */
     root.querySelectorAll("[data-k]").forEach((b) => b.addEventListener("pointerdown", (e) => { e.preventDefault(); this.key(b.dataset.k); }));
@@ -71,7 +73,8 @@
     this.el.over.innerHTML = `<div class="rbox"><div class="pxt" style="font-size:24px;color:var(--navy)">WORD RUN</div><div class="dim" style="margin:-2px 0 8px">단어 달리기 · 중앙대 → 신서중 정문</div>
       <div class="rhow"><div><b class="pxt">▲ ▼</b> 줄 바꾸기 <span class="dim">(화면을 위아래로 밀기)</span></div><div><b class="pxt">JUMP</b> 장애물·굴러오는 공 넘기 <span class="dim">(화면 톡)</span></div>
       <div><b class="pxt">WORD GATE</b> 답이 적힌 줄로 통과</div><div><b class="pxt">FEVER</b> 철자 순서대로 모으기 · 점수 2배</div>
-      <div><b class="pxt">ITEM</b> 🧲 자석 · ❤ 하트 · 🛡 방패 · 공중 동전은 점프로</div></div>
+      <div><b class="pxt">ITEM</b> 🧲 자석 · ❤ 하트 · 🛡 방패 · 공중 동전은 점프로</div>
+      ${this.steps().length ? `<div class="rgift"><b class="pxt">🎁</b> ⭐ ${this.steps().map((x) => x.toLocaleString()).join(" · ")} → 찬스 카드 <span class="dim">(이야기 쓸 때)</span></div>` : ""}</div>
       ${this.st.best ? `<div class="dim" style="margin-bottom:6px">내 최고 기록 <b class="pxt">${this.st.best}m</b></div>` : ""}
       <button class="go pxt" data-go="1">▶ 달리기 시작</button></div>`;
     this.el.over.querySelector("[data-go]").onclick = () => { this.el.over.innerHTML = ""; this.api.sfx("cast"); this.mode = "run"; this.last = 0; };
@@ -83,6 +86,8 @@
     if (k === "down" && this.lane < 2) { this.lane++; this.api.sfx("tick"); this.puff(fx, fy, 4, 1); }
     if (k === "jump" && this.jumpT < 0) { this.jumpT = 0; this.sq = 1.2; this.sqv = 0; this.api.sfx("jump"); this.puff(fx, fy, 6, 1); }
   };
+  P.steps = function () { return (this.api.steps && this.api.steps()) || []; };
+  P.chances = function () { const st = this.steps(), e = this.st.earned || 0, got = st.filter((x) => e >= x).length; return { got, next: st[got] || null, prev: got ? st[got - 1] : 0, max: st.length }; };
   P.speed = function () { return Math.min(135, 64 + this.lapsRun * 12) * (this.fever > 0 ? 1.25 : 1); };
   P.alt = function () { return this.jumpT >= 0 ? Math.sin((this.jumpT / JUMP_T) * Math.PI) * 20 : 0; }; /* 점프 높이 (게임 칸) */
   P.add = function (pts, label, lane) {
@@ -101,8 +106,21 @@
     const h = []; for (let i = 0; i < 3; i++) h.push(`<i class="hp ${i < this.hearts ? "on" : ""}"></i>`);
     setH(this.el.hearts, h.join("") + (this.shield ? `<i class="sh"></i>` : "") + (this.mag > 0 ? `<b class="mg${this.mag < 1.5 ? " end" : ""}">🧲 ${Math.ceil(this.mag)}</b>` : "") + (this.fever > 0 ? `<b class="fv">FEVER ×2</b>` : ""));
     setH(this.el.combo, this.combo >= 2 ? `<b>🔥 ${this.combo} COMBO</b>` : "");
+    const c = this.chances();
+    if (c.max) {
+      const pct = c.next ? Math.max(0, Math.min(100, Math.floor((100 * ((this.st.earned || 0) - c.prev)) / (c.next - c.prev)))) : 100;
+      setH(this.el.chance, `<b class="gift${c.got ? " on" : ""}">🎁 ${c.got}/${c.max}</b><i class="gbar"><i style="width:${pct}%"></i></i>${c.next ? `<small>${c.next.toLocaleString()}</small>` : `<small>MAX</small>`}`);
+      if (c.got > this.chGot) { this.chGot = c.got; this.gift(c.got); }
+    }
     const left = Math.max(0, Math.ceil((LAP - (this.cam % LAP)) / 10));
     setH(this.el.goal, `🏫 신서중까지 <b>${left}m</b>${this.st.laps ? ` · 완주 ${this.st.laps}번` : ""}`);
+  };
+  /* 찬스 카드를 새로 받았을 때: 가운데 큰 카드 + 꽃가루 */
+  P.gift = function (n) {
+    this.api.sfx("rare"); this.confetti(60); this.flash("#ffd84a", 0.35, 0.4);
+    const d = document.createElement("div"); d.className = "rgiftpop"; d.innerHTML = `<b>🎁</b><div class="pxt">CHANCE CARD ${n}</div><small>이야기 쓸 때 찬스 사용</small>`;
+    this.stage.appendChild(d); setTimeout(() => d.remove(), 2200);
+    try { navigator.vibrate && navigator.vibrate([40, 40, 80]); } catch (e) {}
   };
   P.renderSpell = function () {
     const s = this.spell;
@@ -295,6 +313,7 @@
       this.el.over.innerHTML = `<div class="rbox"><div class="pxt" style="font-size:26px;color:var(--red)">GAME OVER</div>
         ${rec ? `<div class="pxt rrec">NEW RECORD! ${dist}m</div>` : ""}
         <div style="margin:6px 0">이번에 달린 거리 <b class="pxt">${dist}m</b> · 이번 점수 <b class="pxt">⭐ ${this.runPts}</b></div>
+        ${this.chances().max ? `<div style="margin:0 0 6px">🎁 찬스 카드 <b class="pxt">${this.chances().got}/${this.chances().max}</b>${this.chances().next ? ` · 다음 카드까지 ⭐ ${(this.chances().next - (this.st.earned || 0)).toLocaleString()}` : ""}</div>` : ""}
         <div class="dim" style="margin-bottom:8px">${rec ? "" : `최고 기록 ${this.st.best}m · `}모은 점수는 그대로. 다시 중앙대에서 출발!</div><button class="go pxt" data-go="1">↻ 다시 달리기</button></div>`;
       this.el.over.querySelector("[data-go]").onclick = () => { this.el.over.innerHTML = ""; this.reset(false); this.last = 0; };
     }

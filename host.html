@@ -77,6 +77,29 @@
   .ctrl { display:flex; gap:8px; align-items:center; margin-top:12px; flex-wrap:wrap; }
   .ctrl button { font-size:18px; }
   .rx { font-size:30px; margin-right:16px; font-variant-numeric:tabular-nums; }
+  .chpop { position:fixed; right:24px; bottom:96px; z-index:55; background:#fff8dc; border:3px solid #e0a020; border-left:10px solid var(--c); border-radius:10px; padding:12px 18px; font-size:24px; box-shadow:0 8px 24px rgba(8,30,90,.28); animation:chIn 3.2s forwards; }
+  .chpop span { color:var(--c); font-size:18px; font-weight:700; }
+  @keyframes chIn { 0% { transform:translateY(30px) scale(.8); opacity:0; } 10% { transform:none; opacity:1; } 85% { opacity:1; } 100% { opacity:0; transform:translateY(-10px); } }
+  .lch { display:inline-block; font-size:14px; font-weight:800; color:#8a5a00; background:#fff3c4; border:1px solid #e0a020; border-radius:6px; padding:1px 8px; margin-bottom:4px; }
+  .vote { text-align:center; }
+  .vcards { display:flex; flex-wrap:wrap; gap:14px; justify-content:center; margin:18px 0; }
+  .vcard { flex:1 1 220px; max-width:320px; background:#fff; border:3px solid var(--c); border-radius:10px; padding:14px 16px; box-shadow:0 4px 0 var(--c); }
+  .vcard .vt { font-weight:800; color:var(--c); font-size:20px; } .vcard .vf { font-size:24px; font-weight:800; margin:6px 0 4px; }
+  .vprog { height:18px; max-width:680px; margin:8px auto 4px; background:#e6ebf3; border-radius:9px; overflow:hidden; } .vprog i { display:block; height:100%; background:linear-gradient(90deg,#2c67be,#5aa2ef); transition:width .4s; }
+  .vnum { font-size:22px; } .vnum b { font-size:34px; color:var(--navy); }
+  .vres { margin:6px 0 18px; } .vres h2 { margin:0 0 6px; }
+  .vrow { display:grid; grid-template-columns:52px minmax(180px,1.2fr) 2fr 70px; align-items:center; gap:12px; font-size:24px; padding:8px 10px; border-radius:8px; }
+  .vrow .vm { font-size:32px; text-align:center; } .vrow .vn b { color:var(--c); } .vrow .vv { font-weight:800; text-align:right; font-variant-numeric:tabular-nums; }
+  .vrow .vb { height:26px; background:#eef2f8; border-radius:6px; overflow:hidden; } .vrow .vb i { display:block; height:100%; background:var(--c); border-radius:6px; transform-origin:left; }
+  .vrow.win { background:#fff8dc; box-shadow:0 0 0 3px #e0a020 inset; }
+  .vres.anim .vrow { opacity:0; animation:vIn .5s var(--d) forwards; } .vres.anim .vrow .vb i { transform:scaleX(0); animation:vGrow .9s calc(var(--d) + .2s) cubic-bezier(.2,.8,.2,1) forwards; }
+  .vres.anim .vrow.win { animation:vIn .5s var(--d) forwards, vWin 1s calc(var(--d) + 1.1s) 2 alternate; }
+  @keyframes vIn { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:none; } }
+  @keyframes vGrow { to { transform:scaleX(1); } }
+  @keyframes vWin { to { transform:scale(1.03); box-shadow:0 0 0 4px #e0a020 inset, 0 0 26px rgba(224,160,32,.55); } }
+  .confetti { position:fixed; inset:0; pointer-events:none; z-index:60; overflow:hidden; }
+  .confetti i { position:absolute; top:-20px; width:12px; height:18px; animation:cfall linear forwards; }
+  @keyframes cfall { to { top:105%; margin-left:60px; transform:rotate(720deg); } }
   .award { font-size:28px; margin:8px 0; padding:12px 0; border-bottom:2px dashed var(--frame); }
   .award b { color:var(--navy); }
   .foot { position:fixed; right:16px; bottom:16px; background:#fff; border-radius:6px; padding:10px 14px; display:flex; gap:12px; align-items:center; z-index:4; box-shadow:0 0 0 2px var(--frame), 0 10px 26px rgba(8,30,90,.25); }
@@ -222,8 +245,15 @@ function joinUrl() {
 }
 function galleryUrl() { const base = new URL("./", location.href).href; return `${base}watch.html?r=${E.S.room}${DEMO ? "&demo=1" : ""}`; }
 function qrSvg(text, cell) { const q = qrcode(0, "M"); q.addData(text); q.make(); return q.createSvgTag({ cellSize: cell || 6, margin: 2, scalable: true }); }
+const CH_LABEL = { time: "⏱ +1분", idea: "💡 아이디어", star: "🌟 스포트라이트" };
 function onEvent(kind, data) {
   if (kind === "react" && V && V.phase === "watch") floatEmoji(EMO[data.emoji]);
+  /* 학생이 찬스 카드를 쓰면 칠판에 잠깐 알려요 */
+  if (kind === "chance" && CH_LABEL[data.kind]) {
+    const t = E.S.teams[data.team] || {}, d = document.createElement("div"); d.className = "chpop";
+    d.style.setProperty("--c", t.color || "#2c67be"); d.innerHTML = `🎁 <b>${esc(data.name)}</b> <span>${esc(t.name || "")}</span> ${CH_LABEL[data.kind]}`;
+    document.body.appendChild(d); setTimeout(() => d.remove(), 3200);
+  }
 }
 
 /* ---------- 포트폴리오: 결과 내려받기, 자신감 자가평가 ---------- */
@@ -451,6 +481,7 @@ function rWords() {
   const top5 = ps.map((p) => ({ name: p.name, team: p.team, f: p.fish || {} })).filter((x) => x.f.earned).sort((a, b) => b.f.earned - a.f.earned).slice(0, 5);
   const IC = "⭐";
   const got = (f) => (f.laps ? `신서중 완주 ${f.laps}번` : "");
+  const gifts = (e) => { const n = RSLEngine.chanceSteps(E.S.quizMin).filter((x) => e >= x).length; return n ? ` · 🎁${n}` : ""; };
   const board = `<div class="card px" style="flex:1.3;min-width:560px">
       <h2 style="display:flex;align-items:center;gap:10px">${window.PX ? PX.puangImg(V.quiz === "open" ? "run1" : "cheer", 54) : ""}${V.quiz === "open" ? "모둠 순위 (실시간)" : "🏆 단어 게임 최종 순위 · 영상 아이템"}</h2>
       ${ranked.map((t, i) => `<div style="margin:12px 0;--c:${t.color}">
@@ -462,10 +493,10 @@ function rWords() {
   const side = `<div class="card px" style="flex:1;min-width:340px">
       ${V.quiz === "open" && E.S.quizEndsAt ? `<div style="display:flex;align-items:center;gap:12px"><span style="font-size:20px">남은 시간</span><span id="fishTimer" class="timer" style="font-size:44px;font-weight:800;font-variant-numeric:tabular-nums"></span><button id="qMore">+1분</button></div>` : ""}
       ${feed.length ? `<div style="margin:10px 0 14px">${feed.map((e) => `<div style="font-size:18px;padding:6px 10px;margin:4px 0;background:${e.kind === "goal" ? "#FFF3C4" : "var(--tint)"}">🎉 <b>${esc(e.name)}</b> <span class="dim">(${esc((V.teams[e.team] || {}).name || "")})</span> → ${e.kind === "fever" ? "<b style='color:var(--red)'>🔤 FEVER!</b>" : "<b>🏫 신서중 정문 도착!</b>"}</div>`).join("")}</div>` : ""}
-      <h2 style="font-size:22px">단어 게임왕 TOP 5</h2>${top5.map((x, i) => `<div style="font-size:19px;margin:6px 0;display:flex;align-items:center;gap:8px">${["🥇", "🥈", "🥉", "4.", "5."][i]} ${window.PX ? PX.puangImg("run1", 26) : ""} <b>${esc(x.name)}</b> <span class="dim">${IC} ${x.f.earned.toLocaleString()}${got(x.f) ? " · " + got(x.f) : ""}</span></div>`).join("") || `<div class="dim">아직 점수를 낸 학생이 없어요</div>`}
+      <h2 style="font-size:22px">단어 게임왕 TOP 5</h2>${top5.map((x, i) => `<div style="font-size:19px;margin:6px 0;display:flex;align-items:center;gap:8px">${["🥇", "🥈", "🥉", "4.", "5."][i]} ${window.PX ? PX.puangImg("run1", 26) : ""} <b>${esc(x.name)}</b> <span class="dim">${IC} ${x.f.earned.toLocaleString()}${got(x.f) ? " · " + got(x.f) : ""}${gifts(x.f.earned)}</span></div>`).join("") || `<div class="dim">아직 점수를 낸 학생이 없어요</div>`}
       ${V.quiz === "open" ? `<button class="primary" id="qRes" style="font-size:20px;margin-top:18px;width:100%">단어 게임 끝내기 → 많이 틀린 단어 복습</button>` : `<button id="qAgain" style="margin-top:18px">단어 게임 3분 더 하기</button>`}</div>`;
   if (V.quiz === "open") {
-    $("#main").innerHTML = `<div class="guide">디벗에서 🏃 단어 달리기로 점수 모으기. 시간이 끝나면 복습 화면으로</div><div class="row">${board}${side}</div>`;
+    $("#main").innerHTML = `<div class="guide">디벗에서 🏃 단어 달리기 · ⭐ ${RSLEngine.chanceSteps(E.S.quizMin).map((x) => x.toLocaleString()).join(" · ")}점 → 🎁 찬스 카드 1장씩 (이야기 쓸 때 사용)</div><div class="row">${board}${side}</div>`;
     $("#qRes").onclick = () => act({ action: "quiz", state: "results" });
     if ($("#qMore")) $("#qMore").onclick = () => act({ action: "quizTime", sec: 60 });
     updateTimer();
@@ -509,7 +540,7 @@ function liveHtml(t) {
 function rWrite() {
   const w = V.write, st = V.roundStatus, teams = V.teams.filter((t) => t.turn || t.members.length);
   /* 글만 바뀌었으면 그 칸만 고쳐요 (화면을 통째로 다시 그리면 버튼이 잘 안 눌려요) */
-  const skey = JSON.stringify([w, st, teams.map((t) => [t.id, t.members, t.writers, t.turn && [t.turn.round, t.turn.done, t.turn.writer, t.turn.submitted, t.turn.role, t.turn.closing], t.stories.map((s) => [s.n, s.used])])]);
+  const skey = JSON.stringify([w, st, teams.map((t) => [t.id, t.members, t.writers, t.turn && [t.turn.round, t.turn.done, t.turn.writer, t.turn.submitted, t.turn.role, t.turn.closing, t.turn.chance], t.stories.map((s) => [s.n, s.used])])]);
   if (skey === rWrite.key && $("#wboard")) { teams.forEach((t) => { const el = $("#lt" + t.id); if (el) el.innerHTML = liveHtml(t); }); return; }
   rWrite.key = skey;
   const CL = window.RSL_CLUE;
@@ -531,7 +562,7 @@ function rWrite() {
       <h3>${esc(t.name)} ${t.quiz.items.map((i) => ITEM_ICON[i]).join(" ")}<span class="dim" style="font-size:15px;font-weight:500">${!tn ? "" : tn.done ? "완성!" : `${tn.round + 1}화 / ${w.rounds}화`}${s && s.total ? ` · 미션 단어 ${s.used}/${s.total}` : ""}</span><span style="flex:1"></span>${tn && !tn.done ? `<span class="tt" data-tt="${t.id}"></span>` : ""}</h3>
       <div style="display:flex;align-items:center;gap:6px"><div style="flex:1" class="ws">${t.writers.map((x) => `<span class="w ${x.now ? "done" : ""}">${x.now ? "✏️ " : x.n ? "✓ " : ""}${esc(x.name)}</span>`).join("") || '<span class="dim">아직 학생이 없어요</span>'}</div>
         ${tn && !tn.done ? `<button data-pass="${t.id}" style="font-size:13px;padding:5px 10px;flex:none" title="자리에 없는 학생 대신 다음 친구가 같은 화를 써요">차례 넘기기</button>` : ""}</div>
-      ${tn && !tn.done ? `<div class="liveb">${R ? `<div class="lrole">${R.icon} ${R.en} · ${R.ko}</div>` : ""}<div class="lt" id="lt${t.id}">${liveHtml(t)}</div></div>` : ""}
+      ${tn && !tn.done ? `<div class="liveb">${R ? `<div class="lrole">${R.icon} ${R.en} · ${R.ko}</div>` : ""}${(tn.chance || []).length ? `<div class="lch">🎁 ${tn.chance.map((k) => CH_LABEL[k]).join(" · ")}</div>` : ""}<div class="lt" id="lt${t.id}">${liveHtml(t)}</div></div>` : ""}
       ${s && tn && tn.done ? `<div class="story"><b>${esc(s.title || "우리 모둠 이야기")}</b> <span class="dim">${s.n}화 완성 · by ${esc([...new Set(s.writers)].join(", "))}</span></div>` : ""}
     </div>`; }).join("") || '<div class="dim">입장한 학생이 없어요</div>'}
   </div>`;
@@ -637,15 +668,16 @@ function floatEmoji(e) {
 function rWatch() {
   const list = V.screen, i = V.watchIndex;
   if (!list.length) { $("#main").innerHTML = "<h2>아직 상영할 영상이 없어요. 4단계에서 영상을 만들어 주세요.</h2>"; return; }
-  if (i >= list.length) { stopTheater(); return rAwards(); }
+  if (i === list.length) { stopTheater(); return rVote(); }
+  if (i > list.length) { stopTheater(); return rAwards(); }
   const cur = list[i], t = V.teams[cur.team], s = E.S.stories.find((x) => x.id === cur.story);
   const key = cur.story + ":" + i;
-  const counts = `${Object.keys(EMO).map((e) => `<span class="rx">${EMO[e]} ${t.reactions[e] || 0}</span>`).join("")}<span class="dim">베스트 스토리 투표 ${t.votes}</span>`;
+  const counts = `${Object.keys(EMO).map((e) => `<span class="rx">${EMO[e]} ${t.reactions[e] || 0}</span>`).join("")}`;
   if (key === shownKey && $("#rxCounts")) { $("#rxCounts").innerHTML = counts; guessBar(); return; }
   $("#main").innerHTML = `
     <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h2 style="margin:0;color:${t.color}">${i + 1} / ${list.length} · ${esc(t.name)}</h2>
       <span class="dim">by ${esc([...new Set((t.stories.find((x) => x.id === cur.story) || { writers: [] }).writers)].join(", "))}</span><span style="flex:1"></span>
-      <button id="pv" style="font-size:18px">◀ 이전</button><button id="nx" class="primary" style="font-size:18px">${i + 1 < list.length ? "다음 모둠 ▶" : "시상식 ▶"}</button></div>`;
+      <button id="pv" style="font-size:18px">◀ 이전</button><button id="nx" class="primary" style="font-size:18px">${i + 1 < list.length ? "다음 모둠 ▶" : "🗳 베스트 스토리 투표 ▶"}</button></div>`;
   $("#pv").onclick = () => act({ action: "watch", d: -1 });
   $("#nx").onclick = () => act({ action: "watch", d: 1 });
   let info = $("#watchInfo");
@@ -658,7 +690,7 @@ function rWatch() {
       <label class="inline"><input type="checkbox" id="fOn" ${theater && theater.fast ? "checked" : ""}> 빠르게</label>
       <button id="fs">전체 화면</button><span style="flex:1"></span>
       <span id="rxCounts">${counts}</span></div>
-    <div class="dim" style="margin-top:6px">학생 디벗: 반응 이모지 보내기 · 다른 모둠 베스트 스토리 투표</div>`;
+    <div class="dim" style="margin-top:6px">학생 디벗: 반응 이모지 · 투표는 영상을 다 본 뒤</div>`;
   /* 사건 영상: "범인은 누구?" 카드에서 멈추면 투표를 열고, 정답 카드가 나오면 정답을 공개해요 */
   if (!theater) theater = new RSLTheater.Theater($("#screen"), {
     onHold: () => { if (V.guess && V.guess.state === "reveal") setTimeout(() => theater.resume(), 4000); else act({ action: "guess", state: "open" }); },
@@ -694,15 +726,51 @@ function guessBar() {
   if (el.innerHTML !== h) el.innerHTML = h;
   $("#gClose").hidden = !hold;
 }
+/* 🗳 영상을 다 본 뒤 투표: 표 수는 결과 발표 전까지 숨겨요 */
+let voteKey = "";
+function rVote() {
+  const info = $("#watchInfo"); if (info) info.remove();
+  const list = V.screen, n = V.teams.reduce((a, t) => a + t.votes, 0), of = V.players.length;
+  const bar = `<div class="vprog"><i style="width:${of ? Math.round((100 * n) / of) : 0}%"></i></div><div class="vnum"><b>${n}</b> / ${of}명 투표</div>`;
+  if (voteKey === "vote:" + list.length && $("#vBar")) { $("#vBar").innerHTML = bar; $("#vRes").classList.toggle("primary", n >= of && of > 0); return; }
+  voteKey = "vote:" + list.length;
+  $("#main").innerHTML = `<div class="vote"><div class="eyebrow">영상 ${list.length}편 끝</div><h1 class="brk">🗳 베스트 스토리 투표</h1>
+    <div class="guide" style="font-size:22px">디벗에서 가장 좋았던 이야기 한 편 · 우리 모둠 말고 · 비밀 투표</div>
+    <div class="vcards">${list.map((x) => { const t = V.teams[x.team], st = t.stories.find((y) => y.id === x.story) || {}, f = E.buildFilm(E.S.stories.find((y) => y.id === x.story));
+      return `<div class="vcard" style="--c:${t.color}"><div class="vt">${esc(t.name)}</div><div class="vf">${esc(f.title)}</div><div class="dim">by ${esc([...new Set(st.writers || [])].join(", "))}</div></div>`; }).join("")}</div>
+    <div id="vBar">${bar}</div>
+    <div style="margin-top:18px;display:flex;gap:10px;justify-content:center"><button id="back" style="font-size:20px">◀ 영상으로</button><button id="vRes" class="${n >= of && of > 0 ? "primary" : ""}" style="font-size:22px">🏆 결과 발표 ▶</button></div></div>`;
+  $("#back").onclick = () => act({ action: "watch", d: -1 });
+  $("#vRes").onclick = () => act({ action: "watch", d: 1 });
+}
+/* 꽃가루 (결과 발표) */
+function confettiRain(n) {
+  const box = document.createElement("div"); box.className = "confetti"; document.body.appendChild(box);
+  const C = ["#ff3b30", "#ffd84a", "#3fa45a", "#2c67be", "#e58fb9", "#8a6be6"];
+  for (let i = 0; i < (n || 120); i++) { const d = document.createElement("i"); d.style.cssText = `left:${Math.random() * 100}%;background:${C[i % C.length]};animation-delay:${(Math.random() * 1.2).toFixed(2)}s;animation-duration:${(2.4 + Math.random() * 1.6).toFixed(2)}s;transform:rotate(${Math.round(Math.random() * 360)}deg)`; box.appendChild(d); }
+  setTimeout(() => box.remove(), 5200);
+}
 function rAwards() {
   const info = $("#watchInfo"); if (info) info.remove();
   const active = V.teams.filter((t) => t.stories.some((s) => s.n));
   const by = (f) => active.slice().sort((a, b) => f(b) - f(a))[0];
+  /* 친구 투표 결과: 아래 등수부터 하나씩 막대가 차오르고, 1등은 마지막에 */
+  const ranked = V.screen.map((x) => Object.assign({}, V.teams[x.team], { _story: E.S.stories.find((y) => y.id === x.story) })).sort((a, b) => b.votes - a.votes), maxV = Math.max(1, ...ranked.map((t) => t.votes)), tot = ranked.reduce((a, t) => a + t.votes, 0);
+  ranked.forEach((t, i) => { t._rank = i && ranked[i - 1].votes === t.votes ? ranked[i - 1]._rank : i + 1; });
+  const k = "awards:" + ranked.map((t) => t.id + "=" + t.votes).join(",");
+  if (voteKey === k && $(".vres")) return;
+  const first = !voteKey.startsWith("awards:"); voteKey = k;
+  const L = ranked.length, dl = (i) => (first ? 0.5 + (L - 1 - i) * 0.9 : 0).toFixed(2);
+  const winners = ranked.filter((t) => t._rank === 1 && t.votes > 0);
   const best = by((t) => t.votes), words = by((t) => (t.missionTotal ? t.missionUsed / t.missionTotal : 0)), aud = by((t) => Object.values(t.reactions).reduce((a, b) => a + b, 0));
   const R = V.report, gal = galleryUrl();
   $("#main").innerHTML = `<div class="eyebrow">오늘의</div><h1 class="brk">시상식</h1>
+    <div class="vres ${first ? "anim" : ""}"><h2>🏆 베스트 스토리 <span class="dim" style="font-size:18px">친구 투표 ${tot}표</span></h2>
+      ${ranked.map((t, i) => { const f = t._story ? E.buildFilm(t._story).title : "";
+        return `<div class="vrow ${t._rank === 1 && t.votes ? "win" : ""}" style="--c:${t.color};--d:${dl(i)}s"><span class="vm">${["🥇", "🥈", "🥉"][t._rank - 1] || t._rank + "."}</span>
+          <span class="vn"><b>${esc(t.name)}</b>${f ? ` <span class="dim">${esc(f)}</span>` : ""}</span><span class="vb"><i style="width:${Math.round((100 * t.votes) / maxV)}%"></i></span><span class="vv">${t.votes}표</span></div>`; }).join("")}</div>
     <div class="row"><div style="flex:1;min-width:480px">
-      <div class="award">베스트 스토리상 (친구 투표): <b>${esc(best.name)}</b> <span class="dim">${best.votes}표</span></div>
+      <div class="award">🥇 베스트 스토리상 (친구 투표): <b>${winners.length ? winners.map((t) => esc(t.name)).join(", ") : "-"}</b> <span class="dim">${winners.length ? winners[0].votes + "표" : ""}</span></div>
       <div class="award">단어왕 (미션 단어 사용률): <b>${esc(words.name)}</b> <span class="dim">${words.missionUsed}/${words.missionTotal}</span></div>
       <div class="award">👏 인기상 (친구들 반응): <b>${esc(aud.name)}</b></div>
       ${V.sleuths && V.sleuths.length ? `<div class="award">🔎 명탐정상 (범인 맞히기): <b>${V.sleuths.filter((x) => x.n === V.sleuths[0].n).map((x) => esc(x.name)).join(", ")}</b> <span class="dim">${V.sleuths[0].n}개 사건</span></div>` : ""}
@@ -717,6 +785,7 @@ function rAwards() {
     <div class="card" style="text-align:center"><div class="qr">${qrSvg(gal, 6)}</div><div style="margin-top:8px"><b>우리 반 영상관</b></div>
       <div class="dim" style="font-size:14px;max-width:280px">모든 이야기 영상을 디벗에서 다시 볼 수 있어요.<br>우리 반에만 공유해 주세요.</div></div></div>`;
   $("#back").onclick = () => act({ action: "watch", d: -1 });
+  if (first && winners.length) setTimeout(() => { if (voteKey === k) confettiRain(140); }, (0.5 + (L - 1) * 0.9 + 0.9) * 1000);
   $("#del").onclick = async () => {
     if (!confirm("오늘 수업의 이야기와 영상관을 서버에서 지울까요? 지우면 되돌릴 수 없어요.")) return;
     await link.destroy(); store.del("rsl-host-room");
@@ -838,7 +907,11 @@ function botType() {
   for (const [tid, pid] of Object.entries(E.S.turn)) {
     const tw = E.S.tw[tid]; if (!String(pid).startsWith("bot") || !tw || tw.done || tw.subAt || tw.closingAt) continue;
     let j = botJobs[tid];
-    if (!j || j.pid !== pid || j.round !== tw.round) { const ep = botEpisode(pid); if (!ep) continue; j = botJobs[tid] = { pid, round: tw.round, ep, pos: 0 }; }
+    if (!j || j.pid !== pid || j.round !== tw.round) {
+      const ep = botEpisode(pid); if (!ep) continue; j = botJobs[tid] = { pid, round: tw.round, ep, pos: 0 };
+      /* 시연: 찬스 카드가 있는 가상 학생은 가끔 스포트라이트를 써요 */
+      if (Math.random() < 0.5 && E.chanceInfo(E.S.players[pid]).have) E.playerAction(pid, "chance", { kind: Math.random() < 0.6 ? "star" : "time" });
+    }
     const sc = j.ep.scenes[0]; j.pos += 9 + Math.floor(Math.random() * 14);
     if (j.pos >= sc.text.length) { E.playerAction(pid, "submit", j.ep); delete botJobs[tid]; }
     else { const text = sc.text.slice(0, j.pos), lines = text.split("\n").length - 1; E.playerAction(pid, "live", { round: tw.round, title: "", scenes: [{ screen: sc.screen, text, ko: (sc.ko || "").split("\n").slice(0, lines).join("\n") }] }); }

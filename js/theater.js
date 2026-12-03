@@ -184,6 +184,31 @@
     g.globalAlpha = 1; g.textAlign = "left";
   }
 
+  /* 🌟 스포트라이트: 금색 테두리, 테두리를 따라 도는 반짝이, 왼쪽 위 이름표 */
+  function sparkle(g, x, y, s) {
+    g.beginPath(); g.moveTo(x, y - s); g.lineTo(x + s * 0.26, y - s * 0.26); g.lineTo(x + s, y); g.lineTo(x + s * 0.26, y + s * 0.26);
+    g.lineTo(x, y + s); g.lineTo(x - s * 0.26, y + s * 0.26); g.lineTo(x - s, y); g.lineTo(x - s * 0.26, y - s * 0.26); g.closePath(); g.fill();
+  }
+  function drawStar(g, t, label) {
+    const p = 0.5 + 0.5 * Math.sin(t / 260), per = 2 * (CW + CH);
+    g.save();
+    g.strokeStyle = GOLD; g.lineWidth = 12; g.globalAlpha = 0.7 + 0.3 * p; g.strokeRect(6, 6, CW - 12, CH - 12);
+    g.lineWidth = 2; g.globalAlpha = 0.55; g.strokeRect(20, 20, CW - 40, CH - 40);
+    g.fillStyle = "#fff6c2";
+    for (let i = 0; i < 18; i++) {
+      const d = (((i / 18 + t / 16000) % 1) + 1) % 1 * per;
+      const [x, y] = d < CW ? [d, 13] : d < CW + CH ? [CW - 13, d - CW] : d < 2 * CW + CH ? [CW - (d - CW - CH), CH - 13] : [13, CH - (d - 2 * CW - CH)];
+      g.globalAlpha = 0.5 + 0.5 * Math.max(0, Math.sin(t / 170 + i * 1.7));
+      sparkle(g, x, y, 7 + 8 * Math.max(0, Math.sin(t / 210 + i * 2.3)));
+    }
+    if (label) {
+      g.globalAlpha = 1; g.font = `800 26px ${FONT}`; g.textAlign = "left";
+      const w = g.measureText(label).width + 32;
+      g.fillStyle = "rgba(20,16,50,0.78)"; rr(g, 34, 34, w, 46, 14); g.fill();
+      g.fillStyle = GOLD; g.fillText(label, 50, 66);
+    }
+    g.restore();
+  }
   /* "범인은 누구?" 카드와 정답 카드 (사건 카드로 쓴 이야기만) */
   function fit(g, text, maxW, size, weight) { let z = size; do { g.font = `${weight} ${z}px ${FONT}`; z -= 2; } while (g.measureText(text).width > maxW && z > 14); }
   function drawGuess(g, s, t, ko, note, tap) {
@@ -252,8 +277,11 @@
     let n = 0, asked = false;
     for (const [i, ep] of film.episodes.entries()) {
       if (guess && ep.role === "solve" && !asked) { shots.push(guess); asked = true; }
-      shots.push({ kind: "card", dur: 3000, bg, rows: [
-        { text: `EPISODE ${i + 1}`, size: 30, color: "#aaa6d6", weight: 700 },
+      /* 🌟 스포트라이트 찬스를 쓴 화: 금색 테두리와 반짝이 */
+      const star = ep.star ? `★ SPOTLIGHT · ${ep.writer}` : null;
+      shots.push({ kind: "card", dur: star ? 3800 : 3000, bg, star, say: star ? `Spotlight on ${ep.writer}!` : null, rows: [
+        ...(star ? [{ text: "★  SPOTLIGHT  ★", size: 34, color: GOLD, weight: 800, gap: 40 }] : []),
+        { text: `EPISODE ${i + 1}`, size: 30, color: "#aaa6d6", weight: 700, gap: star ? 58 : undefined },
         { text: ep.title, size: 60, color: GOLD, gap: 90 },
         { text: `written by ${ep.writer}`, size: 30, color: "#e9e6ff", weight: 600, gap: 64 },
         { chips: ep.mission.map((w) => ({ t: w, on: (ep.used || []).includes(w) })), size: 28, gap: 84 }] });
@@ -263,7 +291,7 @@
         const asset = await findAsset(topicId, pick.bg, pick.day);
         const art = PixelArt.compose(text, sceneNames(film, sc), 17 + n * 31, { asset: asset ? () => asset : null, bgText: sc.screen, looks: film.characters });
         thumbs.push({ id: sc.id, canvas: art.canvas, screen: sc.screen, lines: sc.lines, ep: i, ai: art.ai });
-        shots.push({ kind: "scene", img: art.big, lines: sc.lines, words: ep.mission, n: n++ });
+        shots.push({ kind: "scene", img: art.big, lines: sc.lines, words: ep.mission, n: n++, star });
       }
       if (ep.choice) shots.push({ kind: "choice", dur: 4200, bg, q: ep.choice.question, options: ep.choice.options, picked: ep.choice.picked });
     }
@@ -358,8 +386,9 @@
         const sw = CW / z, sh = CH / z, sx = (CW - sw) * px, sy = (CH - sh) * py;
         g.imageSmoothingEnabled = true;
         g.drawImage(s.img, (sx / CW) * s.img.width, (sy / CH) * s.img.height, (sw / CW) * s.img.width, (sh / CH) * s.img.height, 0, 0, CW, CH);
+        if (s.star) drawStar(g, t, s.star);
         if (st.line) drawSubtitle(g, st.line.sp, st.line.text, s.words, st.line.color, st.line.ko);
-      } else if (s.kind === "card") drawCard(g, s.bg, s.rows, t);
+      } else if (s.kind === "card") { drawCard(g, s.bg, s.rows, t); if (s.star) drawStar(g, t, null); }
       else if (s.kind === "guess") drawGuess(g, s, t, this.koOn, this.note, this.holding && this.opts.holdMs == null);
       else if (s.kind === "answer") drawAnswer(g, s, t, this.koOn);
       else if (s.kind === "choice") {

@@ -40,6 +40,8 @@
       /* tw: 모둠별 진행 { round, endsAt, closingAt, subAt, done, given }, turn: 모둠별 지금 쓰는 학생, live: 모둠별 쓰는 중인 글 */
       roster: {}, stories: [], tw: {}, turn: {}, live: {}, picks: {}, filmsMade: false,
       watchIndex: -1, votes: {}, reactions: {}, guess: null, guessed: {}, sleuth: {},
+      /* 찬스 카드: 단어 달리기 점수로 받고 릴레이 소설 내 차례에 써요. quizMin 게임 시간(분), chUse "모둠:화" → 쓴 찬스 */
+      quizMin: 7, chUse: {},
       /* 포트폴리오: 성찰일지와 자신감 자가평가 (교사가 결과 내려받기로 받아요) */
       journal: {}, check: { on: false, when: "", ans: {} },
     };
@@ -51,7 +53,8 @@
       opts = opts || {};
       this.S = saved && saved.teams ? saved : freshState(content.topics[0].id, opts.room);
       const S = this.S; /* 예전 버전에서 저장한 수업도 열리게 빈 칸을 채워요 */
-      for (const k of ["tw", "turn", "live", "picks", "guessed", "sleuth", "roster", "votes", "reactions"]) if (!S[k]) S[k] = {};
+      for (const k of ["tw", "turn", "live", "picks", "guessed", "sleuth", "roster", "votes", "reactions", "chUse"]) if (!S[k]) S[k] = {};
+      if (!S.quizMin) S.quizMin = 7;
       if (!S.journal) S.journal = {}; if (!S.check) S.check = { on: false, when: "", ans: {} };
       if (S.write.roundsSet == null) S.write.roundsSet = 0;
       if (S.write.started && !Object.keys(S.tw).length) { S.write.done = true; for (const s of S.stories) S.tw[s.team] = { round: Math.max(0, S.write.rounds - 1), done: true }; }
@@ -157,6 +160,7 @@
     startWriting() {
       const S = this.S;
       S.roster = {}; S.stories = []; S.tw = {}; S.turn = {}; S.live = {}; S.picks = {}; S.filmsMade = false; S.votes = {}; S.reactions = {}; S.watchIndex = -1; S.guess = null; S.guessed = {}; S.sleuth = {};
+      S.chUse = {}; for (const p of Object.values(S.players)) p.chUsed = 0;
       S.write.rounds = this.autoRounds();
       S.write.started = true; S.write.done = false;
       for (const t of S.teams) this.openTeam(t);
@@ -241,6 +245,7 @@
           const out = { title: ep.title || (role ? Clue().ROLE[role].en : `Episode ${i + 1}`), writer: ep.writer, mission: ep.mission, used: ep.used, twist: ep.twist,
             scenes: ep.scenes.map((sc, j) => ({ id: `${story.id}e${i + 1}s${j + 1}`, screen: sc.screen, lines: this.parseScene(sc.text, chars, sc.ko) })).filter((sc) => sc.lines.length) };
           if (role) out.role = role;
+          if (ep.star) out.star = true;
           if (ep.next && ep.next.question && ep.next.a && ep.next.b && next) out.choice = { question: ep.next.question, options: [ep.next.a, ep.next.b], picked: next.pick === 1 ? 1 : 0 };
           return out;
         }).filter((e) => e.scenes.length),
@@ -291,7 +296,8 @@
         case "word": S.wordIndex = Math.max(0, Math.min(this.topic().words.length - 1, b.i != null ? +b.i : S.wordIndex + (b.d || 0))); break;
         case "quiz": {
           const st = ["open", "results"].includes(b.state) ? b.state : "closed";
-          if (st === "open" && b.min) S.quizEndsAt = Date.now() + Math.max(1, Math.min(20, +b.min || 7)) * 60000;
+          /* 찬스 카드 단계는 처음 연 게임 시간으로 정해요 ("3분 더 하기"로 다시 열어도 그대로) */
+          if (st === "open" && b.min) { const m = Math.max(1, Math.min(20, +b.min || 7)); if (S.quiz === "closed") S.quizMin = m; S.quizEndsAt = Date.now() + m * 60000; }
           if (st !== "open") S.quizEndsAt = null;
           S.quiz = st; break;
         }
@@ -314,7 +320,8 @@
         case "pick": S.picks[b.team] = b.story; break;
         case "watch": {
           const n = this.screenList().length, was = S.watchIndex;
-          S.watchIndex = Math.max(0, Math.min(n, b.index != null ? b.index : S.watchIndex + (b.d || 0)));
+          /* 0..n-1 영상, n 투표, n+1 시상식 */
+          S.watchIndex = Math.max(0, Math.min(n + 1, b.index != null ? b.index : S.watchIndex + (b.d || 0)));
           if (S.watchIndex !== was) S.guess = null;
           break;
         }
@@ -403,6 +410,20 @@
         this.bump();
         return { ok: true, slow: true };
       }
+      /* 찬스 카드: time 내 차례 +1분, idea 이야기 아이디어 (디벗이 보여 줘요), star 영상에서 내 화 스포트라이트. 한 차례에 종류마다 한 번 */
+      if (type === "chance") {
+        const tw = S.tw[pl.team], kind = b.kind;
+        if (!["time", "idea", "star"].includes(kind)) return { ok: false };
+        if (S.phase !== "write" || !tw || tw.done || tw.closingAt || tw.subAt || S.turn[pl.team] !== pid) return { ok: false, msg: "내 차례에만 쓸 수 있어요" };
+        if (this.chanceInfo(pl).have < 1) return { ok: false, msg: "찬스 카드가 없어요" };
+        const u = (S.chUse[pl.team + ":" + tw.round] = S.chUse[pl.team + ":" + tw.round] || {});
+        if (u[kind]) return { ok: false, msg: "이번 차례에 이미 썼어요" };
+        u[kind] = pid; pl.chUsed = (pl.chUsed || 0) + 1;
+        if (kind === "time" && tw.endsAt) tw.endsAt += 60000;
+        this.onEvent("chance", { team: pl.team, name: pl.name, kind });
+        this.bump();
+        return { ok: true };
+      }
       if (type === "submit") {
         const w = S.write, tw = S.tw[pl.team];
         if (S.phase !== "write" || !w.started || !tw || tw.done) return { ok: false, msg: "지금은 쓰는 시간이 아니에요" };
@@ -423,7 +444,8 @@
         if (issues.length) return { ok: false, msg: "모두 함께 볼 영상이에요. 이 부분을 바꿔 주세요: " + issues.join(", "), issues };
         const mission = this.missionWords(round), text = scenes.map((s) => s.text).join(" ");
         const ep = { k: round, writer: pl.name, pid, title, scenes, next, pick: b.pick === 1 ? 1 : b.pick === 0 ? 0 : null,
-          mission, used: mission.filter((m) => wordRe(m).test(text)), twist: story.twists[round] || null, at: Date.now(), auto: !!b.auto };
+          mission, used: mission.filter((m) => wordRe(m).test(text)), twist: story.twists[round] || null, at: Date.now(), auto: !!b.auto,
+          star: !!(S.chUse[team + ":" + round] || {}).star };
         story.episodes = story.episodes.filter((e) => e.k !== round).concat([ep]).sort((a, c) => a.k - c.k);
         if (!tw.subAt) tw.subAt = Date.now(); /* 제출하면 곧 다음 친구 차례로 넘어가요 */
         S.live[team] = { r: round, title, scenes, at: Date.now(), done: true };
@@ -452,7 +474,8 @@
       }
       if (type === "vote") {
         const t = parseInt(b.team, 10);
-        if (S.phase !== "watch" || !(t >= 0 && t < S.teams.length) || t === pl.team) return { ok: false, msg: "다른 모둠에 투표해요" };
+        if (S.phase !== "watch" || S.watchIndex !== this.screenList().length) return { ok: false, msg: "영상을 다 보고 투표해요" };
+        if (!(t >= 0 && t < S.teams.length) || t === pl.team || !this.screenList().some((x) => x.team.id === t)) return { ok: false, msg: "다른 모둠에 투표해요" };
         S.votes[pid] = t; this.bump();
         return { ok: true };
       }
@@ -465,6 +488,18 @@
         return { ok: true };
       }
       return { ok: false };
+    }
+    /* 찬스 카드: 단어 달리기 점수가 단계(게임 시간에 맞춰 정해요)를 넘을 때마다 1장, 최대 3장 */
+    chanceInfo(pl) {
+      const steps = Engine.chanceSteps(this.S.quizMin), e = (pl && pl.fish && pl.fish.earned) || 0, got = steps.filter((x) => e >= x).length, used = (pl && pl.chUsed) || 0;
+      return { got, used, have: Math.max(0, got - used), steps };
+    }
+    /* 친구 투표 결과: 표가 많은 순서, 같은 표면 같은 등수 */
+    voteResult() {
+      const S = this.S, list = this.screenList(), n = (id) => Object.values(S.votes).filter((v) => v === id).length;
+      const rows = list.map((x) => ({ id: x.team.id, name: x.team.name, color: x.team.color, votes: n(x.team.id) })).sort((a, b) => b.votes - a.votes);
+      rows.forEach((r, i) => { r.rank = i && rows[i - 1].votes === r.votes ? rows[i - 1].rank : i + 1; });
+      return { rows, total: Object.keys(S.votes).length };
     }
     /* ---------- 화면에 보낼 정보 ---------- */
     publicTopic() { const T = this.topic(); return { id: T.id, title: T.title, ko: T.ko || "", seed: T.seed, seedKo: T.seedKo || "", words: T.words, screens: T.screens || [], characters: Object.keys(T.characters).filter((n) => n !== "Narrator"), custom: !!T.custom, scene: T.scene || null }; }
@@ -507,7 +542,7 @@
           return { id: t.id, name: t.name, color: t.color, members: mem.map((p) => p.name), quiz: { acc: Math.round(q.acc * 100), answered: q.answered, items: q.items, avg: q.avg, players: q.players }, fish: this.teamFish(t.id),
             writers: ro.map((pid) => ({ name: S.players[pid].name, now: pid === cur, n: s ? s.episodes.filter((e) => e.pid === pid).length : 0 })),
             turn: tw ? { round: r, done: !!tw.done, endsAt: tw.endsAt || null, closing: !!tw.closingAt, writer: cur && S.players[cur] ? S.players[cur].name : null,
-              role: s && s.env && !tw.done && Clue() ? Clue().role(r, rounds) : null, submitted: !!(s && s.episodes.some((e) => e.k === r)), live: !tw.done && lv && lv.r === r ? lv : null } : null,
+              role: s && s.env && !tw.done && Clue() ? Clue().role(r, rounds) : null, chance: Object.keys(S.chUse[t.id + ":" + r] || {}), submitted: !!(s && s.episodes.some((e) => e.k === r)), live: !tw.done && lv && lv.r === r ? lv : null } : null,
             stories: stories.map((x) => this.storyBrief(x, true)), rep: (this.representative(t.id) || {}).id || null,
             votes: Object.values(S.votes).filter((v) => v === t.id).length, reactions: S.reactions[t.id] || {},
             missionUsed: stories.reduce((n, x) => n + x.episodes.reduce((m, e) => m + e.used.length, 0), 0),
@@ -548,7 +583,7 @@
       out.check = S.check.on ? { when: S.check.when, items: Engine.CHECK_ITEMS, done: !!(S.check.ans[pid] && S.check.ans[pid].when === S.check.when) } : null;
       if (S.phase === "words") {
         const as = p.answers || {}, sc = Engine.score(Object.values(as)), f = p.fish || {};
-        out.game = { done: Object.keys(as).join(","), ok: sc.ok, n: sc.n, earned: f.earned || 0, caught: f.caught || 0, laps: f.laps || 0 };
+        out.game = { done: Object.keys(as).join(","), ok: sc.ok, n: sc.n, earned: f.earned || 0, caught: f.caught || 0, laps: f.laps || 0, steps: Engine.chanceSteps(S.quizMin) };
         if (S.quiz !== "closed") {
           const tr = this.fishRanking(), ti = tr.findIndex((x) => x.id === p.team), tf = tr[ti] || {};
           out.game.team = { avg: tf.avg || 0, earned: tf.earned || 0, rank: ti + 1, of: tr.length };
@@ -570,6 +605,7 @@
           const nx = r + 1 < S.write.rounds ? this.pickWriter(p.team, cur) : null;
           out.turn = { writer: cur && S.players[cur] ? S.players[cur].name : null, me: cur === pid, next: nx && S.players[nx] ? S.players[nx].name : null,
             order: ro.map((id) => ({ name: S.players[id].name, st: id === cur ? "now" : (tw.given || {})[id] ? "done" : "wait" })) };
+          out.chance = Object.assign(this.chanceInfo(p), cur === pid ? { use: S.chUse[p.team + ":" + r] || {} } : {});
           if (cur === pid) out.held = { id: s.id, starter: s.starterName, mineStarted: r === 0, episodes: prev, choice: !cs && last && last.next ? last.next : null, submitted: mine,
             mission: this.missionWords(r), twist: cs ? null : this.twistFor(s, r), clue: part };
           else out.watch = { id: s.id, episodes: prev, mission: this.missionWords(r), clue: part ? Clue().hide(part) : null, submitted: mine,
@@ -584,6 +620,9 @@
         out.watching = cur ? { id: cur.team.id, name: cur.team.name, color: cur.team.color, title: this.buildFilm(cur.story).title } : null;
         out.screenTeams = list.map((x) => ({ id: x.team.id, name: x.team.name, color: x.team.color }));
         out.voted = S.votes[pid] != null ? S.votes[pid] : null;
+        out.voteOpen = S.watchIndex === list.length; out.awards = S.watchIndex > list.length;
+        if (out.voteOpen || out.awards) out.screenTeams.forEach((x) => { const st = list.find((y) => y.team.id === x.id); x.title = this.buildFilm(st.story).title; x.writers = [...new Set(st.story.episodes.map((e) => e.writer))]; });
+        if (out.awards) out.voteResult = this.voteResult();
         out.guess = this.guessView(pid); out.sleuth = S.sleuth[pid] || 0;
         const mine = this.representative(p.team);
         out.myStory = mine ? mine.id : null;
@@ -601,6 +640,8 @@
     "나는 영어 문장이 완벽하지 않아도 내 생각을 전달하려고 시도한다.",
   ];
   /* 시연용 예시 이야기 (단어 예문을 이어 붙여 만듦) */
+  /* 찬스 카드 단계: 게임 시간 min분 기준 ⭐ 70·170·300점 × 분 (7분이면 490 · 1190 · 2100) */
+  Engine.chanceSteps = (min) => [70, 170, 300].map((x) => Math.round((x * (min || 7)) / 10) * 10);
   Engine.sample = function (T, round, j, needPick) {
     const W = T.words, mw = [0, 1, 2].map((x) => W[(round * 3 + x) % W.length]);
     const chars = Object.keys(T.characters).filter((n) => n !== "Narrator");
