@@ -153,6 +153,16 @@
   .rhud .rgo b { color:var(--red); }
   .rhud .rtm { margin-left:auto; font-size:24px; color:var(--navy); font-variant-numeric:tabular-nums; } .rhud .rtm.low { color:var(--red); }
   .rhud .fv { color:#fff; background:linear-gradient(90deg,#ff3b30,#ff9f1a,#e0a020,#3fa45a,#2c67be,#8a6be6); padding:2px 8px; border:2px solid #1f3f8f; border-radius:4px; margin-left:6px; font-size:15px; }
+  .rhud .rcb b { color:#e8392d; font-size:16px; }
+  .rhud .mg { color:#fff; background:#8a5cf0; padding:1px 8px; border:2px solid #1f3f8f; border-radius:4px; margin-left:6px; font-size:15px; } .rhud .mg.end { animation:blink .4s infinite; }
+  /* 진행 막대: 중앙대 → 신서중 */
+  .rprog { position:relative; height:14px; margin:8px 76px 8px 72px; background:#dfe7f3; border:2px solid #1f3f8f; border-radius:8px; }
+  .rprog .fill { position:absolute; inset:0; border-radius:6px; background:linear-gradient(90deg,#2c67be,#5aa2ef 60%,#ff7a6e); transform-origin:left; transform:scaleX(0); will-change:transform; }
+  .rprog .a, .rprog .b { position:absolute; top:50%; transform:translateY(-50%); font-size:12px; font-weight:800; color:var(--navy); white-space:nowrap; }
+  .rprog .a { right:calc(100% + 16px); } .rprog .b { left:calc(100% + 16px); color:#b5523b; }
+  .rprog .trk { position:absolute; inset:0; will-change:transform; pointer-events:none; }
+  .rprog .me { position:absolute; left:-12px; top:-15px; width:24px; height:33px; image-rendering:pixelated; }
+  .rrec { font-size:20px; color:#e0a020; text-shadow:2px 2px 0 #1b3a80; margin-top:4px; animation:pulse .5s infinite alternate; }
   .rspell { display:flex; flex-wrap:wrap; align-items:center; gap:4px; font-size:16px; min-height:36px; padding:2px 0 6px; }
   .rspell .lab { background:#1b3a80; color:#ffd84a; padding:2px 8px; margin-right:4px; }
   .rspell .ch { display:inline-block; min-width:24px; text-align:center; font-size:22px; border-bottom:3px solid #c9ccd3; color:#1b3a80; line-height:1.2; }
@@ -492,9 +502,10 @@ function sendAns(qid, x) {
 }
 /* ---------- 효과음 (단어 달리기) ---------- */
 let AC = null;
-function sfx(k) {
+function sfx(k, n) {
   try {
     AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const t0 = AC.currentTime;
+    const up = Math.pow(2, Math.min(n || 0, 14) / 12); /* 동전을 이어 먹을수록 한 음씩 올라가요 */
     const tone = (f, d, at, type, vol) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = type || "sine"; o.frequency.setValueAtTime(f, t0 + at); g.gain.setValueAtTime(vol || 0.1, t0 + at); g.gain.exponentialRampToValueAtTime(0.001, t0 + at + d); o.connect(g); g.connect(AC.destination); o.start(t0 + at); o.stop(t0 + at + d + 0.02); };
     if (k === "cast") { tone(420, 0.12, 0, "triangle", 0.08); tone(200, 0.2, 0.1, "triangle", 0.06); }
     if (k === "bite") { tone(880, 0.1, 0, "square", 0.05); tone(990, 0.1, 0.13, "square", 0.05); }
@@ -503,7 +514,7 @@ function sfx(k) {
     if (k === "miss") tone(200, 0.3, 0, "sawtooth", 0.04);
     if (k === "tick") tone(660, 0.05, 0, "square", 0.03);
     if (k === "jump") { tone(330, 0.1, 0, "triangle", 0.07); tone(560, 0.1, 0.06, "triangle", 0.05); }
-    if (k === "coin") { tone(988, 0.06, 0, "square", 0.035); tone(1319, 0.09, 0.05, "square", 0.035); }
+    if (k === "coin") { tone(988 * up, 0.06, 0, "square", 0.035); tone(1319 * up, 0.09, 0.05, "square", 0.035); }
   } catch (e) {}
 }
 const quizLeft = () => (V && V.quizEnd ? Math.round((V.quizEnd - (link.offset || 0) - Date.now()) / 1000) : null);
@@ -520,11 +531,12 @@ function runState() {
 }
 const saveR = () => store.set(RK(), JSON.stringify({ earned: RS.earned, laps: RS.laps, best: RS.best, tries: RS.tries, pass: RS.pass, rep: RS.rep }));
 function sendRun(rare) {
-  saveR(); clearTimeout(rSendT);
-  const go = () => link.send("fish", { earned: RS.earned, laps: RS.laps, rare: rare || null })
-    .then((r) => { if (!(r && r.ok) && !(r && r.msg)) rSendT = setTimeout(go, 3000); });
-  if (rare) go(); else rSendT = setTimeout(go, 1000);
+  clearTimeout(rSendT);
+  const go = () => { saveR(); link.send("fish", { earned: RS.earned, laps: RS.laps, rare: rare || null })
+    .then((r) => { if (!(r && r.ok) && !(r && r.msg)) rSendT = setTimeout(go, 3000); }); };
+  if (rare) go(); else rSendT = setTimeout(go, 1000); /* 동전마다 저장·전송하지 않고 1초 모아서 */
 }
+addEventListener("pagehide", () => { if (RS) saveR(); });
 const shuf = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 /* 다음 단어 문: 처음엔 안 푼 문제를 순서대로, 다 풀면 다시 돌아요 (철자 문제는 FEVER 글자로 나와요) */
 function runGate() {

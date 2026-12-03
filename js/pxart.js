@@ -4,7 +4,8 @@
 (function (g) {
   const NAMES = ["sky", "sun", "cloud1", "cloud2", "cloud3", "cloud4", "cityfar", "city", "street", "fence", "road", "curb", "hedge",
     "cone", "barrier", "books", "puddle", "coin0", "coin1", "coin2", "coin3", "cube_heart", "cube_shield", "letters", "school", "cherry1", "cherry2",
-    "gate_finish", "gate_start", "run0", "run1", "run2", "run3", "jump", "hurt", "stand", "blink", "wow", "cheer", "fish"];
+    "gate_finish", "gate_start", "run0", "run1", "run2", "run3", "jump", "hurt", "stand", "blink", "wow", "cheer", "fish",
+    "cube_magnet", "ball0", "ball1", "ball2", "ball3"];
   const base = (document.currentScript && document.currentScript.src.replace(/js\/pxart\.js.*$/, "")) || "";
   const IM = {};
   let left = NAMES.length;
@@ -18,9 +19,10 @@
   });
   const rnd = (n) => { const x = Math.sin(n * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
   /* 가로로 이어 붙이기 (패럴랙스) */
-  function tileX(x, im, y, off, W) {
-    const w = im.width; let sx = -(((off % w) + w) % w);
-    for (; sx < W; sx += w) x.drawImage(im, Math.round(sx), Math.round(y));
+  /* S: 그림 한 칸을 몇 조각으로 나눠 움직일지 (2면 반 칸씩 부드럽게) */
+  function tileX(x, im, y, off, W, S) {
+    S = S || 1; const w = im.width; let sx = -(((off % w) + w) % w);
+    for (; sx < W; sx += w) x.drawImage(im, Math.round(sx * S) / S, Math.round(y));
   }
   function sparkle(x, px, py, s, col) {
     x.fillStyle = col; x.fillRect(px, py - s, 1, s * 2 + 1); x.fillRect(px - s, py, s * 2 + 1, 1);
@@ -29,7 +31,7 @@
   /* 배경 풍경 한 장 그리기. o = {off: 가로 이동(그림 칸), roadTop, school: x(그림 칸) 또는 null, t: ms, still} */
   PXA.drawScene = function (x, W, o) {
     o = o || {};
-    const H = o.H || 240, off = o.off || 0, t = o.t || 0, rt = o.roadTop || 184, cy0 = Math.max(0, rt - 184);
+    const H = o.H || 240, off = o.off || 0, t = o.t || 0, rt = o.roadTop || 184, cy0 = Math.max(0, rt - 184), S = o.S || 1;
     x.imageSmoothingEnabled = false;
     x.drawImage(IM.sky, 0, 0, W, H);
     x.drawImage(IM.sun, W - 128, -70);
@@ -45,19 +47,19 @@
     cl.forEach(([n, v, y, p], i) => {
       const im = IM[n], span = W + im.width + 40;
       const cx = (((p * span - (off * v + t * 0.004 * (i + 1))) % span) + span) % span - im.width;
-      x.drawImage(im, Math.round(cx), y + Math.round(cy0 * 0.45));
+      x.drawImage(im, Math.round(cx * S) / S, y + Math.round(cy0 * 0.45));
     });
-    tileX(x, IM.cityfar, rt - 26 - 90, off * 0.08 + 40, W);
-    tileX(x, IM.city, rt - 19 - 112, off * 0.16, W);
+    tileX(x, IM.cityfar, rt - 26 - 90, off * 0.08 + 40, W, S);
+    tileX(x, IM.city, rt - 19 - 112, off * 0.16, W, S);
     if (o.school != null) {
-      const sx = Math.round(o.school - off * 0.16 * 0 - 0);
+      const sx = Math.round(o.school * S) / S;
       x.drawImage(IM.cherry2, sx - 34, rt - 36 - 46 + 10); x.drawImage(IM.cherry1, sx + IM.school.width - 4, rt - 36 - 46 + 8);
       x.drawImage(IM.school, sx, rt - 36 - IM.school.height + 14);
     }
-    tileX(x, IM.street, rt - 12 - 120, off * 0.4, W);
-    tileX(x, IM.fence, rt - 36, off * 0.6, W);
-    for (let yy = rt; yy < H; yy += 64) tileX(x, IM.road, yy, off, W);
-    tileX(x, IM.curb, rt - 2, off, W);
+    tileX(x, IM.street, rt - 12 - 120, off * 0.4, W, S);
+    tileX(x, IM.fence, rt - 36, off * 0.6, W, S);
+    for (let yy = rt; yy < H; yy += 64) tileX(x, IM.road, yy, off, W, S);
+    tileX(x, IM.curb, rt - 2, off, W, S);
   };
   PXA.puang = (pose) => IM[pose] || IM.stand;
   /* 움직이는 풍경 (첫 화면, 배경). 캔버스가 화면에서 사라지면 멈춰요 */
