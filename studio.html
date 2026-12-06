@@ -289,7 +289,7 @@ const R = {
   },
   compare() {
     const S = E.S, real = E.realLines(), ms = Object.entries(S.matches);
-    return `${TeacherUI.guide("소리 켜고 원래 장면 보기 → 뜻이 같은 실제 대사 찾기", `"이번에는 소리를 켜고 원래 장면을 봐요. 실제 대사 가운데 우리 모둠 대사와 뜻이 같은 문장을 하나 찾아 디벗에 적어요.${S.cfg.link ? " 그리고 1차시에 우리가 상상한 뒷이야기와 얼마나 비슷했는지도 영어로 써요." : ""} 달라도 뜻이 통하면 성공이에요."`)}
+    return `${TeacherUI.guide("소리 켜고 원래 장면 보기 → 뜻이 같은 실제 대사 찾기", `"이번에는 소리를 켜고 원래 장면을 봐요. 실제 대사 가운데 우리 모둠 대사와 뜻이 같은 문장을 하나 찾아 디벗에 적어요.${S.cfg.link ? " 그리고 릴레이 소설에서 우리가 상상한 뒷이야기와 얼마나 비슷했는지도 영어로 써요." : ""} 달라도 뜻이 통하면 성공이에요."`)}
     <div class="row"><div class="card grow"><h3>실제 대사</h3>${real.length ? real.map((l) => `<div class="seg learn" style="font-size:19px">${esc(l)}</div>`).join("") : '<p class="dim">준비 화면에서 실제 대사를 넣으면 여기와 학생 디벗에 나와요.</p>'}</div></div>
     ${S.cfg.link ? linkCompare() : ""}
     <h2 style="margin-top:18px">찾은 짝 (${ms.length}명)</h2>
@@ -412,21 +412,21 @@ async function hear(team, seg, ch) {
   hearing = new Audio(URL.createObjectURL(blob)); hearing.play().catch(() => {});
 }
 function alertMsg(t) { dubMsg = t; render(); setTimeout(() => { if (dubMsg === t) { dubMsg = ""; render(); } }, 4000); }
-/* 더빙 준비: 1차시 릴레이 소설과 잇기 (이 컴퓨터에서 한 릴레이 소설 수업을 불러와요) */
+/* 더빙 준비: 릴레이 소설과 잇기 (이 컴퓨터에서 한 릴레이 소설 수업을 불러와요) */
 function relayLessons() { try { return JSON.parse(store.get("rsl-relay-lessons") || "[]"); } catch (e) { return []; } }
 function linkBox() {
   const L = E.S.cfg.link, list = relayLessons();
   const when = (t) => new Date(t).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });
-  return `<div class="linkbox"><b>🔗 1차시 릴레이 소설과 잇기</b>
+  return `<div class="linkbox"><b>🔗 릴레이 소설과 잇기 (선택)</b>
     ${L ? `<div style="margin-top:6px">잇는 중: <b class="learn">${esc(L.title)}</b> <span class="dim">(${when(L.at)} 수업 · 모둠 ${L.teams.length}개)</span> <button class="ghost" id="unlink">잇기 끊기</button></div>
-      <div class="dim" style="font-size:14px;margin-top:4px">학생들이 1차시와 <b>같은 모둠</b>으로 들어오게 해 주세요. 마지막 단계에서 모둠마다 1차시에 쓴 뒷이야기와 실제 장면을 비교해요. 반이 바뀌면 잇기를 끊고 그 반의 1차시 수업을 다시 골라 주세요.</div>`
-    : list.length ? `<div class="dim" style="font-size:14px;margin:4px 0">이 컴퓨터에서 한 릴레이 소설 수업이에요. 고르면 같은 영상이 들어가고, 시작 시간은 1차시 장면이 끝난 곳이 돼요. 끝 시간과 실제 대사만 넣으면 돼요.</div>
+      <div class="dim" style="font-size:14px;margin-top:4px">학생들이 릴레이 소설 때와 <b>같은 모둠</b>으로 들어오게 해 주세요. 마지막 단계에서 모둠마다 릴레이 소설에서 쓴 뒷이야기와 실제 장면을 비교해요. 반이 바뀌면 잇기를 끊고 그 반의 릴레이 소설 수업을 다시 골라 주세요.</div>`
+    : list.length ? `<div class="dim" style="font-size:14px;margin:4px 0">이 컴퓨터에서 한 릴레이 소설 수업이에요. 고르면 같은 영상이 들어가고, 시작 시간은 릴레이 소설 장면이 끝난 곳이 돼요. 끝 시간과 실제 대사만 넣으면 돼요.</div>
       ${list.map((x, i) => `<button class="mini2" data-link="${i}">${esc(x.title)} <span class="dim">${when(x.at)} · 모둠 ${x.teams.length}개</span></button>`).join("")}`
-    : '<div class="dim" style="font-size:14px;margin-top:4px">이 컴퓨터에서 한 릴레이 소설 수업이 아직 없어요. 1차시를 이 컴퓨터에서 하면 여기서 불러올 수 있어요. 잇지 않아도 더빙은 그대로 할 수 있어요.</div>'}</div>`;
+    : '<div class="dim" style="font-size:14px;margin-top:4px">이 컴퓨터에서 한 릴레이 소설 수업이 아직 없어요. 릴레이 소설을 이 컴퓨터에서 하면 여기서 불러올 수 있어요. 잇지 않아도 더빙은 그대로 할 수 있어요.</div>'}</div>`;
 }
 function linkCompare() {
   const S = E.S, L = S.cfg.link, pr = Object.entries(S.predict || {});
-  return `<h2 style="margin-top:18px">1차시에 우리가 상상한 뒷이야기 vs 실제 장면</h2>
+  return `<h2 style="margin-top:18px">릴레이 소설에서 우리가 상상한 뒷이야기 vs 실제 장면</h2>
     <div class="notes">${L.teams.map((t) => { const mine = pr.filter(([pid]) => S.players[pid] && S.players[pid].team === t.id).map(([, x]) => x), n = [0, 0, 0]; mine.forEach((x) => n[x.sim - 1]++);
       return `<div class="note" style="box-shadow:inset 4px 0 0 ${t.color}, 0 0 0 2px var(--frame)"><div class="who">${esc(t.name)}${t.title ? ` · <span class="learn">${esc(t.title)}</span>` : ""}</div>
         <div class="learn" style="font-size:15px;max-height:120px;overflow:auto">${esc(t.text)}</div>
@@ -547,7 +547,7 @@ function pickPreset(id) {
   act({ action: "cfg", cfg }); store.set(CFG_KEY, JSON.stringify(E.S.cfg));
   if (document.activeElement) document.activeElement.blur();
   render();
-  $("#saved").textContent = `'${x.titleKo}' 장면을 넣었어요 ✓${wasLinked ? " (1차시 잇기는 끊었어요)" : ""}`;
+  $("#saved").textContent = `'${x.titleKo}' 장면을 넣었어요 ✓${wasLinked ? " (릴레이 소설 잇기는 끊었어요)" : ""}`;
 }
 function timer() {
   const el = $("#tm"); if (!el || !E.S.running) return;
