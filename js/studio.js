@@ -1,4 +1,4 @@
-/* Relay Story Live · 2~4차시 모듈 엔진 (교사 화면 브라우저 안에서 돌아감)
+/* Relay Story Live · 3~4차시 더빙 모듈 엔진 (교사 화면 브라우저 안에서 돌아감)
    더빙 스튜디오(dub): 장면 준비 → 표현 → 대사 쓰기 → 더빙 녹음 → 더빙 무대 → 실제 대사 비교 → 성찰일지
    여행 박람회(trip): 준비 → 표현 → 상품 만들기 → 여행 박람회(판매원·손님, 2라운드) → 결과 → 성찰일지
    릴레이 소설(js/engine.js)과 같은 연결 모듈(js/bus.js)을 씁니다. 학생 디벗은 행동만 보내고 자기 화면 정보만 받아요. */
@@ -13,7 +13,7 @@
 
   const MODS = {
     dub: {
-      name: "더빙 스튜디오", en: "Dub Studio", periods: "2~3차시",
+      name: "더빙 스튜디오", en: "Dub Studio", periods: "3~4차시",
       phases: [["setup", "장면 준비"], ["words", "표현"], ["write", "대사 쓰기"], ["record", "더빙 녹음"], ["stage", "더빙 무대"], ["compare", "실제 대사 비교"], ["reflect", "성찰일지"]],
     },
     trip: {
@@ -355,7 +355,7 @@
         add(); add("[실제 대사와 비교]"); add("닉네임", "모둠", "실제 대사", "같은 뜻의 우리 대사");
         for (const [pid, m] of Object.entries(S.matches)) { const p = S.players[pid]; if (p) add(p.name, tn(p.team), m.real, m.ours); }
         if (S.cfg.link) {
-          add(); add(`[1차시 릴레이 소설과 실제 뒷장면 비교] ${S.cfg.link.title}`); add("닉네임", "모둠", "얼마나 비슷했나", "쓴 글");
+          add(); add(`[릴레이 소설과 실제 뒷장면 비교] ${S.cfg.link.title}`); add("닉네임", "모둠", "얼마나 비슷했나", "쓴 글");
           for (const [pid, x] of Object.entries(S.predict || {})) { const p = S.players[pid]; if (p) add(p.name, tn(p.team), ["거의 같았어요", "조금 비슷했어요", "완전히 달랐어요"][x.sim - 1], x.text); }
         }
       } else {
