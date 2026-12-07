@@ -127,17 +127,20 @@
     main { zoom:1.2; }
     .stage { max-height:calc(100vh - 390px); width:min(100%, calc((100vh - 390px) * 16 / 9)); }
   }
+  .bignum { font-size:84px; font-weight:800; color:var(--navy); line-height:1; font-variant-numeric:tabular-nums; } .bignum span { font-size:30px; }
+  .jnotes { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:10px; margin-top:14px; }
 </style>
 </head>
 <body class="scene">
 <canvas id="bgScene" aria-hidden="true"></canvas>
 <header>
   <span class="brand">Relay Story Live</span>
-  <button class="step" data-p="topic"><span class="n">01</span>오늘의 주제</button>
-  <button class="step" data-p="words"><span class="n">02</span>단어</button>
-  <button class="step" data-p="write"><span class="n">03</span>릴레이 소설</button>
-  <button class="step" data-p="video"><span class="n">04</span>AI 영상</button>
-  <button class="step" data-p="watch"><span class="n">05</span>함께 보기</button>
+  <button class="step" data-p="topic"><span class="n">1</span>장면 보기</button>
+  <button class="step" data-p="words"><span class="n">2</span>핵심 표현</button>
+  <button class="step" data-p="write"><span class="n">3</span>이어 쓰기</button>
+  <button class="step" data-p="video"><span class="n">4</span>AI 영상</button>
+  <button class="step" data-p="watch"><span class="n">5</span>감상·시상</button>
+  <button class="step" data-p="reflect"><span class="n">6</span>성찰일지</button>
   <span class="sp"></span>
   <span class="meta"><span id="count" class="dim"></span><span class="code" id="codeTop"></span><span id="mode" class="badge"></span><a class="homeBtn" id="homeBtn" href="index.html">🏠 처음</a><button class="hbtn reset" id="btnResetTop">↺ 초기화</button><button class="hbtn" id="btnMenu">⚙ 메뉴</button></span>
 </header>
@@ -282,7 +285,10 @@ $("#btnResetTop").onclick = () => {
   TeacherUI.reset(opts);
 };
 /* ---------- 아래 이동 막대 ---------- */
-const PH = ["topic", "words", "write", "video", "watch"], PH_NAME = { topic: "오늘의 주제", words: "단어", write: "릴레이 소설", video: "AI 영상", watch: "함께 보기" };
+const PH = ["topic", "words", "write", "video", "watch", "reflect"], PH_NAME = { topic: "장면 보기", words: "핵심 표현", write: "이어 쓰기", video: "AI 영상", watch: "감상·시상", reflect: "성찰일지" };
+/* 안내 줄 앞에 "N단계 · M분" (한 차시 45분) */
+const PH_MIN = { topic: 5, words: 7, write: 15, video: 3, watch: 8, reflect: 7 };
+{ const g0 = TeacherUI.guide; TeacherUI.guide = (line, say) => { const i = V ? PH.indexOf(V.phase) : -1; return g0((i >= 0 ? `<b>${i + 1}단계 · ${PH_MIN[PH[i]]}분</b> · ` : "") + line, say); }; }
 function goPhase(p) { act({ action: "phase", phase: p }); }
 function hostNav() {
   const i = PH.indexOf(V.phase), pp = PH[i - 1], np = PH[i + 1];
@@ -297,7 +303,7 @@ function hostNav() {
     const n = V.screen.length, w = V.watchIndex, wa = (d) => () => act({ action: "watch", d });
     prev = w > 0 ? { label: w > n ? "◀ 투표" : w === n ? "◀ 마지막 영상" : "◀ 이전 영상", fn: wa(-1) } : prev;
     const nv = V.teams.reduce((a, t) => a + t.votes, 0);
-    next = !n ? null : w < n - 1 ? { label: "다음 모둠 영상 ▶", note: `${w + 2}번째 영상`, fn: wa(1) } : w === n - 1 ? { label: "🗳 조별 순위 투표 ▶", fn: wa(1) } : w === n ? { label: "🏆 시상식 ▶", note: `투표 ${nv}/${V.players.length}명`, fn: wa(1) } : null;
+    next = !n ? null : w < n - 1 ? { label: "다음 모둠 영상 ▶", note: `${w + 2}번째 영상`, fn: wa(1) } : w === n - 1 ? { label: "🗳 조별 순위 투표 ▶", fn: wa(1) } : w === n ? { label: "🏆 시상식 ▶", note: `투표 ${nv}/${V.players.length}명`, fn: wa(1) } : next;
   }
   TeacherUI.nav({ prev, next, steps: PH.map((p) => PH_NAME[p]), at: i,
     late: V.phase === "topic" ? null : { code: V.room, svg: qrSvg(joinUrl(), 2), big: qrSvg(joinUrl(), 8), url: joinUrl().replace(/^https?:\/\//, "") } });
@@ -328,7 +334,7 @@ function render() {
   lastPhase = V.phase;
   $("#stageWrap").hidden = V.phase !== "watch" || V.watchIndex >= V.screen.length;
   document.body.classList.toggle("theater", !$("#stageWrap").hidden);
-  ({ topic: rTopic, words: rWords, write: rWrite, video: rVideo, watch: rWatch })[V.phase]();
+  ({ topic: rTopic, words: rWords, write: rWrite, video: rVideo, watch: rWatch, reflect: rReflect })[V.phase]();
 }
 
 /* ---------- 주제 자동 추천: 아직 안 한 주제 + 지금 계절에 맞는 주제를 먼저 ---------- */
@@ -380,7 +386,7 @@ function rTopic() {
         <button id="btnNewTopic">🎬 장면으로 시작</button>
         ${used ? `<span class="dim" style="font-size:14px">${new Date(used).toLocaleDateString("ko-KR")}에 한 주제</span>` : ""}
       </div>
-      ${TeacherUI.guide("QR 또는 코드로 입장 → 별명 입력 → 모둠 확인 후 <b>다음 ▶</b>", T.scene ? `"먼저 장면을 함께 봐요. 장면 속 표현을 게임으로 익히고, 모둠 친구들과 한 명씩 이 장면 <b>바로 다음 이야기</b>를 영어로 이어 써요."` : cs ? `"오늘은 '${esc(cs.ko)}' 사건을 모둠 친구들과 영어로 한 명씩 이어 쓰고, 영상으로 보면서 다른 모둠의 범인을 맞혀요. QR을 찍거나 코드를 넣고 별명으로 들어오세요."` : `"오늘은 이 주제로 모둠 친구들과 영어 이야기를 한 명씩 이어 쓰고, 마지막에 영상으로 다 같이 봐요. QR을 찍거나 코드를 넣고 별명으로 들어오세요."`)}
+      ${TeacherUI.guide("장면 보기 → 결말 뒤 <b>'이랬다면?'</b> 상황 정하기 · QR로 입장 → <b>다음 ▶</b>", T.scene ? `"먼저 장면을 함께 봐요. 결말 뒤에 '이랬다면?' 어떤 일이 생길지 같이 정해요. 장면 속 표현을 게임으로 익히고, 모둠 친구들과 한 명씩 이 장면 <b>바로 다음 이야기</b>를 영어로 이어 써요."` : cs ? `"오늘은 '${esc(cs.ko)}' 사건을 모둠 친구들과 영어로 한 명씩 이어 쓰고, 영상으로 보면서 다른 모둠의 범인을 맞혀요. QR을 찍거나 코드를 넣고 별명으로 들어오세요."` : `"오늘은 이 주제로 모둠 친구들과 영어 이야기를 한 명씩 이어 쓰고, 마지막에 영상으로 다 같이 봐요. QR을 찍거나 코드를 넣고 별명으로 들어오세요."`)}
       <details class="setbox"${setOpen ? " open" : ""}><summary>⚙ 수업 설정 <span class="dim">모둠 ${V.teamCount}개 · ${V.roundsSet ? V.roundsSet + "화까지" : "차례 자동"} · 한 차례 ${V.write.roundSec / 60}분${V.cards ? " · 🔎 사건 카드" : ""}</span></summary>
         <div class="settings" style="margin-top:0">
           모둠 수 <select id="selTeams">${[2, 3, 4, 5, 6, 7, 8].map((n) => `<option ${n === V.teamCount ? "selected" : ""}>${n}</option>`).join("")}</select>
@@ -802,6 +808,15 @@ function rAwards() {
     <div class="card" style="text-align:center"><div class="qr">${qrSvg(gal, 6)}</div><div style="margin-top:8px"><b>우리 반 영상관</b></div>
       <div class="dim" style="font-size:14px;max-width:280px">모든 이야기 영상을 디벗에서 다시 볼 수 있어요.<br>우리 반에만 공유해 주세요.</div></div></div>`;
   if (first && winners.length) setTimeout(() => { if (voteKey === k) confettiRain(140); }, (0.5 + (L - 1) * 0.9 + 0.9) * 1000);
+}
+/* 6단계 성찰일지: 오늘 쓴 영어 문장 옮겨 적고 개수 세기 · Obj 2-2 집계 */
+function rReflect() {
+  const st = E.sentenceStats(), J = E.S.journal;
+  $("#main").innerHTML = `${TeacherUI.guide("디벗에서 오늘 쓴 영어 문장 옮겨 적고 개수 세기 → ⚙ 메뉴에서 결과 내려받기", '"오늘 내가 쓴 영어 문장을 옮겨 적고, 몇 문장인지 세어 적어요. 맞춤법은 보지 않아요."')}
+    <div class="row"><div class="card" style="min-width:230px;text-align:center"><div class="dim">성찰일지 제출</div><div class="bignum">${st.sent}<span> / ${st.n}</span></div></div>
+      <div class="card" style="min-width:230px;text-align:center"><div class="dim">앱에 남은 영어 문장 · 1인 평균</div><div class="bignum">${st.avg}</div></div>
+      <div class="card" style="min-width:230px;text-align:center"><div class="dim">두 문장 이상 쓴 학생</div><div class="bignum">${st.two}<span> / ${st.n}</span></div></div></div>
+    <div class="jnotes">${st.rows.map((r) => { const j = J[r.p.id]; return `<div class="card" style="padding:12px 14px;margin:0"><div class="dim" style="font-size:13px">${esc(r.p.name)} · ${esc(E.S.teams[r.p.team].name)}</div><div>앱 기록 <b>${r.total}</b>문장 · 일지 <b>${r.jn == null ? "-" : r.jn}</b>문장</div>${j ? `<div class="dim" style="font-size:14px;white-space:pre-line;max-height:90px;overflow:auto">${esc(j.text)}</div>` : ""}</div>`; }).join("")}</div>`;
 }
 /* 수업이 끝난 뒤 서버의 이야기·영상관 지우기 (⚙ 메뉴) */
 async function destroyLesson() {
