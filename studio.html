@@ -139,7 +139,9 @@ $("#credit").textContent = window.RSL_CONFIG.credit || "";
 $("#modName").textContent = `${M.periods} ${M.name}`;
 if (window.top !== window) $("#homeBtn").hidden = true;
 else $("#homeBtn").onclick = (e) => { if (!confirm("처음 화면으로 나갈까요?\n수업 내용은 저장돼 있어서 다시 들어오면 이어서 할 수 있어요.")) e.preventDefault(); };
-$("#steps").innerHTML = M.phases.map(([p, n], i) => `<button class="step" data-p="${p}"><span class="n">0${i + 1}</span>${n}</button>`).join("");
+$("#steps").innerHTML = M.phases.map(([p, n], i) => `<button class="step" data-p="${p}"><span class="n">${M.nums ? (M.nums[i] === "0" ? "" : M.nums[i]) : "0" + (i + 1)}</span>${n}</button>`).join("");
+/* 안내 줄 앞에 이 단계 시간(분) */
+const G = (line, say) => { const i = M.phases.findIndex((x) => x[0] === (E && E.S.phase)), m = M.mins && M.mins[i]; return TeacherUI.guide((m ? `<b>${M.nums[i]}단계 · ${m}분</b> · ` : "") + line, say); };
 document.querySelectorAll(".step").forEach((b) => (b.onclick = () => act({ action: "phase", phase: b.dataset.p })));
 const loadList = (k) => { try { return JSON.parse(store.get(k) || "[]"); } catch (e) { return []; } };
 const CFG_KEY = "rsl-studio-cfg-" + KIND;
@@ -192,12 +194,13 @@ $("#btnMenu").onclick = (e) => TeacherUI.menu(e.currentTarget, [
   { label: `🛠 ${KIND === "dub" ? "장면" : "박람회"} 설정 바꾸기`, fn: () => act({ action: "phase", phase: "setup" }) },
 ]);
 $("#btnResetTop").onclick = () => TeacherUI.reset([
-  { icon: "⏮", title: "처음부터 · 학생 그대로", sub: `${KIND === "dub" ? "대본·녹음 목록·투표" : "상품·거래·판매 기록"} 삭제 · 설정과 참여 학생 유지`, fn: () => { if (window.stopDub) try { stopDub(); } catch (e) {} act({ action: "reset", keep: true }); } },
+  { icon: "⏮", title: "처음부터 · 학생 그대로", sub: `${KIND === "dub" ? "빈칸 대사·카드·녹음 목록·투표" : "상품·거래·판매 기록"} 삭제 · 설정과 참여 학생 유지`, fn: () => { if (window.stopDub) try { stopDub(); } catch (e) {} act({ action: "reset", keep: true }); } },
   { icon: "🗑", title: "새 수업 · 모두 지우기", sub: "학생도 다시 입장 · 설정은 유지", danger: true, fn: () => { if (window.stopDub) try { stopDub(); } catch (e) {} act({ action: "reset" }); } },
 ]);
 function studioNav() {
   const ph = M.phases.map((x) => x[0]), i = ph.indexOf(E.S.phase), pp = M.phases[i - 1], np = M.phases[i + 1];
-  const next = np ? { label: np[1] + " ▶", fn: () => act({ action: "phase", phase: np[0] }) } : null;
+  let next = np ? { label: np[1] + " ▶", fn: () => act({ action: "phase", phase: np[0] }) } : null;
+  if (next && E.S.phase === "awards" && !E.S.shown) next = { label: "🏆 결과 발표", fn: () => act({ action: "show" }) };
   if (next && E.S.phase === "setup") { next.note = "저장 후 다음"; next.fn = () => { if ($("#save")) $("#save").click(); act({ action: "phase", phase: np[0] }); }; }
   TeacherUI.nav({ prev: pp ? { label: "◀ " + pp[1], fn: () => act({ action: "phase", phase: pp[0] }) } : null, next,
     steps: M.phases.map((x) => x[1]), at: i,
@@ -230,7 +233,7 @@ const checkBox = () => `<div class="card" style="margin-top:14px"><h3>자신감 
   <div class="ctrl">${["시작 전", "중간", "끝"].map((w) => `<button class="${E.S.check.on && E.S.check.when === w ? "primary" : ""}" data-check="${w}">${w}</button>`).join("")}<button class="ghost" data-check="">끄기</button></div></div>`;
 const words = () => {
   const S = E.S, x = S.cfg.exprs[S.wordIndex] || {}, rk = E.quizRank();
-  return `${TeacherUI.guide("🔊 듣고 따라 읽기 → 디벗에서 뜻 맞히기", KIND === "dub" ? '"뒷장면에서 인물들이 실제로 쓰는 표현이에요. 함께 듣고 따라 읽은 다음, 디벗에서 뜻 맞히기를 해요. 대사를 쓸 때 이 표현을 넣어 봐요."' : '"여행지를 소개하고 흥정할 때 쓰는 표현이에요. 함께 듣고 따라 읽은 다음, 디벗에서 뜻 맞히기를 해요."')}
+  return `${G("🔊 듣고 따라 읽기 → 디벗에서 뜻 맞히기 게임", KIND === "dub" ? '"오늘 장면에 쓸 표현 6개예요. 같이 듣고 따라 읽은 다음, 디벗에서 뜻 맞히기 게임을 해요. 이따가 빈칸 대사를 만들 때 써요."' : '"여행지를 소개하고 흥정할 때 쓰는 표현이에요. 함께 듣고 따라 읽은 다음, 디벗에서 뜻 맞히기를 해요."')}
   <div class="row"><div class="card grow" style="text-align:center"><div class="dim">표현 ${S.wordIndex + 1} / ${S.cfg.exprs.length}</div>
     <div class="expr learn">${esc(x.en)}</div><div class="exko">${esc(x.ko)}</div>
     <div class="ctrl" style="justify-content:center"><button data-w="-1">◀ 이전</button><button class="primary" id="sayBtn">🔊 듣기</button><button data-w="1">다음 ▶</button><button class="ghost" id="sayAll">전체 듣기</button></div></div>
@@ -240,7 +243,7 @@ const R = {
   setup() {
     const S = E.S, c = S.cfg, dub = KIND === "dub";
     const ex = c.exprs.map((x, i) => `<div class="exrow"><input data-ex="${i}" data-f="en" value="${esc(x.en)}" placeholder="English"><input data-ex="${i}" data-f="ko" value="${esc(x.ko)}" placeholder="우리말 뜻"></div>`).join("");
-    return `${TeacherUI.guide(dub ? "예시 장면 고르기 또는 장면 정보 입력 → 아래 <b>다음 ▶</b> (자동 저장)" : "숫자 확인 → 아래 <b>다음 ▶</b> (자동 저장)", dub ? '"오늘은 지난 시간에 본 장면의 <b>바로 뒷장면</b>을 소리 없이 보고, 모둠이 대사를 써서 직접 더빙해요. 마지막에 소리를 켜고 실제 대사와 비교해요. QR로 들어오세요."' : '"오늘은 모둠마다 여행사가 되어 여행 상품을 만들고, 판매원과 손님이 되어 흥정하고 사요. QR로 들어오세요."')}
+    return `${TeacherUI.guide(dub ? "장면 고르기 → 영어 대본·핵심 표현 넣기 → 아래 <b>다음 ▶</b> (자동 저장)" : "숫자 확인 → 아래 <b>다음 ▶</b> (자동 저장)", dub ? '"오늘은 영화 한 장면을 영어로 더빙해요. 빈칸 대사는 우리가 직접 만들어요. QR로 들어오세요."' : '"오늘은 모둠마다 여행사가 되어 여행 상품을 만들고, 판매원과 손님이 되어 흥정하고 사요. QR로 들어오세요."')}
     <div class="row"><div class="card grow form">
       <h2>${dub ? "오늘의 장면" : "박람회 규칙"}</h2>
       ${dub ? presetBox() : ""}
@@ -248,44 +251,79 @@ const R = {
       ${dub ? `<label>유튜브 주소 (선택) · 전자칠판에서 소리를 끈 채로 틀어요</label><input id="f_url" value="${esc(c.url)}" placeholder="https://www.youtube.com/watch?v=...">
         <div class="three"><div><label>시작 (초)</label><input id="f_start" type="number" min="0" value="${+c.start || 0}"></div><div><label>끝 (초)</label><input id="f_end" type="number" min="0" value="${+c.end || 0}"></div><div><label>장면 토막 수</label><select id="f_segs">${[2, 3, 4, 5, 6].map((n) => `<option ${n === c.segs ? "selected" : ""}>${n}</option>`).join("")}</select></div></div>
         <label>유튜브가 막혀 있으면: 이 컴퓨터의 영상 파일 열기 (학생에게 올라가지 않아요)</label><input type="file" id="f_file" accept="video/*">
-        <label>등장인물 (쉼표로 나눠요, 2~4명)</label><input id="f_chars" value="${esc(c.chars.join(", "))}" placeholder="Judy, Nick">
-        <label>실제 대사 (선택) · 한 줄에 하나씩 "인물: 대사". 3단계 비교 시간에 보여 줘요</label><textarea id="f_real" rows="5" placeholder="Judy: ...&#10;Nick: ...">${esc(c.real)}</textarea>`
+        <label>영어 대본 · 한 줄에 "인물: 대사" · 빈 줄로 토막 나누기 · <b>학생이 만들 줄은 ___</b> (2~3줄)</label><textarea id="f_script" class="learn" rows="9" placeholder="Boss: Welcome! What can I get you?&#10;Customer: ___&#10;&#10;Boss: Our chicken is the best!">${esc(c.script || "")}</textarea>
+        ${scriptInfo()}`
       : `<div class="three"><div><label>모둠 지갑 (라운드마다, 달러)</label><input id="f_budget" type="number" value="${c.budget}"></div><div><label>상품 가격 최저</label><input id="f_min" type="number" value="${c.min}"></div><div><label>상품 가격 최고</label><input id="f_max" type="number" value="${c.max}"></div></div>
         <div class="three"><div><label>라운드 시간 (분)</label><input id="f_roundMin" type="number" min="2" max="15" value="${c.roundMin}"></div></div>
         <p class="dim" style="font-size:14px;margin:8px 0 0">가격이 지갑보다 비싸게 시작해서, 손님은 흥정해야 살 수 있어요. 라운드마다 모둠 절반은 판매원, 절반은 손님이고 2라운드에서 역할을 바꿔요.</p>
         ${boardEditor(c.board)}`}
-      ${dub ? linkBox() : ""}
-      <label>${dub ? "뒷장면 실제 대사에 나오는 표현 6개 (뜻 맞히기 게임과 대사 쓰기 도우미에 나와요)" : "여행지를 소개하고 흥정할 때 쓰는 표현 6개 (뜻 맞히기 게임과 문장 도우미에 나와요)"}</label>${ex}
-      <div class="ctrl"><button id="save">저장</button><span id="saved" class="ok"></span>${dub ? '<span class="dim">전체관람가 · 1분 안팎 · 인물 2~4명 · 한 번 저장하면 다음 반에도 그대로</span>' : ""}</div>
+      <label>${dub ? "핵심 표현 6개 · 뜻 맞히기 게임과 빈칸 대사 도우미에 나와요" : "여행지를 소개하고 흥정할 때 쓰는 표현 6개 (뜻 맞히기 게임과 문장 도우미에 나와요)"}</label>${ex}
+      <div class="ctrl"><button id="save">저장</button><span id="saved" class="ok"></span>${dub ? '<span class="dim">1~2분 장면 · 인물 2~4명 · 다음 반에도 그대로</span>' : ""}</div>
     </div>${joinCard()}</div>
     <h2 style="margin-top:20px">들어온 학생</h2>${teamsHtml((t) => E.members(t.id).map((m) => `<span class="pill">${esc(m.name)}</span>`).join(""))}`;
   },
   words,
+  watch() {
+    return `${G("소리 켜고 장면 보기 → 누가 나오고 어떤 기분인지 같이 말하기", '"오늘 더빙할 장면이에요. 누가 나와요? 어떤 기분이에요? 보고 같이 말해 봐요."')}
+    <div class="card" style="text-align:center"><h2 class="learn">${esc(E.S.cfg.title)} <span class="dim" style="font-size:20px">${esc(E.S.cfg.titleKo)}</span></h2>
+    <div class="learn" style="font-size:30px;font-weight:800;margin:6px 0">Who is in the scene? · How do they feel?</div>
+    <p class="dim" style="margin:0">등장인물: <b class="learn">${E.S.cfg.chars.map(esc).join(", ")}</b></p></div>`;
+  },
+  script() {
+    const S = E.S, L = E.scriptLines();
+    let body = "";
+    for (let s = 0; s < S.cfg.segs; s++) { const ls = L.filter((l) => l.seg === s); body += `<div class="seg"><span class="sn">토막 ${s + 1}</span>${ls.map((l) => l.blank ? `<div class="learn" style="font-size:20px;margin:3px 0;background:#fff3c4;border-radius:4px;padding:2px 8px"><b>${esc(l.ch)}:</b> ✏️ <span class="dim">빈칸 · 모둠이 만들어요</span></div>` : `<div class="learn" style="font-size:20px;margin:3px 0"><button class="ghost" style="padding:2px 10px;font-size:16px;margin-right:4px" data-say2="${esc(l.text)}">🔊</button> <b>${esc(l.ch)}:</b> ${esc(l.text)}</div>`).join("") || '<div class="dim">(대사 없음, 몸짓만)</div>'}</div>`; }
+    const nb = L.filter((l) => l.blank).length;
+    return `${G(`대본 같이 읽기 → 디벗에서 역할 나누기 · ✏️ 빈칸 ${nb}줄은 다음 단계에서`, '"영어 대본이에요. 같이 듣고 따라 읽어요. 노란 칸은 빈칸이에요. 모둠에서 역할을 나눠요."')}
+    <div class="row"><div class="card grow"><h2>📜 영어 대본</h2>${L.length ? body : '<p class="dim">장면 준비에서 스크립트를 넣으면 여기와 학생 디벗에 나와요.</p>'}</div>
+    <div class="card" style="min-width:320px"><h3>모둠 역할</h3>${E.activeTeams().map((t) => `<div style="margin:6px 0"><b style="color:${t.color}">${esc(t.name)}</b><div>${E.members(t.id).map((m) => `<span class="pill">${esc(m.name)}${S.roles[m.id] ? ` · ${esc(S.roles[m.id])}` : ""}</span>`).join("")}</div></div>`).join("") || '<p class="dim">아직 들어온 학생이 없어요.</p>'}</div></div>`;
+  },
+  vote() {
+    const S = E.S, n = Object.keys(S.best || {}).length, all = Object.keys(S.players).length;
+    return `${TeacherUI.guide("디벗에서 가장 잘한 모둠 하나에 투표 (우리 모둠 빼고) → 다 모이면 <b>시상식 ▶</b>", '"우리 모둠을 빼고, 가장 실감 나게 더빙한 모둠 하나에 투표해요. 결과는 시상식에서 공개해요."')}
+    <div class="row"><div class="card grow" style="text-align:center"><div style="font-size:22px">🗳️ 투표 중</div><div class="timer">${n}<span style="font-size:30px"> / ${all}</span></div><div class="dim">결과는 시상식에서 공개해요</div></div></div>
+    <h2 style="margin-top:18px">모둠</h2><div class="ctrl">${E.activeTeams().map((t) => `<span class="pill" style="border-color:${t.color}"><b style="color:${t.color}">●</b> ${esc(t.name)} · 녹음 ${E.voiceCount(t.id)}개</span>`).join("")}</div>`;
+  },
+  awards() {
+    const S = E.S, n = Object.keys(S.av).length, all = Object.keys(S.players).length, tn = (id) => S.teams[id];
+    if (!S.shown) return `${G("디벗에서 부문별 투표 (우리 모둠 빼고) → 아래 <b>🏆 결과 발표</b>", '"연기상, 웃음상, 대사상에 한 모둠씩 투표해요. 명탐정상은 감정·미션을 가장 많이 맞힌 모둠이에요."')}
+      <div class="row"><div class="card grow" style="text-align:center"><div style="font-size:22px">🗳️ 투표 중</div><div class="timer">${n}<span style="font-size:30px"> / ${all}</span></div></div>
+      <div class="card grow">${ST.AWARDS.map(([k, e, ko]) => `<div style="font-size:24px;padding:6px 0">${e} <b>${ko}</b></div>`).join("")}<div style="font-size:24px;padding:6px 0">🕵️ <b>명탐정상</b> <span class="dim" style="font-size:16px">맞히기 점수</span></div></div></div>`;
+    const rs = E.awardResults();
+    return `${G("부문별 시상 → 박수 → ⚙ 메뉴에서 결과 내려받기", '"부문별로 상을 줄게요! 모든 모둠 수고했어요."')}
+    <div class="grid">${rs.map((r) => `<div class="card ${r.k === "act" ? "navy" : ""}" style="text-align:center"><div style="font-size:54px">${r.e}</div><div style="font-size:22px;font-weight:800">${r.ko}</div>
+      <div class="bigcode" style="letter-spacing:0;font-size:34px;${r.k === "act" ? "" : "color:var(--navy)"}">${r.win.length ? r.win.map((id) => `<span style="${r.k === "act" ? "" : `color:${tn(id).color}`}">${esc(tn(id).name)}</span>`).join("<br>") : "-"}</div><div class="dim" style="${r.k === "act" ? "color:#c9dbff" : ""}">${r.score ? r.score + r.unit : ""}</div></div>`).join("")}</div>`;
+  },
   write() {
-    const S = E.S;
-    return `${TeacherUI.guide("역할 고르기 → 토막마다 대사 쓰기 · 오늘 표현 2개 이상 · 다 쓴 모둠은 읽기 연습", '"역할을 하나씩 고르고, 장면 토막마다 내 인물의 대사를 영어로 써요. 오늘 표현을 두 개 이상 넣어 보세요."')}
-        <h2 style="margin-top:16px">모둠 대본</h2>
+    const S = E.S, L = E.scriptLines(), blanks = L.filter((l) => l.blank);
+    const cardTag = (t) => { const c = E.cardOf(t.id); return `<div style="margin:4px 0 6px">${c.emo ? '<span class="pill">🎴 감정 카드 ✓</span>' : ""}${c.mis ? '<span class="pill">🎴 미션 카드 ✓</span>' : ""}</div>`; };
+    return `${G("핵심 표현으로 빈칸 대사 만들기 · 🎴 감정·미션 카드는 모둠 비밀", '"빈칸에 들어갈 대사를 오늘 표현으로 만들어요. 감정 카드나 미션 카드를 뽑으면 더 웃겨져요. 카드는 다른 모둠에게 비밀이에요."')}
+    <div class="card" style="padding:10px 16px"><span class="dim">핵심 표현</span> ${S.cfg.exprs.map((x) => `<span class="pill learn">${esc(x.en)}</span>`).join("")}</div>
+    <h2 style="margin-top:16px">모둠 대본</h2>
     ${teamsHtml((t) => {
-      const sc = S.scripts[t.id] || {}, roles = E.members(t.id).map((m) => `<span class="pill">${esc(m.name)}${S.roles[m.id] ? ` · ${esc(S.roles[m.id])}` : ""}</span>`).join("");
-      let segs = ""; for (let s = 0; s < S.cfg.segs; s++) segs += `<div class="seg"><span class="sn">토막 ${s + 1}</span>${S.cfg.chars.map((ch) => (sc[s] || {})[ch] ? `<div><b>${esc(ch)}:</b> ${esc(sc[s][ch])}</div>` : `<div><i>${esc(ch)}: …</i></div>`).join("")}</div>`;
-      return `<div>${roles}</div>${segs}`;
+      const roles = E.members(t.id).map((m) => `<span class="pill">${esc(m.name)}${S.roles[m.id] ? ` · ${esc(S.roles[m.id])}` : ""}</span>`).join("");
+      if (!E.given()) { const sc = S.scripts[t.id] || {}; let segs = ""; for (let s = 0; s < S.cfg.segs; s++) segs += `<div class="seg"><span class="sn">토막 ${s + 1}</span>${S.cfg.chars.map((ch) => (sc[s] || {})[ch] ? `<div><b>${esc(ch)}:</b> ${esc(sc[s][ch])}</div>` : `<div><i>${esc(ch)}: …</i></div>`).join("")}</div>`; return `<div>${roles}</div>${segs}`; }
+      const f = S.fills[t.id] || {}, done = blanks.filter((l) => f[l.i]).length;
+      return `<div>${roles}</div>${cardTag(t)}<div class="vcount">빈칸 <b>${done}</b> / ${blanks.length}</div>${blanks.map((l) => `<div class="seg"><span class="sn">토막 ${l.seg + 1}</span><b>${esc(l.ch)}:</b> ${f[l.i] ? `<span class="learn">${esc(f[l.i].text)}</span> <span class="dim" style="font-size:13px">${esc(f[l.i].by)}</span>` : "<i>✏️ …</i>"}</div>`).join("")}`;
     })}`;
   },
   record() {
     const S = E.S;
-    return `${TeacherUI.guide("디벗에서 토막별 대사 녹음 · 모둠끼리 떨어져서 · 녹음은 이 컴퓨터에만", '"디벗에서 토막을 하나씩 골라 내 대사를 녹음해요. ● 녹음하기를 누르면 3초 뒤 장면이 소리 없이 나와요. 내 인물이 말할 때 대사를 말하면 돼요. 마음에 들 때까지 다시 녹음해도 괜찮아요."')}
+    return `${G("모둠이 함께 장면에 맞춰 녹음 · 카드가 있으면 그 감정·미션대로", '"디벗에서 토막을 골라 내 대사를 녹음해요. 3초 뒤 장면이 소리 없이 나와요. 다시 녹음해도 괜찮아요."')}
     ${teamsHtml((t) => voiceTable(t))}`;
   },
   stage() {
-    const S = E.S, st = S.stage, t = S.teams[st.team], sc = t ? S.scripts[t.id] || {} : {}, tal = E.voteTally();
+    const S = E.S, st = S.stage, t = S.teams[st.team], sc = t ? E.teamScript(t.id) : {};
     const nv = t ? E.voiceCount(t.id) : 0, playing = dub && dub.team === st.team;
-    return `${TeacherUI.guide("모둠 고르기 → <b>▶ 녹음한 더빙으로 틀기</b> · 듣는 모둠은 베스트 대사 투표", '"한 모둠씩 우리 더빙을 틀어요. 녹음하지 않은 모둠은 앞으로 나와 직접 대사를 해요. 듣는 모둠은 디벗에서 가장 좋았던 대사 하나에 투표해요."')}
+    const c = t ? E.cardOf(t.id) : null, gt = t ? E.guessTally(t.id) : null, rv = t && S.revealed[t.id], others = t ? Object.values(S.players).filter((p) => p.team !== t.id).length : 0;
+    const guessBox = t ? `<div class="card" style="margin-top:12px;display:flex;gap:18px;align-items:center;flex-wrap:wrap"><div><div class="dim">🎴 감정·미션 맞히기</div><div style="font-size:22px">디벗에서 고른 사람 <b>${gt.n}</b> / ${others}</div></div>
+      ${!c.emo && !c.mis ? '<span class="dim">이 모둠은 카드를 뽑지 않았어요</span>' : rv ? `<div style="font-size:26px;font-weight:800">${c.emo ? `${c.emo.e} ${esc(c.emo.ko)} <span class="dim" style="font-size:16px">맞힘 ${gt.emo}</span>` : ""}　${c.mis ? `${c.mis.e} ${esc(c.mis.ko)} <span class="dim" style="font-size:16px">맞힘 ${gt.mis}</span>` : ""}</div>` : '<button class="primary" id="reveal">🎴 카드 공개</button>'}</div>` : "";
+    return `${G("모둠 고르기 → <b>▶ 더빙 틀기</b> → 디벗에서 감정·미션 맞히기 → 🎴 카드 공개", '"한 모둠씩 더빙을 감상해요. 어떤 감정, 어떤 미션이었는지 디벗에서 맞혀 봐요."')}
     <div class="ctrl">${E.activeTeams().map((x) => `<button class="tbtn ${x.id === st.team ? "on" : ""}" style="--c:${x.color}" data-team="${x.id}">${esc(x.name)}${E.voiceCount(x.id) ? ` <span class="dim" style="font-size:13px">🎙️${E.voiceCount(x.id)}</span>` : ""}</button>`).join("")}</div>
     ${t ? `<div class="ctrl">${playing ? '<button class="primary" id="stopDub">■ 멈추기</button>' : nv ? `<button class="primary" data-play="${t.id}">▶ 녹음한 더빙으로 틀기 <span style="font-size:14px">(녹음 ${nv}개)</span></button>` : '<span class="dim">이 모둠은 녹음이 없어요. 앞으로 나와 직접 더빙해요.</span>'}<span class="dim" id="dubMsg">${esc(dubMsg)}</span></div>` : ""}
         ${t ? `<div class="prompter"><div class="h">${esc(t.name)} · 토막 ${st.seg + 1} / ${S.cfg.segs}</div>${S.cfg.chars.map((ch) => (sc[st.seg] || {})[ch] ? `<div class="l learn"><b>${esc(ch)}</b>${esc(sc[st.seg][ch])}</div>` : "").join("") || '<div class="l" style="color:#9fc4ff">이 토막은 대사가 없어요 (몸짓만!)</div>'}</div>
       <div class="ctrl"><button data-seg="-1">◀ 이전 토막</button><button class="primary" data-seg="1">다음 토막 ▶</button></div>` : '<p class="dim" style="margin-top:12px">위에서 무대에 오를 모둠을 골라 주세요.</p>'}
-    <h2 style="margin-top:22px">베스트 대사 (투표)</h2>
-    <div class="notes">${E.activeTeams().map((x) => { const b = E.bestLine(x.id), n = Object.values(tal[x.id] || {}).reduce((a, c) => a + c, 0); return `<div class="note" style="box-shadow:inset 4px 0 0 ${x.color}, 0 0 0 2px var(--frame)"><div class="who">${esc(x.name)} · ${n}표</div>${b ? `<b class="learn">${esc(b.ch)}: ${esc(b.text)}</b> <span class="dim">(${b.votes}표)</span>` : '<span class="dim">아직 투표 전</span>'}</div>`; }).join("")}</div>`;
+    ${guessBox}`;
   },
   compare() {
     const S = E.S, real = E.realLines(), ms = Object.entries(S.matches);
@@ -325,6 +363,15 @@ const R = {
   },
   reflect() {
     const S = E.S, js = Object.entries(S.journal);
+    if (KIND === "dub") {
+      const ps = Object.values(S.players), xs = ps.map((p) => ({ p, x: E.sentencesOf(p.id), j: S.journal[p.id] }));
+      const avg = ps.length ? Math.round((10 * xs.reduce((a, r) => a + r.x.total, 0)) / ps.length) / 10 : 0, two = xs.filter((r) => Math.max(r.x.total, r.j ? r.j.n : 0) >= 2).length;
+      return `${G("오늘 말한 영어 문장 옮겨 적고 개수 세기 → ⚙ 메뉴에서 결과 내려받기", '"오늘 내가 말한 영어 문장을 옮겨 적고, 몇 문장인지 세어 적어요. 맞춤법은 보지 않아요."')}
+      <div class="row"><div class="card" style="min-width:230px;text-align:center"><div class="dim">성찰일지 제출</div><div class="timer">${js.length}<span style="font-size:30px"> / ${ps.length}</span></div></div>
+        <div class="card" style="min-width:230px;text-align:center"><div class="dim">앱에 남은 영어 문장 · 1인 평균</div><div class="timer">${avg}</div></div>
+        <div class="card" style="min-width:230px;text-align:center"><div class="dim">두 문장 이상 만든 학생</div><div class="timer">${two}<span style="font-size:30px"> / ${ps.length}</span></div></div><div class="grow">${checkBox()}</div></div>
+      <div class="notes">${xs.map(({ p, x, j }) => `<div class="note"><div class="who">${esc(p.name)} · ${esc(S.teams[p.team].name)}</div><div>앱 기록 <b>${x.total}</b>문장 · 일지 <b>${j ? j.n : "-"}</b>문장</div>${j ? `<div class="learn dim" style="font-size:14px;white-space:pre-line;max-height:90px;overflow:auto">${esc(j.text)}</div>` : ""}</div>`).join("")}</div>`;
+    }
     return `${TeacherUI.guide("가장 기억에 남는 영어 문장으로 성찰일지 · 다 모이면 ⚙ 메뉴 → 결과 내려받기", '"오늘 내가 말하거나 쓴 영어 문장 가운데 가장 기억에 남는 것을 하나 골라 성찰일지를 써요. 맞춤법은 보지 않아요."')}
     <div class="row"><div class="card" style="min-width:260px;text-align:center"><div class="dim">성찰일지 제출</div><div class="timer">${js.length}<span style="font-size:30px"> / ${Object.keys(S.players).length}</span></div></div><div class="grow">${checkBox()}</div></div>
     <div class="notes">${js.map(([pid, j]) => { const p = S.players[pid]; return p ? `<div class="note"><div class="who">${esc(p.name)} · ${esc(S.teams[p.team].name)}</div><b class="learn">"${esc(j.text)}"</b><div class="dim" style="font-size:15px;margin-top:4px">${esc(j.why)}</div></div>` : ""; }).join("")}</div>`;
@@ -333,9 +380,9 @@ const R = {
 /* ---------- 더빙 예시 장면 ---------- */
 function presetBox() {
   const L = window.RSL_DUB_SCENES || [], cur = E.S.cfg.preset, x = L.find((p) => p.id === cur);
-  return `<details class="presets" ${cur ? "" : "open"}><summary><b>🎬 예시 장면 고르기</b> <span class="dim">유명 영화 공식 예고편 ${L.length}개 · 고르면 아래 칸이 채워져요</span></summary>
+  return `<details class="presets" ${cur ? "" : "open"}><summary><b>🎬 예시 장면 고르기</b> <span class="dim">인기 영화 클립 ${L.length}개 · 고르면 아래 칸이 채워져요</span></summary>
     <div class="pgrid">${L.map((p) => `<button class="pcard ${cur === p.id ? "on" : ""}" data-preset="${p.id}"><span class="pthumb"><img src="${esc(DubPlay.thumb(p.url))}" alt="" loading="lazy" data-thumb="${p.id}"><span class="prate">${esc(p.rating)}</span>${p.million ? '<span class="pmil">천만</span>' : ""}</span><span class="pt learn">${esc(p.title)}</span><span class="pk">${esc(p.titleKo)} · ${p.year}</span><span class="pc learn">${p.chars.map(esc).join(", ")}</span></button>`).join("")}</div>
-    <p class="dim" style="font-size:13px;margin:8px 0 0">모두 영화사·배급사 공식 채널에 올라온 예고편이에요. 표현 6개는 장면에 어울리게 미리 골라 둔 것이라 실제 대사와 다를 수 있어요. 고른 뒤 위 영상을 한 번 보고, 필요하면 시작·끝 시간과 실제 대사를 넣어 주세요.</p></details>
+    <p class="dim" style="font-size:13px;margin:8px 0 0">예고편이 아닌 본편 장면 클립이에요. 유튜브 사정에 따라 안 열리는 영상이 있으니 수업 전에 한 번 틀어 보세요. 안 열리면 다른 클립 주소를 넣거나 영상 파일을 열어요. 스크립트는 영상을 보며 붙여 넣어 주세요.</p></details>
     ${x ? `<div class="linkbox" style="margin:0 0 6px"><b>${esc(x.titleKo)}</b> <span class="dim">${esc(x.rating)} · ${x.year}</span><div style="font-size:15px;margin-top:4px">${esc(x.note)}</div></div>` : ""}`;
 }
 /* ---------- 녹음 모으기·틀기 ---------- */
@@ -356,7 +403,7 @@ async function getVoice(team, seg, ch, m) {
   return null;
 }
 function voiceTable(t) {
-  const S = E.S, sc = S.scripts[t.id] || {}, vo = S.voices[t.id] || {}, n = E.voiceCount(t.id);
+  const S = E.S, sc = E.teamScript(t.id), vo = S.voices[t.id] || {}, n = E.voiceCount(t.id);
   let need = 0;
   const rows = Array.from({ length: S.cfg.segs }, (_, s) => `<tr><td>토막 ${s + 1}</td>${S.cfg.chars.map((ch) => {
     const m = (vo[s] || {})[ch], line = (sc[s] || {})[ch];
@@ -467,14 +514,14 @@ function poster(t, withRoles) {
 let dockP = null;
 function dock() {
   const ph = E.S.phase, c = E.S.cfg, d = $("#dock");
-  const on = KIND === "dub" && (["write", "record", "stage", "compare"].includes(ph) || (ph === "setup" && !!(c.url || localVideo)));
-  d.hidden = !on; d.classList.toggle("small", ph === "write" || ph === "record" || ph === "setup");
+  const on = KIND === "dub" && (["watch", "script", "record", "stage"].includes(ph) || (ph === "setup" && !!(c.url || localVideo)));
+  d.hidden = !on; d.classList.toggle("small", ph === "script" || ph === "record" || ph === "setup");
   if (!on) { if (d.dataset.key) { stopDub(); if (dockP) dockP.destroy(); dockP = null; d.innerHTML = ""; d.dataset.key = ""; } return; }
-  const mute = !(ph === "compare" || ph === "setup"), id = DubPlay.ytId(c.url), key = [localVideo || id, c.start, c.end, mute].join("|");
+  const mute = !(ph === "watch" || ph === "script" || ph === "setup"), id = DubPlay.ytId(c.url), key = [localVideo || id, c.start, c.end, mute].join("|");
   if (d.dataset.key === key) return;
   stopDub(); if (dockP) dockP.destroy(); dockP = null;
   d.dataset.key = key;
-  const cap = ph === "setup" ? "🔊 고른 장면 미리 보기" : mute ? "🔇 소리 없이 보는 장면" : "🔊 소리를 켜고 원래 장면 보기";
+  const cap = ph === "setup" ? "🔊 고른 장면 미리 보기" : mute ? "🔇 소리 없이 보는 장면" : "🔊 소리를 켜고 영화 장면 보기";
   d.innerHTML = `<div class="stagebox" id="dockBox"><div class="none">${localVideo || id ? "영상을 불러오는 중…" : `장면 영상을 '장면 준비'에서 넣으면 여기에 나와요.<br>넣지 않았다면 다른 창에서 ${mute ? "소리를 끄고 " : ""}틀어 주세요.`}</div></div><div class="dockcap" id="dockCap">${cap}</div>`;
   const box = $("#dockBox"), mine = () => d.dataset.key === key;
   const got = (p) => { if (!mine()) return p.destroy(); dockP = p; watchDur(p, key); };
@@ -493,7 +540,12 @@ function watchDur(p, key, n) {
   if (d > 0) { if ($("#dock").dataset.key === key && Math.abs((+E.S.cfg.dur || 0) - d) > 0.5) act({ action: "cfg", cfg: { dur: Math.round(d * 10) / 10 } }); return; }
   if ((n || 0) < 20) setTimeout(() => watchDur(p, key, (n || 0) + 1), 1000);
 }
+function scriptInfo() {
+  const P = ST.parseScript(E.S.cfg.script, E.S.cfg.segs);
+  return P.segs.length ? `<div class="dim" style="font-size:14px;margin-top:4px">저장된 스크립트: 토막 ${P.segs.length}개 · 인물 <b class="learn">${P.chars.map(esc).join(", ")}</b></div>` : '<div class="dim" style="font-size:14px;margin-top:4px">스크립트가 없으면 학생은 대사 없이 몸짓만 보고 녹음해요.</div>';
+}
 function bind() {
+  document.querySelectorAll("[data-say2]").forEach((b) => (b.onclick = () => say(b.dataset.say2)));
   document.querySelectorAll("[data-w]").forEach((b) => (b.onclick = () => { act({ action: "word", d: +b.dataset.w }); setTimeout(() => say(E.S.cfg.exprs[E.S.wordIndex].en), 100); }));
   if ($("#sayBtn")) $("#sayBtn").onclick = () => say(E.S.cfg.exprs[E.S.wordIndex].en);
   if ($("#sayAll")) $("#sayAll").onclick = () => say(E.S.cfg.exprs.map((x) => x.en).join(". "));
@@ -510,6 +562,7 @@ function bind() {
   document.querySelectorAll("img[data-thumb]").forEach((im) => { const mark = () => { if (im.naturalWidth && im.naturalWidth <= 120) im.insertAdjacentHTML("afterend", '<span class="gone">영상을 찾을 수 없어요</span>'); }; if (im.complete) mark(); else im.onload = mark; });
   document.querySelectorAll("[data-play]").forEach((b) => (b.onclick = () => playDub(+b.dataset.play)));
   if ($("#stopDub")) $("#stopDub").onclick = () => { stopDub(); render(); };
+  if ($("#reveal")) $("#reveal").onclick = () => act({ action: "reveal" });
   document.querySelectorAll("[data-hear]").forEach((b) => (b.onclick = () => { const [t, s, ...ch] = b.dataset.hear.split(":"); hear(+t, +s, ch.join(":")); }));
   if ($("#f_file")) $("#f_file").onchange = (e) => { const f = e.target.files[0]; if (f) { localVideo = URL.createObjectURL(f); e.target.blur(); render(); $("#saved").textContent = `영상 파일을 열었어요: ${f.name}`; } };
   document.querySelectorAll("[data-link]").forEach((b) => (b.onclick = () => {
@@ -523,14 +576,17 @@ function bind() {
   if ($("#b_reset")) $("#b_reset").onclick = () => { if (!confirm("상품 고르기 판을 처음 값으로 되돌릴까요?")) return; act({ action: "cfg", cfg: { board: TripBoard.fresh() } }); store.set(CFG_KEY, JSON.stringify(E.S.cfg)); render(); };
   if ($("#save")) $("#save").onclick = () => {
     const g = (id) => ($("#" + id) ? $("#" + id).value : undefined), cfg = { title: g("f_title"), titleKo: g("f_titleKo") };
-    if (KIND === "dub") Object.assign(cfg, { url: g("f_url").trim(), start: +g("f_start") || 0, end: +g("f_end") || 0, segs: +g("f_segs") || 4, real: g("f_real"),
-      chars: g("f_chars").split(",").map((x) => x.trim().replace(/[:<>]/g, "")).filter(Boolean).slice(0, 4) });
+    if (KIND === "dub") {
+      Object.assign(cfg, { url: g("f_url").trim(), start: +g("f_start") || 0, end: +g("f_end") || 0, segs: +g("f_segs") || 4, script: g("f_script") || "" });
+      const P = ST.parseScript(cfg.script, cfg.segs);
+      if (P.segs.length) { cfg.segs = P.segs.length; cfg.chars = P.chars; }
+    }
     else Object.assign(cfg, { budget: Math.max(100, +g("f_budget") || 1000), min: Math.max(50, +g("f_min") || 1000), max: Math.max(100, +g("f_max") || 1600), roundMin: Math.max(2, Math.min(15, +g("f_roundMin") || 6)), board: readBoard() });
     if (cfg.chars && cfg.chars.length < 1) cfg.chars = ["A", "B"];
     if (KIND === "dub" && (cfg.url !== E.S.cfg.url || cfg.start !== +E.S.cfg.start || cfg.end !== +E.S.cfg.end)) cfg.dur = 0;
     if (KIND === "dub" && E.S.cfg.preset && cfg.url !== E.S.cfg.url) cfg.preset = "";
     cfg.exprs = E.S.cfg.exprs.map((x, i) => ({ en: (document.querySelector(`[data-ex="${i}"][data-f="en"]`).value || "").trim(), ko: (document.querySelector(`[data-ex="${i}"][data-f="ko"]`).value || "").trim() })).filter((x) => x.en);
-    if (!cfg.exprs.length) cfg.exprs = E.S.cfg.exprs;
+    if (cfg.exprs && !cfg.exprs.length) cfg.exprs = E.S.cfg.exprs;
     act({ action: "cfg", cfg });
     store.set(CFG_KEY, JSON.stringify(E.S.cfg));
     document.activeElement.blur(); render();
@@ -540,14 +596,14 @@ function bind() {
 function pickPreset(id) {
   const x = (window.RSL_DUB_SCENES || []).find((p) => p.id === id); if (!x) return;
   const S = E.S, used = Object.keys(S.scripts).length || Object.keys(S.voices || {}).length;
-  if (used && !confirm(`이미 학생들이 쓴 대사나 녹음이 있어요. 장면을 '${x.titleKo}'(으)로 바꿀까요?\n인물 이름이 바뀌면 쓴 대사가 맞지 않을 수 있어요.`)) return;
-  const cfg = { preset: x.id, title: x.title, titleKo: x.titleKo, url: x.url, start: 0, end: 0, dur: 0, segs: x.segs, chars: x.chars.slice(), exprs: x.exprs.map((e) => ({ en: e.en, ko: e.ko })), real: "" };
+  if (used && !confirm(`이미 학생들의 녹음이 있어요. 장면을 '${x.titleKo}'(으)로 바꿀까요?`)) return;
+  const cfg = { preset: x.id, title: x.title, titleKo: x.titleKo, url: x.url, start: x.start || 0, end: x.end || 0, dur: 0, segs: x.segs, chars: x.chars.slice(), script: "" };
   const wasLinked = !!S.cfg.link; if (wasLinked) cfg.link = null;
   localVideo = "";
   act({ action: "cfg", cfg }); store.set(CFG_KEY, JSON.stringify(E.S.cfg));
   if (document.activeElement) document.activeElement.blur();
   render();
-  $("#saved").textContent = `'${x.titleKo}' 장면을 넣었어요 ✓${wasLinked ? " (릴레이 소설 잇기는 끊었어요)" : ""}`;
+  $("#saved").textContent = `'${x.titleKo}' 장면을 넣었어요 ✓ 영상을 보며 스크립트를 붙여 넣어 주세요.`;
 }
 function timer() {
   const el = $("#tm"); if (!el || !E.S.running) return;

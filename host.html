@@ -297,7 +297,7 @@ function hostNav() {
     const n = V.screen.length, w = V.watchIndex, wa = (d) => () => act({ action: "watch", d });
     prev = w > 0 ? { label: w > n ? "◀ 투표" : w === n ? "◀ 마지막 영상" : "◀ 이전 영상", fn: wa(-1) } : prev;
     const nv = V.teams.reduce((a, t) => a + t.votes, 0);
-    next = !n ? null : w < n - 1 ? { label: "다음 모둠 영상 ▶", note: `${w + 2}번째 영상`, fn: wa(1) } : w === n - 1 ? { label: "🗳 베스트 스토리 투표 ▶", fn: wa(1) } : w === n ? { label: "🏆 결과 발표 ▶", note: `투표 ${nv}/${V.players.length}명`, fn: wa(1) } : null;
+    next = !n ? null : w < n - 1 ? { label: "다음 모둠 영상 ▶", note: `${w + 2}번째 영상`, fn: wa(1) } : w === n - 1 ? { label: "🗳 조별 순위 투표 ▶", fn: wa(1) } : w === n ? { label: "🏆 시상식 ▶", note: `투표 ${nv}/${V.players.length}명`, fn: wa(1) } : null;
   }
   TeacherUI.nav({ prev, next, steps: PH.map((p) => PH_NAME[p]), at: i,
     late: V.phase === "topic" ? null : { code: V.room, svg: qrSvg(joinUrl(), 2), big: qrSvg(joinUrl(), 8), url: joinUrl().replace(/^https?:\/\//, "") } });
