@@ -1,5 +1,5 @@
-/* Relay Story Live · 3~4차시 더빙 모듈 엔진 (교사 화면 브라우저 안에서 돌아감)
-   더빙 스튜디오(dub): 장면 준비 → 표현 → 대사 쓰기 → 더빙 녹음 → 더빙 무대 → 실제 대사 비교 → 성찰일지
+/* Relay Story Live · 1~2차시 더빙 모듈 엔진 (교사 화면 브라우저 안에서 돌아감)
+   더빙 스튜디오(dub): 장면 준비 → 영화 감상 → 스크립트 → 더빙 녹음 → 더빙 감상 → 조별 순위 → 시상식 → 성찰일지
    여행 박람회(trip): 준비 → 표현 → 상품 만들기 → 여행 박람회(판매원·손님, 2라운드) → 결과 → 성찰일지
    릴레이 소설(js/engine.js)과 같은 연결 모듈(js/bus.js)을 씁니다. 학생 디벗은 행동만 보내고 자기 화면 정보만 받아요. */
 (function (global) {
@@ -13,8 +13,8 @@
 
   const MODS = {
     dub: {
-      name: "더빙 스튜디오", en: "Dub Studio", periods: "3~4차시",
-      phases: [["setup", "장면 준비"], ["words", "표현"], ["write", "대사 쓰기"], ["record", "더빙 녹음"], ["stage", "더빙 무대"], ["compare", "실제 대사 비교"], ["reflect", "성찰일지"]],
+      name: "더빙 스튜디오", en: "Dub Studio", periods: "1~2차시",
+      phases: [["setup", "장면 준비"], ["watch", "영화 감상"], ["script", "스크립트"], ["record", "더빙 녹음"], ["stage", "더빙 감상"], ["vote", "조별 순위"], ["awards", "시상식"], ["reflect", "성찰일지"]],
     },
     trip: {
       name: "여행 박람회", en: "Travel Fair", periods: "4차시",
@@ -30,7 +30,7 @@
       { en: "What are you doing?", ko: "너 뭐 하는 거야?" }, { en: "Watch out!", ko: "조심해!" },
       { en: "Let's get out of here!", ko: "여기서 나가자!" }, { en: "I'm so sorry.", ko: "정말 미안해." },
     ],
-    real: "",
+    real: "", script: "",
   };
   const TRIP_CFG = {
     title: "Sinseo Travel Fair", titleKo: "신서 여행 박람회", budget: 1000, min: 1000, max: 1600, roundMin: 6,
@@ -48,6 +48,23 @@
     "나는 영어 문장이 완벽하지 않아도 내 생각을 전달하려고 시도한다.",
   ];
 
+  /* 스크립트: 한 줄에 "인물: 대사". 빈 줄로 토막을 나눠요. 빈 줄이 없으면 토막 수만큼 고르게 나눠요 */
+  function parseScript(text, segs) {
+    const blocks = [[]];
+    for (const raw of String(text || "").replace(/\r/g, "").split("\n")) {
+      const t = raw.trim();
+      if (!t) { if (blocks[blocks.length - 1].length) blocks.push([]); continue; }
+      const m = t.match(/^([^:：]{1,20})[:：]\s*(.+)$/);
+      if (m) blocks[blocks.length - 1].push({ ch: clean(m[1], 20).replace(/[()]/g, "").trim(), text: clean(m[2], 200) });
+      else if (blocks[blocks.length - 1].length) { const l = blocks[blocks.length - 1]; l[l.length - 1].text = clean(l[l.length - 1].text + " " + t, 240); }
+    }
+    let groups = blocks.filter((b) => b.length);
+    if (groups.length === 1 && segs > 1) { const all = groups[0], n = Math.min(segs, all.length); groups = []; for (let i = 0; i < n; i++) groups.push(all.slice(Math.round((i * all.length) / n), Math.round(((i + 1) * all.length) / n))); }
+    groups = groups.slice(0, 8);
+    const chars = []; for (const g of groups) for (const l of g) if (!chars.includes(l.ch)) chars.push(l.ch);
+    return { segs: groups, chars: chars.slice(0, 6) };
+  }
+
   function freshState(kind, room, cfg) {
     const S = {
       kind, v: 1, room: room || "", phase: "setup", created: Date.now(),
@@ -55,7 +72,7 @@
       teams: TEAM_NAMES.map((n, i) => ({ id: i, name: n, color: TEAM_COLORS[i] })),
       players: {}, wordIndex: 0, quiz: {}, journal: {}, check: { on: false, when: "", ans: {} },
     };
-    if (kind === "dub") Object.assign(S, { roles: {}, scripts: {}, stage: { team: -1, seg: 0 }, votes: {}, matches: {}, predict: {}, voices: {} });
+    if (kind === "dub") Object.assign(S, { roles: {}, scripts: {}, stage: { team: -1, seg: 0 }, votes: {}, best: {}, matches: {}, predict: {}, voices: {} });
     else Object.assign(S, { prods: {}, role: {}, round: 0, endsAt: 0, running: false, visits: {}, offers: [], bought: {}, sales: {}, reasons: {} });
     return S;
   }
@@ -153,7 +170,7 @@
     /* 더빙: 역할 고르기, 토막별 대사 저장, 베스트 대사 투표, 실제 대사와 짝짓기 */
     a_role(p, b) {
       if (this.kind === "trip") { if (this.S.phase !== "make") return { ok: false, msg: "역할은 상품 만들기 시간에 바꿀 수 있어요" }; this.S.role[p.id] = b.role === "seller" ? "seller" : "buyer"; return { ok: true }; }
-      const c = this.S.cfg.chars.indexOf(b.char); if (c < 0) return { ok: false }; this.S.roles[p.id] = this.S.cfg.chars[c]; return { ok: true };
+      const c = this.S.cfg.chars.indexOf(b.char); if (c < 0) return { ok: false, msg: "인물을 다시 골라 주세요" }; this.S.roles[p.id] = this.S.cfg.chars[c]; return { ok: true };
     }
     a_line(p, b) {
       const S = this.S, seg = +b.seg, ch = S.roles[p.id];
@@ -168,7 +185,7 @@
        상태에는 누가 몇 초 녹음했는지만 남고, 소리 파일은 인터넷에 따로 저장하지 않아요 */
     a_voice(p, b) {
       const S = this.S, seg = +b.seg, ch = S.roles[p.id];
-      if (!["write", "record", "stage"].includes(S.phase)) return { ok: false, msg: "지금은 녹음을 보낼 수 없어요" };
+      if (!["script", "record", "stage"].includes(S.phase)) return { ok: false, msg: "지금은 녹음을 보낼 수 없어요" };
       if (!ch) return { ok: false, msg: "먼저 역할을 골라 주세요" };
       if (!(seg >= 0 && seg < S.cfg.segs)) return { ok: false, msg: "토막을 다시 골라 주세요" };
       const id = clean(b.id, 24), n = +b.n, i = +b.i, data = String(b.data || "");
@@ -264,8 +281,30 @@
         return { id: t.id, name: t.name, color: t.color, n, acc: n ? Math.round((100 * ok) / n) : 0 };
       }).sort((a, b) => b.acc - a.acc || b.n - a.n);
     }
+    /* 선생님이 넣은 영화 스크립트 → 토막별 {인물: 대사}. 모든 모둠이 같은 스크립트로 더빙해요 */
+    given() {
+      const S = this.S;
+      if (!String(S.cfg.script || "").trim()) return null;
+      const P = parseScript(S.cfg.script, S.cfg.segs), out = {};
+      P.segs.forEach((g, i) => { const row = (out[i] = {}); for (const l of g) row[l.ch] = row[l.ch] ? row[l.ch] + " " + l.text : l.text; });
+      return out;
+    }
+    teamScript(team) { return this.given() || this.S.scripts[team] || {}; }
+    scriptLines() { const P = parseScript(this.S.cfg.script, this.S.cfg.segs); return P.segs.map((g, i) => g.map((l) => ({ seg: i, ch: l.ch, text: l.text }))).flat(); }
+    /* 조별 순위: 학생 한 명이 우리 모둠을 뺀 가장 잘한 모둠 하나에 투표해요 */
+    teamRank() {
+      const n = {}; for (const v of Object.values(this.S.best || {})) n[v] = (n[v] || 0) + 1;
+      return this.activeTeams().map((t) => ({ id: t.id, name: t.name, color: t.color, votes: n[t.id] || 0, rec: this.voiceCount(t.id) }))
+        .sort((a, b) => b.votes - a.votes || b.rec - a.rec);
+    }
+    a_best(p, b) {
+      const t = +b.team;
+      if (this.S.phase !== "vote") return { ok: false, msg: "지금은 투표 시간이 아니에요" };
+      if (t === p.team || !this.S.teams[t] || !this.members(t).length) return { ok: false, msg: "우리 모둠 말고 다른 모둠에 투표해요" };
+      (this.S.best = this.S.best || {})[p.id] = t; return { ok: true };
+    }
     scriptOf(team) {
-      const S = this.S, sc = S.scripts[team] || {}, out = [];
+      const S = this.S, sc = this.teamScript(team), out = [];
       for (let s = 0; s < S.cfg.segs; s++) for (const ch of S.cfg.chars) { const t = (sc[s] || {})[ch]; if (t) out.push({ key: `${s}:${ch}`, seg: s, ch, text: t }); }
       return out;
     }
@@ -300,9 +339,9 @@
       v.journal = S.journal[pid] || null;
       v.check = S.check.on ? { when: S.check.when, items: CHECK_ITEMS, done: !!(S.check.ans[pid] && S.check.ans[pid].when === S.check.when) } : null;
       if (this.kind === "dub") {
-        v.chars = S.cfg.chars; v.segs = S.cfg.segs; v.role = S.roles[pid] || ""; v.script = S.scripts[p.team] || {};
+        v.chars = S.cfg.chars; v.segs = S.cfg.segs; v.role = S.roles[pid] || ""; v.script = this.teamScript(p.team); v.given = !!this.given();
         v.takenBy = {}; for (const m of this.members(p.team)) if (S.roles[m.id]) (v.takenBy[S.roles[m.id]] = v.takenBy[S.roles[m.id]] || []).push(m.name);
-        if (["write", "record", "stage"].includes(S.phase)) {
+        if (["script", "record", "stage"].includes(S.phase)) {
           v.video = { url: S.cfg.url || "", start: +S.cfg.start || 0, end: +S.cfg.end || 0, segs: S.cfg.segs, dur: +S.cfg.dur || 0 };
           v.voices = {}; for (const [sg, row] of Object.entries(S.voices[p.team] || {})) for (const [c, m] of Object.entries(row)) (v.voices[sg] = v.voices[sg] || {})[c] = { by: m.by, dur: m.dur, at: m.at };
         }
@@ -310,6 +349,8 @@
           v.stage = { team: S.stage.team, seg: S.stage.seg, teamName: S.teams[S.stage.team] ? S.teams[S.stage.team].name : "" };
           if (S.stage.team >= 0 && S.stage.team !== p.team) { v.stageLines = this.scriptOf(S.stage.team); v.myVote = (S.votes[pid] || {})[S.stage.team] || ""; }
         }
+        if (S.phase === "vote") { v.voteTeams = this.activeTeams().filter((t) => t.id !== p.team).map((t) => ({ id: t.id, name: t.name, color: t.color })); v.myBest = (S.best || {})[pid]; if (v.myBest == null) v.myBest = -1; }
+        if (S.phase === "awards") v.rank = this.teamRank().map((r) => ({ id: r.id, name: r.name, color: r.color, votes: r.votes }));
         if (S.phase === "compare") {
           v.real = this.realLines(); v.myMatch = S.matches[pid] || null; v.ours = this.scriptOf(p.team).map((l) => `${l.ch}: ${l.text}`);
           if (S.cfg.link) { v.linkTitle = S.cfg.link.title; v.linkStory = this.linkStory(p.team); v.myPredict = S.predict[pid] || null; }
@@ -347,6 +388,9 @@
       add(`${this.M.name} (${this.M.en})`, S.cfg.title, new Date(S.created).toLocaleString("ko-KR"));
       add();
       if (this.kind === "dub") {
+        add("[조별 순위]"); add("순위", "모둠", "받은 표", "녹음 수");
+        this.teamRank().forEach((r, i) => add(i + 1, r.name, r.votes, r.rec));
+        add();
         add("[모둠 대본]"); add("모둠", "토막", "인물", "대사", "받은 표");
         const tal = this.voteTally();
         for (const t of this.activeTeams()) for (const l of this.scriptOf(t.id)) add(t.name, l.seg + 1, l.ch, l.text, (tal[t.id] || {})[l.key] || 0);
@@ -378,7 +422,7 @@
       return "﻿" + rows.join("\r\n");
     }
   }
-  Studio.MODS = MODS; Studio.DUB_CFG = DUB_CFG; Studio.TRIP_CFG = TRIP_CFG; Studio.CHECK_ITEMS = CHECK_ITEMS; Studio.TRIP_Q = TRIP_Q;
+  Studio.parseScript = parseScript; Studio.MODS = MODS; Studio.DUB_CFG = DUB_CFG; Studio.TRIP_CFG = TRIP_CFG; Studio.CHECK_ITEMS = CHECK_ITEMS; Studio.TRIP_Q = TRIP_Q;
   /* 유튜브 주소 → 소리 끈 채로 넣을 수 있는 주소 */
   Studio.ytEmbed = (url, start, end, mute) => {
     const m = String(url || "").match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/);

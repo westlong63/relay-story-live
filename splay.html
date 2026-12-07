@@ -194,6 +194,32 @@ const R = {
       <div class="learn">${opts(quiz.qi).map((i) => `<button class="opt ${quiz.picked === i ? (i === quiz.qi ? "ok" : "no") : ""}" data-op="${i}">${esc(ex[i].ko)}</button>`).join("")}</div></div>`;
   },
   /* ---------- 더빙 ---------- */
+  watch() {
+    return `<div class="card" style="text-align:center"><h2>🎬 영화 감상</h2><p class="learn" style="font-size:20px;margin:6px 0">${esc(V.title)}</p><p class="dim">${esc(V.titleKo || "")}</p>
+      <p>선생님 화면의 영화 장면을 봐요.<br>누가 나오고, 어떤 기분인지 살펴봐요.</p><div class="dim">등장인물</div>${(V.chars || []).map((c) => `<span class="chip learn">${esc(c)}</span>`).join("")}</div>`;
+  },
+  script() {
+    if (!V.role) return pickRole();
+    let segs = "";
+    for (let s = 0; s < V.segs; s++) {
+      const row = V.script[s] || {};
+      const lines = V.chars.filter((c) => row[c]).map((c) => `<div class="${c === V.role ? "mine" : "other"} learn" ${c === V.role ? 'style="font-size:19px"' : ""}><button class="mini" data-say="${esc(row[c])}">🔊</button> <b>${esc(c)}:</b> ${esc(row[c])}</div>`).join("") || '<div class="other dim">(대사 없음, 몸짓만)</div>';
+      segs += `<div class="seg"><div class="sn">토막 ${s + 1}</div>${lines}</div>`;
+    }
+    return `<div class="card"><h2>📜 영화 스크립트</h2><p class="dim" style="margin:0">나는 <b>${esc(V.role)}</b> 역할이에요. 노란 줄이 내 대사예요. 🔊로 듣고 따라 읽어요.</p>
+      <button class="mini" id="reRole">역할 바꾸기</button></div><div class="card">${V.given ? segs : '<p class="dim">선생님이 스크립트를 아직 넣지 않았어요. 선생님 화면을 봐 주세요.</p>'}</div>`;
+  },
+  vote() {
+    const ts = V.voteTeams || [];
+    return `<div class="card"><h2>🗳️ 조별 순위 투표</h2><p class="dim" style="margin:0">가장 실감 나게 더빙한 모둠 하나를 골라요. 우리 모둠은 빼요. 다시 누르면 바꿀 수 있어요.</p>
+      ${ts.map((t) => `<button class="opt ${V.myBest === t.id ? "ok" : ""}" data-best="${t.id}" style="text-align:left"><b style="color:${t.color}">●</b> ${esc(t.name)}</button>`).join("") || '<p class="dim">투표할 다른 모둠이 없어요.</p>'}
+      <div class="msg" id="bm2">${V.myBest >= 0 ? "투표했어요 ✓ 결과는 시상식에서!" : ""}</div></div>`;
+  },
+  awards() {
+    const rk = V.rank || [], medal = ["🥇", "🥈", "🥉"], place = (r) => 1 + rk.filter((x) => x.votes > r.votes).length, me = rk.find((r) => r.id === V.me.team);
+    return `<div class="card" style="text-align:center"><h2>🏆 시상식</h2>${rk.map((r, i) => `<div style="display:flex;justify-content:space-between;padding:8px 4px;border-bottom:1px dashed var(--frame);${r.id === V.me.team ? "background:#fff7d6" : ""}"><b style="color:${r.color}">${medal[place(r) - 1] || place(r) + "."} ${esc(r.name)}</b><span>${r.votes}표</span></div>`).join("")}
+      ${me ? `<p style="margin-top:10px">우리 모둠은 <b>${place(me)}위</b>! 수고했어요 👏</p>` : ""}</div>`;
+  },
   write() {
     if (!V.role) return pickRole();
     let segs = "";
@@ -222,15 +248,13 @@ const R = {
     }
     return `<div class="card"><h2>🎙️ 더빙 녹음 · ${esc(V.role)}</h2><p class="dim" style="margin:0">토막마다 <b>● 녹음하기</b>를 누르면 3초 뒤 장면이 소리 없이 나와요. 내 인물이 말할 때 대사를 또박또박 말해요. 토막이 끝나면 저절로 멈춰요.</p>
       <div class="wallet"><span>내 녹음</span><b>${done} / ${need}</b></div>
-      <button class="mini" id="reRole">역할 바꾸기</button></div><div class="card">${segs || '<p class="dim">아직 쓴 대사가 없어요.</p>'}</div>`;
+      <button class="mini" id="reRole">역할 바꾸기</button></div><div class="card">${segs || '<p class="dim">스크립트가 없어요. 선생님 화면을 봐 주세요.</p>'}</div>`;
   },
   stage() {
     const st = V.stage || { team: -1 };
-    if (st.team < 0) return `<div class="card"><h2>더빙 무대</h2><p>선생님이 첫 모둠을 고르면 시작해요.</p>${myLines(-1)}</div>`;
-    if (st.team === V.me.team) return `<div class="card" style="box-shadow:0 0 0 3px #ffd23f"><h2>🎬 우리 모둠 차례!</h2><p class="dim" style="margin:0">지금 토막의 내 대사를 크게 읽어요.</p>${myLines(st.seg)}</div>`;
-    const lines = V.stageLines || [];
-    return `<div class="card"><h2>지금 무대: ${esc(st.teamName)}</h2><p class="dim" style="margin:0">가장 좋았던 대사 하나를 눌러 투표해요.</p>
-      <div class="learn">${lines.map((l) => `<button class="opt ${V.myVote === l.key ? "ok" : ""}" data-vote="${esc(l.key)}" style="text-align:left"><b>${esc(l.ch)}:</b> ${esc(l.text)}</button>`).join("") || '<p class="dim">아직 대사가 없어요.</p>'}</div></div>${myLines(-1)}`;
+    if (st.team < 0) return `<div class="card"><h2>🍿 더빙 감상</h2><p>선생님이 첫 모둠을 고르면 시작해요.</p></div>${myLines(-1)}`;
+    if (st.team === V.me.team) return `<div class="card" style="box-shadow:0 0 0 3px #ffd23f"><h2>🎬 우리 모둠 차례!</h2><p class="dim" style="margin:0">녹음이 없는 토막은 내 대사를 크게 말해요.</p>${myLines(st.seg)}</div>`;
+    return `<div class="card" style="text-align:center"><h2>🍿 지금 감상: ${esc(st.teamName)}</h2><p>선생님 화면을 보며 감상해요.<br>어느 모둠이 가장 실감 났는지 기억해 두세요. 조별 순위 투표 때 써요.</p></div>`;
   },
   compare() {
     const m = V.myMatch || {}, real = V.real || [];
@@ -303,7 +327,7 @@ const nextRole = () => { const r = V.round === 1 ? (V.baseRole === "seller" ? "b
 const GEN = () => (V && V.gen ? "-g" + V.gen : ""); /* 선생님이 초기화하면 초안도 새로 */
 function draft(s) { return store.get(`rsl-dub-${room}${GEN()}-${s}`) || ""; }
 function pickRole() {
-  return `<div class="card"><h2>역할 고르기</h2><p class="dim" style="margin:0">모둠 안에서 인물을 하나씩 나눠요. 같은 인물을 둘이 맡으면 대사를 함께 써요.</p>
+  return `<div class="card"><h2>역할 고르기</h2><p class="dim" style="margin:0">모둠 안에서 인물을 하나씩 나눠요. 인물이 모둠 인원보다 적으면 한 인물을 둘이 나눠 맡아요.</p>
     ${V.chars.map((c) => `<button data-char="${esc(c)}" style="text-align:left"><b>${esc(c)}</b> <span class="dim">${(V.takenBy[c] || []).map(esc).join(", ")}</span></button>`).join("")}</div>`;
 }
 function myLines(seg) {
@@ -506,6 +530,7 @@ function bind() {
     await ensurePlayer();
     preview(t, () => { rStat("다 들었어요."); rBtns('<button class="primary" id="rClose2">닫기</button>'); });
   }));
+  document.querySelectorAll("[data-best]").forEach((b) => (b.onclick = () => send("best", { team: +b.dataset.best }, "#bm2")));
   document.querySelectorAll("[data-vote]").forEach((b) => (b.onclick = () => link.send("vote", { team: V.stage.team, key: b.dataset.vote })));
   document.querySelectorAll("[data-sim]").forEach((b) => (b.onclick = () => { predictCard.sim = +b.dataset.sim; document.querySelectorAll("[data-sim]").forEach((x) => x.classList.toggle("on", x === b)); }));
   if ($("#predSend")) $("#predSend").onclick = () => {
