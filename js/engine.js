@@ -1,5 +1,5 @@
 /* Relay Story Live · 수업 진행 엔진 (교사 화면 브라우저 안에서 돌아감)
-   1 오늘의 Topic → 2 단어 학습·퀴즈(모둠 보너스) → 3 릴레이 소설(턴제) → 4 영상 만들기 → 5 함께 보기
+   한 차시 45분: 1 장면 보기(5) → 2 핵심 표현·단어 달리기(7) → 3 이어 쓰기(턴제, 15) → 4 AI 영상(3) → 5 감상·투표·시상(8) → 6 성찰일지(7)
    릴레이 소설: 모둠마다 이야기 하나를 한 명씩 차례로 이어 씁니다. 쓰는 내용은 모둠 친구와 교사 화면에 바로 보여요.
    기본은 자유 이야기. 교사가 사건 카드 모드를 켜면, 사건 파일이 있는 주제는 사건 → 단서 → 용의자 → 범인 밝히기 순서로 써요 (js/clue.js, js/cases.js). */
 (function (global) {
@@ -10,7 +10,7 @@
     { id: "bgm", min: 0.5, name: "배경음악", en: "Background music" },
     { id: "voice_cast", min: 0.7, name: "캐릭터별 목소리", en: "Voice casting" },
   ];
-  const PHASES = ["topic", "words", "write", "video", "watch"];
+  const PHASES = ["topic", "words", "write", "video", "watch", "reflect"];
   const EMOJI = ["clap", "laugh", "wow", "heart"];
 
   const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -470,6 +470,13 @@
         g.picks[pid] = pick; this.bump();
         return { ok: true };
       }
+      if (type === "journal" && b.n != null) { /* 오늘 쓴 영어 문장 옮겨 적기 + 몇 문장 */
+        const text = clean(b.text, 1200), n = Math.max(0, Math.min(99, Math.round(+b.n || 0)));
+        if (!text) return { ok: false, msg: "오늘 쓴 영어 문장을 옮겨 적어 주세요" };
+        if (!n) return { ok: false, msg: "몇 문장인지 세어 적어 주세요" };
+        const is = this.safety(text); if (is.length) return { ok: false, msg: "고쳐 주세요 → " + is.join(", ") };
+        S.journal[pid] = { text, n, at: Date.now() }; this.bump(); return { ok: true };
+      }
       if (type === "journal") {
         const j = { text: clean(b.text, 200), where: clean(b.where, 200), why: clean(b.why, 300), at: Date.now() };
         if (!j.text) return { ok: false, msg: "기억에 남는 영어 문장을 써 주세요" };
@@ -562,17 +569,34 @@
         sleuths: Object.entries(S.sleuth).filter(([pid]) => S.players[pid]).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([pid, n]) => ({ name: S.players[pid].name, n })),
       });
     }
+    /* Obj 2-2: 학생이 오늘 이어 쓰기에서 쓴 영어 문장 (같은 문장은 한 번) */
+    sentencesOf(pid) {
+      const list = [], seen = new Set();
+      for (const st of this.S.stories) for (const e of st.episodes) if (e.pid === pid) for (const sc of e.scenes)
+        for (const ln of String(sc.text).split(/\n+/)) {
+          const t = ln.replace(/^[^:]{1,20}:\s*/, "").replace(/\b(Mr|Mrs|Ms|Dr|St)\./g, "$1#").replace(/([.!?]+["”']?)\s+/g, "$1\n");
+          for (let x of t.split(/\n+/)) { x = x.replace(/#/g, ".").trim(); if (!/[A-Za-z]{2,}|^I\b/.test(x)) continue; const k = x.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); if (!seen.has(k)) { seen.add(k); list.push(x.slice(0, 160)); } }
+        }
+      return { total: list.length, list };
+    }
+    sentenceStats() {
+      const ps = Object.values(this.S.players), rows = ps.map((p) => { const x = this.sentencesOf(p.id), j = this.S.journal[p.id]; return { p, total: x.total, jn: j && j.n != null ? j.n : null, two: Math.max(x.total, (j && j.n) || 0) >= 2 }; });
+      return { rows, avg: ps.length ? Math.round((10 * rows.reduce((a, r) => a + r.total, 0)) / ps.length) / 10 : 0, two: rows.filter((r) => r.two).length, n: ps.length, sent: Object.keys(this.S.journal).length };
+    }
     /* ---------- 포트폴리오용 내려받기 (CSV, 엑셀에서 바로 열려요) ---------- */
     csv() {
       const S = this.S, rows = [], q = (x) => `"${String(x == null ? "" : x).replace(/"/g, '""')}"`, add = (...r) => rows.push(r.map(q).join(","));
       const tn = (t) => (S.teams[t] ? S.teams[t].name : ""), T = this.topic();
       add("릴레이 소설 (Relay Story)", T.title, T.ko || "", new Date(S.created).toLocaleString("ko-KR")); add();
+      { const st = this.sentenceStats(); add("[영어 문장 수 · Obj 2-2] 앱 기록 = 이어 쓰기에서 쓴 문장 (같은 문장은 한 번)"); add("닉네임", "모둠", "앱 기록 문장", "성찰일지에 적은 문장 수", "두 문장 이상");
+        for (const r of st.rows.sort((a, b) => a.p.team - b.p.team)) add(r.p.name, tn(r.p.team), r.total, r.jn == null ? "" : r.jn, r.two ? "O" : "X");
+        if (st.n) add("평균", "", st.avg, "", `${st.two}/${st.n}명`); add(); }
       add("[모둠 이야기]"); add("모둠", "화", "쓴 학생", "제목", "장면", "영어", "우리말 자막", "미션 단어 사용");
       for (const st of S.stories) for (const e of st.episodes) e.scenes.forEach((sc, i) => add(tn(st.team), e.k + 1, e.writer, i ? "" : e.title, i + 1, sc.text, sc.ko, i ? "" : `${e.used.length}/${e.mission.length}`));
       add(); add("[단어 게임]"); add("닉네임", "모둠", "푼 문제", "한 번에 맞힘");
       for (const p of Object.values(S.players)) { const as = Object.values(p.answers || {}); add(p.name, tn(p.team), as.length, as.filter((a) => a.ok).length); }
-      add(); add("[성찰일지]"); add("닉네임", "모둠", "기억에 남는 영어 문장", "그 문장을 쓴 상황", "기억에 남은 이유");
-      for (const [pid, j] of Object.entries(S.journal)) { const p = S.players[pid]; if (p) add(p.name, tn(p.team), j.text, j.where, j.why); }
+      add(); add("[성찰일지]"); add("닉네임", "모둠", "오늘 쓴 영어 문장", "몇 문장", "그 문장을 쓴 상황", "기억에 남은 이유");
+      for (const [pid, j] of Object.entries(S.journal)) { const p = S.players[pid]; if (p) add(p.name, tn(p.team), j.text, j.n == null ? "" : j.n, j.where || "", j.why || ""); }
       add(); add("[자신감 자가평가 (1 전혀 아니다 ~ 4 매우 그렇다)]"); add("닉네임", "모둠", "시점", ...Engine.CHECK_ITEMS);
       for (const [pid, c] of Object.entries(S.check.ans)) { const p = S.players[pid]; if (p) add(p.name, tn(p.team), c.when, ...c.a); }
       return "\ufeff" + rows.join("\r\n");
@@ -637,6 +661,9 @@
         out.myStory = mine ? mine.id : null;
         /* 성찰일지에서 고를 수 있게 내가 쓴 영어 문장을 모아 보내요 */
         out.mineLines = [];
+      }
+      if (S.phase === "reflect") { const x = this.sentencesOf(pid); out.mine = x.list; out.myCount = x.total; }
+      if (S.phase === "watch") {
         for (const st of S.stories) for (const e of st.episodes) if (e.pid === pid) for (const sc of e.scenes) for (const ln of String(sc.text).split(/\n+/)) { const t = ln.replace(/^[^:]{1,20}:\s*/, "").trim(); if (t && out.mineLines.length < 10) out.mineLines.push(t.slice(0, 160)); }
       }
       return out;
