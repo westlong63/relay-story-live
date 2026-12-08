@@ -88,7 +88,8 @@
   };
   P.steps = function () { return (this.api.steps && this.api.steps()) || []; };
   P.chances = function () { const st = this.steps(), e = this.st.earned || 0, got = st.filter((x) => e >= x).length; return { got, next: st[got] || null, prev: got ? st[got - 1] : 0, max: st.length }; };
-  P.speed = function () { return Math.min(135, 64 + this.lapsRun * 12) * (this.fever > 0 ? 1.25 : 1); };
+  /* 달릴수록 조금씩 빨라져요: 한 바퀴(4000)마다 +14, 최대 140 (다시 출발하면 처음 속도) */
+  P.speed = function () { return Math.min(140, 64 + (this.cam / LAP) * 14) * (this.fever > 0 ? 1.25 : 1); };
   P.alt = function () { return this.jumpT >= 0 ? Math.sin((this.jumpT / JUMP_T) * Math.PI) * 20 : 0; }; /* 점프 높이 (게임 칸) */
   P.add = function (pts, label, lane) {
     const v = Math.round(pts * (this.fever > 0 ? 2 : 1));
@@ -176,7 +177,7 @@
     if (Math.floor(this.cam / LAP) > Math.floor(prev / LAP)) {
       this.st.laps++; this.lapsRun++; this.goalT = 2.4; this.halfDone = false; this.api.sfx("rare"); this.add(200, "신서중 도착!", 1); this.api.score({ kind: "goal" });
       this.confetti(80); this.flash("#ffffff", 0.5, 0.35);
-      this.el.over.innerHTML = `<div class="rgoal pxt">🏫 SINSEO MIDDLE SCHOOL<br><span>신서중 정문 도착! 다음 달리기는 더 빨라요</span></div>`;
+      this.el.over.innerHTML = `<div class="rgoal pxt">🏫 SINSEO MIDDLE SCHOOL<br><span>신서중 정문 도착! 점점 더 빨라져요</span></div>`;
       setTimeout(() => { if (this.mode === "run") this.el.over.innerHTML = ""; }, 2200);
     }
     /* 중간 지점 */
