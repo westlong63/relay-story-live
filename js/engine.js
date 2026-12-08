@@ -696,13 +696,12 @@
       pick: needPick ? (j + round) % 2 : null,
     };
   };
-  /* 단어 게임 문제: 뜻의 문 → 강세 달걀 → 듣고 고르기 → 철자 퍼즐 → 빈칸 */
+  /* 단어 게임 문제: 뜻의 문 → 듣고 고르기 → 철자 퍼즐 → 빈칸 */
   Engine.game = function (T) {
     const W = T.words, rnd = seeded(W.length * 7 + W[0].word.length + W[W.length - 1].word.length), qs = [];
     const pick3 = (w, f) => shuffle(W.filter((x) => x !== w), rnd).slice(0, 3).map(f);
     W.forEach((w, i) => qs.push({ id: "d" + i, kind: "door", w: i, prompt: w.word, options: shuffle([w.ko, ...pick3(w, (x) => x.ko)], rnd), answer: w.ko }));
-    W.map((w, i) => ({ w, i, parts: String(w.syl || "").split("-") })).filter((x) => x.parts.length >= 2 && x.parts.some((p) => /[A-Z]/.test(p)) && x.parts.join("").toLowerCase() === x.w.word.toLowerCase())
-      .sort((a, b) => (/[A-Z]/.test(a.parts[0]) ? 1 : 0) - (/[A-Z]/.test(b.parts[0]) ? 1 : 0) || a.i - b.i).slice(0, 4).sort((a, b) => a.i - b.i).forEach(({ w, i, parts }) => qs.push({ id: "e" + i, kind: "egg", w: i, prompt: w.word, options: parts.map((p) => p.toLowerCase()), answer: String(parts.findIndex((p) => /[A-Z]/.test(p))) }));
+    /* 강세 문제(달걀)는 뺐어요 (2026-12-08, 너무 자세해서) */
     shuffle(W.map((w, i) => i), rnd).slice(0, 2).forEach((i) => { const w = W[i]; qs.push({ id: "l" + i, kind: "listen", w: i, prompt: w.word, options: shuffle([w.word, ...pick3(w, (x) => x.word)], rnd), answer: w.word }); });
     W.map((w, i) => ({ w, i })).filter((x) => /^[a-z]{3,8}$/.test(x.w.word)).sort((a, b) => a.w.word.length - b.w.word.length).slice(0, 3)
       .forEach(({ w, i }) => { let tiles = shuffle(w.word.split(""), rnd); if (tiles.join("") === w.word) tiles = tiles.reverse(); qs.push({ id: "s" + i, kind: "spell", w: i, prompt: w.ko, emoji: w.emoji || "", options: tiles, answer: w.word }); });
