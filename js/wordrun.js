@@ -46,7 +46,7 @@
     this.stage.addEventListener("pointerup", (e) => { if (sy == null || e.target.closest("button")) return; const dy = e.clientY - sy, dx = e.clientX - sx; sy = null; if (Math.abs(dy) > 24 && Math.abs(dy) > Math.abs(dx)) this.key(dy < 0 ? "up" : "down"); else this.key("jump"); });
     this.onKey = (e) => { if (!this.root.isConnected) return document.removeEventListener("keydown", this.onKey); const k = { ArrowUp: "up", ArrowDown: "down", " ": "jump", Spacebar: "jump" }[e.key]; if (k && !/INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || "")) { e.preventDefault(); this.key(k); } };
     document.addEventListener("keydown", this.onKey);
-    this.showStart();
+    if (this.st.laps >= 1) this.finish(true); else this.showStart();
     this.last = 0;
     const loop = (t) => {
       if (!this.cv.isConnected) { document.removeEventListener("keydown", this.onKey); return; }
@@ -88,8 +88,8 @@
   };
   P.steps = function () { return (this.api.steps && this.api.steps()) || []; };
   P.chances = function () { const st = this.steps(), e = this.st.earned || 0, got = st.filter((x) => e >= x).length; return { got, next: st[got] || null, prev: got ? st[got - 1] : 0, max: st.length }; };
-  /* 정문까지 가는 동안 점점 빨라져요: 출발 64 → 정문 앞 120 */
-  P.speed = function () { return (64 + Math.min(1, this.cam / LAP) * 56) * (this.fever > 0 ? 1.25 : 1); };
+  /* 정문까지 가는 동안 점점 빨라져요: 출발 60 → 정문 앞 160 (4분의 1마다 SPEED UP) */
+  P.speed = function () { return (60 + Math.min(1, this.cam / LAP) * 100) * (this.fever > 0 ? 1.25 : 1); };
   P.alt = function () { return this.jumpT >= 0 ? Math.sin((this.jumpT / JUMP_T) * Math.PI) * 20 : 0; }; /* 점프 높이 (게임 칸) */
   P.add = function (pts, label, lane) {
     const v = Math.round(pts * (this.fever > 0 ? 2 : 1));
@@ -152,7 +152,7 @@
   /* ---------- 움직임 ---------- */
   P.tick = function (dt, t) {
     const left = this.api.left();
-    if (left != null && left <= 0 && this.mode !== "over-time") {
+    if (left != null && left <= 0 && this.mode !== "over-time" && this.mode !== "done") {
       this.mode = "over-time"; this.el.banner.innerHTML = ""; this.el.signs.innerHTML = "";
       this.el.over.innerHTML = `<div class="rbox"><div class="pxt" style="font-size:26px">⏰ TIME UP!</div><div style="margin:6px 0">달리기 끝! 선생님 화면에서 우리 모둠 순위 확인</div><div class="pxt" style="font-size:22px">⭐ ${this.st.earned.toLocaleString()} · 완주 ${this.st.laps}번</div></div>`;
     }
@@ -178,6 +178,9 @@
       this.st.laps++; this.lapsRun++; this.goalT = 2.4; this.halfDone = false; this.api.sfx("rare"); this.add(200, "신서중 도착!", 1); this.api.score({ kind: "goal" });
       this.confetti(80); this.flash("#ffffff", 0.5, 0.35); this.finish(); return;
     }
+    /* 빨라질 때마다 알려 줘요 */
+    const q0 = Math.floor((prev % LAP) / (LAP / 4)), q1 = Math.floor((this.cam % LAP) / (LAP / 4));
+    if (q1 > q0) { this.pop(`SPEED UP! ×${(this.speed() / 60).toFixed(1)}`, 0, "big"); this.api.sfx("tick"); }
     /* 중간 지점 */
     if (!this.halfDone && this.cam % LAP >= HALF && prev % LAP < HALF) { this.halfDone = true; this.api.sfx("catch"); this.add(20, "중간 지점!", 0); this.burst(PX0 * K + 30, 40, CONF, 18, 110); }
     const W = this.LW || 260, ahead = this.cam + W + 40;
@@ -301,16 +304,16 @@
     } else { s.wrong++; this.api.sfx("miss"); this.pop("철자 순서가 달라요", o.lane); }
     this.renderSpell();
   };
-  /* 정문에 도착하면 그 판은 끝 */
-  P.finish = function () {
-    const dist = Math.round(LAP / 10);
-    this.mode = "done"; this.mag = 0; this.fever = 0; this.trail.length = 0; this.st.best = Math.max(this.st.best || 0, dist); this.api.score(); this.hud();
+  /* 정문에 한 번 도착하면 단어 달리기 끝 (시간이 남아도 다시 달리지 않아요) */
+  P.finish = function (again) {
+    this.mode = "done"; this.mag = 0; this.fever = 0; this.trail.length = 0; this.objs = []; this.gate = null; this.spell = null;
+    this.st.best = Math.max(this.st.best || 0, Math.round(LAP / 10)); if (!again) this.api.score(); this.hud(); this.renderSpell();
     this.el.banner.innerHTML = ""; this.el.signs.innerHTML = "";
-    this.el.over.innerHTML = `<div class="rbox"><div class="pxt" style="font-size:24px;color:var(--navy)">🏫 FINISH!</div>
-      <div style="margin:6px 0">신서중 정문 도착! 이번 점수 <b class="pxt">⭐ ${this.runPts}</b></div>
-      ${this.chances().max ? `<div style="margin:0 0 6px">🎁 찬스 카드 <b class="pxt">${this.chances().got}/${this.chances().max}</b></div>` : ""}
-      <div class="dim" style="margin-bottom:8px">완주 ${this.st.laps}번 · 모은 점수는 그대로</div><button class="go pxt" data-go="1">↻ 처음부터 다시</button></div>`;
-    this.el.over.querySelector("[data-go]").onclick = () => { this.el.over.innerHTML = ""; this.reset(false); this.last = 0; };
+    this.el.over.innerHTML = `<div class="rbox"><div class="pxt" style="font-size:26px;color:var(--navy)">🏁 FINISH!</div>
+      <div style="margin:6px 0">신서중 정문 도착! 단어 달리기 끝</div>
+      <div class="pxt" style="font-size:22px">⭐ ${(this.st.earned || 0).toLocaleString()}</div>
+      ${this.chances().max ? `<div style="margin:6px 0 0">🎁 찬스 카드 <b class="pxt">${this.chances().got}/${this.chances().max}</b></div>` : ""}
+      <div class="dim" style="margin-top:8px">선생님 화면에서 순위를 확인해요</div></div>`;
   };
   P.hit = function () {
     this.hearts--; this.inv = 1.3; this.hurtT = 0.45; this.shake = 0.3; this.combo = 0; this.kb = 16; this.api.sfx("miss");
