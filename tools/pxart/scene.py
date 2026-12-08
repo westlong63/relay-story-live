@@ -202,11 +202,11 @@ def banner(w, h, blue=True, icon="book"):
     ink = "#ffffff" if blue else "#2560d6"
     cx = w // 2
     if icon == "book":
-        m = text_mask("RSL", F7, 8)
+        m = text_mask("CAU", F7, 8)
         m2 = np.rot90(m, -1)
         c.mask_paint(m2, ink, cx - m2.shape[1] // 2, h // 2 - m2.shape[0] // 2)
     else:
-        m = text_mask("ABC", F7, 8)
+        m = text_mask("SINSEO", F7, 8)
         m2 = np.rot90(m, -1)
         c.mask_paint(m2, ink, cx - m2.shape[1] // 2, h // 2 - m2.shape[0] // 2)
     return c
