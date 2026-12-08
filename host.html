@@ -483,7 +483,7 @@ function bigCard(w, i, n) {
   const ex = esc(w.ex).replace(new RegExp("\\b(" + reEsc(w.word) + "\\w*)", "i"), "<mark>$1</mark>");
   return `<div class="dim" style="font-size:19px">${n ? `단어 ${i + 1} / ${n} · ` : ""}2022 기본 어휘(중학교) · ${esc(w.pos || "")}</div>
     <div style="display:flex;align-items:center;gap:22px"><div class="wemo">${esc(w.emoji || "")}</div><div>
-      <div class="word">${esc(w.word)}</div>${w.syl && w.syl.includes("-") ? `<div class="syl">${sylHtml(w)} <span class="dim" style="font-size:17px">빨간 부분을 세게</span></div>` : ""}</div></div>
+      <div class="word">${esc(w.word)}</div></div></div>
     <div class="ko">${esc(w.ko)}</div>
     ${w.hook ? `<div class="hook">💡 기억 팁 · ${esc(w.hook)}</div>` : ""}
     <div class="ex">${ex}</div>${w.exKo ? `<div class="exko">${esc(w.exKo)}</div>` : ""}`;
