@@ -140,7 +140,6 @@
   <button class="step" data-p="write"><span class="n">3</span>이어 쓰기</button>
   <button class="step" data-p="video"><span class="n">4</span>AI 영상</button>
   <button class="step" data-p="watch"><span class="n">5</span>감상·시상</button>
-  <button class="step" data-p="reflect"><span class="n">6</span>성찰일지</button>
   <span class="sp"></span>
   <span class="meta"><span id="count" class="dim"></span><span class="code" id="codeTop"></span><span id="mode" class="badge"></span><a class="homeBtn" id="homeBtn" href="index.html">🏠 처음</a><button class="hbtn reset" id="btnResetTop">↺ 초기화</button><button class="hbtn" id="btnMenu">⚙ 메뉴</button></span>
 </header>
@@ -265,7 +264,7 @@ function download() {
   a.href = URL.createObjectURL(blob); a.download = `릴레이소설_${E.S.room}_${new Date().toISOString().slice(0, 10)}.csv`; a.click();
 }
 $("#btnMenu").onclick = (e) => TeacherUI.menu(e.currentTarget, [
-  { label: "⬇ 결과 내려받기 <span class='dim' style='font-size:13px'>이야기·성찰일지·자가평가</span>", fn: download },
+  { label: "⬇ 결과 내려받기 <span class='dim' style='font-size:13px'>이야기·문장 수·자가평가</span>", fn: download },
   { seg: { label: "자신감 자가평가 (학생 디벗에 3문항)", value: E.S.check.on ? E.S.check.when : "", options: [["", "끄기"], ["시작 전", "시작 전"], ["중간", "중간"], ["끝", "끝"]], fn: (v) => act({ action: "check", on: !!v, when: v }) } },
   { sep: true },
   { label: "🔒 실명·금지어 설정", fn: safetyModal },
@@ -285,7 +284,8 @@ $("#btnResetTop").onclick = () => {
   TeacherUI.reset(opts);
 };
 /* ---------- 아래 이동 막대 ---------- */
-const PH = ["topic", "words", "write", "video", "watch", "reflect"], PH_NAME = { topic: "장면 보기", words: "핵심 표현", write: "이어 쓰기", video: "AI 영상", watch: "감상·시상", reflect: "성찰일지" };
+/* 성찰일지는 활동지로 (2026-12-08, 서경) */
+const PH = ["topic", "words", "write", "video", "watch"], PH_NAME = { topic: "장면 보기", words: "핵심 표현", write: "이어 쓰기", video: "AI 영상", watch: "감상·시상", reflect: "성찰일지" };
 /* 안내 줄 앞에 "N단계 · M분" (한 차시 45분) */
 const PH_MIN = { topic: 5, words: 7, write: 15, video: 3, watch: 8, reflect: 7 };
 { const g0 = TeacherUI.guide; TeacherUI.guide = (line, say) => { const i = V ? PH.indexOf(V.phase) : -1; return g0((i >= 0 ? `<b>${i + 1}단계 · ${PH_MIN[PH[i]]}분</b> · ` : "") + line, say); }; }
