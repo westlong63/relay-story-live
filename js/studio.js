@@ -27,14 +27,15 @@
   /* 기본값: 교사가 준비 화면에서 바꿔요. 예시 대본은 연습용이에요 (실제 수업은 고른 장면에 맞춰 영어 대본을 넣어요).
      ___ 가 들어간 줄은 빈칸이에요. 학생이 핵심 표현으로 그 대사를 만들어요 */
   const DUB_CFG = {
-    title: "Our Scene", titleKo: "우리 장면", url: "", start: 0, end: 0, segs: 4, chars: ["A", "B"],
+    preset: "king", title: "The King's Warden", titleKo: "왕과 사는 남자", url: "https://www.youtube.com/shorts/RSQKhMl4fu8", watchUrl: "https://www.youtube.com/watch?v=0YOt3CdzZp8",
+    start: 0, end: 0, segs: 3, chars: ["Danjong", "Myeonghoe"],
     exprs: [
-      { en: "No way!", ko: "말도 안 돼!" }, { en: "I can't believe it.", ko: "믿을 수가 없어." },
-      { en: "What are you doing?", ko: "너 뭐 하는 거야?" }, { en: "Watch out!", ko: "조심해!" },
-      { en: "Let's get out of here!", ko: "여기서 나가자!" }, { en: "I'm so sorry.", ko: "정말 미안해." },
+      { en: "You are not a king anymore.", ko: "너는 더 이상 왕이 아니다." }, { en: "I'm not afraid of you.", ko: "나는 당신이 두렵지 않소." },
+      { en: "How dare you!", ko: "감히!" }, { en: "Leave my people alone.", ko: "내 백성들은 건드리지 마시오." },
+      { en: "I will protect them.", ko: "내가 그들을 지키겠소." }, { en: "We will see.", ko: "두고 보자." },
     ],
     real: "",
-    script: "A: Hey! What are you doing here?\nB: ___\n\nA: Watch out! It's coming this way!\nB: No way!\n\nA: ___\nB: I'm so sorry. It was my fault.\n\nA: Let's get out of here!\nB: ___",
+    script: "Myeonghoe: You are not a king anymore, Nosan-gun.\nDanjong: ___\n\nMyeonghoe: Eat your food and stay quiet.\nDanjong: I'm not afraid of you.\nMyeonghoe: ___\n\nDanjong: ___\nMyeonghoe: We will see.",
   };
   /* 대사 만들기에서 모둠이 뽑는 카드. 감상할 때 다른 모둠이 맞혀요 */
   const EMO = [

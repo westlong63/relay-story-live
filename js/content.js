@@ -1,4 +1,4 @@
-/* Relay Story Live · 수업 내용 (주제 36개, 단어, 글쓰기 힌트, 반전 카드, 금지어)
+/* Relay Story Live · 수업 내용 (주제 36개 + 왕과 사는 남자 8개, 단어, 글쓰기 힌트, 반전 카드, 금지어)
    단어는 모두 2022 개정 영어과 교육과정 [별책14] 기본 어휘 목록의 ** 표시(중학교 권장) 단어입니다.
    선생님은 아무것도 만들 필요가 없어요. 교사 화면이 아직 안 한 주제를 계절에 맞춰 자동으로 골라 줍니다.
 
@@ -491,6 +491,57 @@ window.RSL_CONTENT = (function () {
   ];
 
   /* ---------- 글쓰기 힌트 ---------- */
+  /* 👑 영화 '왕과 사는 남자' 인물로 쓰는 주제 (2026-12-08, 서경)
+     인물은 단종·엄흥도·한명회로 고정하고, 🎲 다른 주제는 이 상황들 가운데서 골라요.
+     단어·예문은 원래 주제 것을 그대로 써요 (예문 소리 파일과 맞아야 해요) */
+  const KING_URL = "https://www.youtube.com/watch?v=0YOt3CdzZp8"; /* 왕과 사는 남자 3분 요약 */
+  const KING_CHARS = {
+    Narrator: { gender: "n" },
+    Danjong: { gender: "m", look: "teenage Joseon king, white hanbok, black topknot", color: "#f2f2f2" },
+    Heungdo: { gender: "m", look: "kind middle-aged village chief, brown hanbok, straw hat", color: "#c8955a" },
+    Myeonghoe: { gender: "m", look: "strict royal official, dark red robe, black gat hat", color: "#b0413e" },
+  };
+  const K = (base, o) => {
+    const b = topics.find((t) => t.id === base);
+    return Object.assign({}, b, { genre: "왕과 사는 남자", king: true, months: [], characters: JSON.parse(JSON.stringify(KING_CHARS)),
+      scene: { kind: "movie", url: KING_URL, start: 0, end: 0, text: "" } }, o);
+  };
+  const kingTopics = [
+    K("lunch", { id: "k_feast", title: "Who Stole the King's Dinner?", ko: "임금님 밥상 도둑을 찾아라",
+      seed: "The villagers cook a special dinner for Danjong. But it disappears from the kitchen!",
+      seedKo: "마을 사람들이 단종을 위해 특별한 저녁상을 차렸는데, 부엌에서 감쪽같이 사라졌어요!",
+      screens: ["Heungdo stands in the dark kitchen.", "Danjong looks at footprints on the floor.", "A tiger runs into the forest with a bag.", "Danjong and Heungdo eat together in the house."] }),
+    K("time", { id: "k_time", title: "Danjong in Seoul, 2026", ko: "2026년 서울에 온 단종",
+      seed: "One night, Danjong and Heungdo fall through time. They wake up in Seoul in 2026!",
+      seedKo: "어느 밤, 단종과 엄흥도가 시간을 건너 2026년 서울에서 눈을 떠요!",
+      screens: ["Danjong and Heungdo stand on a busy street.", "Danjong looks at a phone in the store.", "Myeonghoe follows them on the subway.", "Danjong and Heungdo smile in the park."] }),
+    K("super", { id: "k_power", title: "A Superpower Until Midnight", ko: "자정까지만 초능력",
+      seed: "Danjong wakes up with a superpower, but it only lasts until midnight.",
+      seedKo: "단종이 아침에 눈을 떠 보니 초능력이 생겼어요. 그런데 자정까지만이에요.",
+      screens: ["Danjong flies over the village.", "Heungdo looks up at the sky.", "Myeonghoe sends soldiers to the mountain.", "Danjong and Heungdo watch the moon."] }),
+    K("wish", { id: "k_wish", title: "Three Wishes for the King", ko: "임금님의 세 가지 소원",
+      seed: "Heungdo finds an old lamp by the river. A genie comes out and gives Danjong three wishes.",
+      seedKo: "엄흥도가 강가에서 낡은 등잔을 찾았어요. 지니가 나와 단종에게 세 가지 소원을 들어준대요.",
+      screens: ["Heungdo finds a lamp by the river.", "A big blue genie appears in the house.", "Danjong thinks about his wish.", "The village people dance together."] }),
+    K("game", { id: "k_game", title: "Trapped in a Video Game", ko: "게임 속에 갇힌 단종",
+      seed: "Danjong and Heungdo wake up inside a video game. The last boss is Myeonghoe!",
+      seedKo: "단종과 엄흥도가 게임 속에서 눈을 떠요. 마지막 보스는 한명회예요!",
+      screens: ["Danjong and Heungdo stand in a strange world.", "Heungdo jumps over a big rock.", "Myeonghoe waits at the castle gate.", "Danjong holds a gold key."] }),
+    K("snow", { id: "k_snow", title: "Snow Day Rescue", ko: "눈 오는 날 구조 작전",
+      seed: "Heavy snow falls on the village. Danjong and Heungdo must help a lost little kid get home.",
+      seedKo: "마을에 큰 눈이 내려요. 단종과 엄흥도는 길 잃은 아이를 집에 데려다줘야 해요.",
+      screens: ["A little kid cries in the snow.", "Danjong and Heungdo walk in the forest.", "A tiger looks at them from the mountain.", "The kid hugs her mom at home."] }),
+    K("treasure", { id: "k_map", title: "The Secret Map", ko: "비밀 지도",
+      seed: "Heungdo finds a secret map in an old box. It shows a way out of the village.",
+      seedKo: "엄흥도가 낡은 상자에서 비밀 지도를 찾았어요. 마을을 빠져나가는 길이 그려져 있어요.",
+      screens: ["Heungdo opens an old box.", "Danjong reads the map by the fire.", "Myeonghoe's soldiers stand at the river.", "Danjong and Heungdo look at the sea."] }),
+    K("sports", { id: "k_sports", title: "Village Sports Day", ko: "마을 운동회",
+      seed: "The village has a sports day. Danjong's team plays against Myeonghoe's soldiers!",
+      seedKo: "마을 운동회가 열려요. 단종네 팀이 한명회의 군사들과 시합을 해요!",
+      screens: ["The village people run in the field.", "Myeonghoe laughs at Danjong's team.", "Heungdo falls down in the race.", "Danjong's team cheers together."] }),
+  ];
+  topics.push(...kingTopics);
+
   const hints = {
     /* 라운드 위치별 안내 */
     flow: {
