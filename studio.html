@@ -144,7 +144,7 @@ $("#steps").innerHTML = M.phases.map(([p, n], i) => `<button class="step" data-p
 const G = (line, say) => { const i = M.phases.findIndex((x) => x[0] === (E && E.S.phase)), m = M.mins && M.mins[i]; return TeacherUI.guide((m ? `<b>${M.nums[i]}단계 · ${m}분</b> · ` : "") + line, say); };
 document.querySelectorAll(".step").forEach((b) => (b.onclick = () => act({ action: "phase", phase: b.dataset.p })));
 const loadList = (k) => { try { return JSON.parse(store.get(k) || "[]"); } catch (e) { return []; } };
-const CFG_KEY = "rsl-studio-cfg-" + KIND;
+const CFG_KEY = "rsl-studio-cfg-" + KIND + (KIND === "dub" ? "-2" : ""); /* -2: 2026-12-08 왕과 사는 남자 기본 장면 */
 
 async function boot() {
   let room = P.get("r") || (DEMO ? null : store.get("rsl-host-room-" + KIND));
@@ -517,19 +517,21 @@ function dock() {
   const on = KIND === "dub" && (["watch", "script", "record", "stage"].includes(ph) || (ph === "setup" && !!(c.url || localVideo)));
   d.hidden = !on; d.classList.toggle("small", ph === "script" || ph === "record" || ph === "setup");
   if (!on) { if (d.dataset.key) { stopDub(); if (dockP) dockP.destroy(); dockP = null; d.innerHTML = ""; d.dataset.key = ""; } return; }
-  const mute = !(ph === "watch" || ph === "script" || ph === "setup"), id = DubPlay.ytId(c.url), key = [localVideo || id, c.start, c.end, mute].join("|");
+  /* 장면 보기는 따로 넣은 요약 영상이 있으면 그것으로 (더빙은 짧은 장면으로) */
+  const sum = ph === "watch" && c.watchUrl && !localVideo, vUrl = sum ? c.watchUrl : c.url, st = sum ? 0 : c.start, en = sum ? 0 : c.end;
+  const mute = !(ph === "watch" || ph === "script" || ph === "setup"), id = DubPlay.ytId(vUrl), key = [localVideo || id, st, en, mute].join("|");
   if (d.dataset.key === key) return;
   stopDub(); if (dockP) dockP.destroy(); dockP = null;
   d.dataset.key = key;
-  const cap = ph === "setup" ? "🔊 고른 장면 미리 보기" : mute ? "🔇 소리 없이 보는 장면" : "🔊 소리를 켜고 영화 장면 보기";
+  const cap = ph === "setup" ? "🔊 고른 장면 미리 보기" : mute ? "🔇 소리 없이 보는 장면" : sum ? "🔊 소리를 켜고 요약 영상 보기" : "🔊 소리를 켜고 영화 장면 보기";
   d.innerHTML = `<div class="stagebox" id="dockBox"><div class="none">${localVideo || id ? "영상을 불러오는 중…" : `장면 영상을 '장면 준비'에서 넣으면 여기에 나와요.<br>넣지 않았다면 다른 창에서 ${mute ? "소리를 끄고 " : ""}틀어 주세요.`}</div></div><div class="dockcap" id="dockCap">${cap}</div>`;
   const box = $("#dockBox"), mine = () => d.dataset.key === key;
-  const got = (p) => { if (!mine()) return p.destroy(); dockP = p; watchDur(p, key); };
+  const got = (p) => { if (!mine()) return p.destroy(); dockP = p; if (!sum) watchDur(p, key); };
   if (localVideo) DubPlay.videoPlayer(box, localVideo, { mute, controls: true }).then(got);
-  else if (id) DubPlay.ytPlayer(box, id, { mute, controls: true, start: c.start, end: c.end }).then(got).catch((e) => {
+  else if (id) DubPlay.ytPlayer(box, id, { mute, controls: true, start: st, end: en }).then(got).catch((e) => {
     if (!mine()) return;
     if (/막혀|찾을 수 없/.test(e.message)) { box.innerHTML = `<div class="none">${esc(e.message)}<br>다른 장면을 골라 주세요.</div>`; return; }
-    const src = ST.ytEmbed(c.url, c.start, c.end, mute);
+    const src = ST.ytEmbed(vUrl, st, en, mute);
     box.innerHTML = `<iframe src="${esc(src)}" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>`;
     $("#dockCap").innerHTML = `${cap} <b>· 유튜브 조종이 막혀 있어 녹음한 더빙은 영상 없이 소리만 틀어요</b>`;
   });
@@ -597,7 +599,8 @@ function pickPreset(id) {
   const x = (window.RSL_DUB_SCENES || []).find((p) => p.id === id); if (!x) return;
   const S = E.S, used = Object.keys(S.scripts).length || Object.keys(S.voices || {}).length;
   if (used && !confirm(`이미 학생들의 녹음이 있어요. 장면을 '${x.titleKo}'(으)로 바꿀까요?`)) return;
-  const cfg = { preset: x.id, title: x.title, titleKo: x.titleKo, url: x.url, start: x.start || 0, end: x.end || 0, dur: 0, segs: x.segs, chars: x.chars.slice(), script: "" };
+  const cfg = { preset: x.id, title: x.title, titleKo: x.titleKo, url: x.url, watchUrl: x.watchUrl || "", start: x.start || 0, end: x.end || 0, dur: 0, segs: x.segs, chars: x.chars.slice(), script: x.script || "" };
+  if (x.exprs) cfg.exprs = JSON.parse(JSON.stringify(x.exprs));
   const wasLinked = !!S.cfg.link; if (wasLinked) cfg.link = null;
   localVideo = "";
   act({ action: "cfg", cfg }); store.set(CFG_KEY, JSON.stringify(E.S.cfg));

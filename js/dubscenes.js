@@ -8,6 +8,16 @@
   "use strict";
   const yt = (id) => "https://www.youtube.com/watch?v=" + id;
   global.RSL_DUB_SCENES = [
+    /* 2026-12-08 서경: 장면 보기 = 3분 요약 영상, 더빙 = 노산군·한명회 숏츠. 대본은 Claude가 쓴 연습용 영어 대사예요 (영상의 실제 대사 아님) */
+    { id: "king", title: "The King's Warden", titleKo: "왕과 사는 남자", year: 2026, rating: "숏츠", url: "https://www.youtube.com/shorts/RSQKhMl4fu8", segs: 3,
+      watchUrl: "https://www.youtube.com/watch?v=0YOt3CdzZp8",
+      chars: ["Danjong", "Myeonghoe"], note: "장면 보기는 3분 요약 영상, 더빙은 노산군(단종)과 한명회 숏츠. 대본은 연습용 영어 대사라 영상에 맞게 고쳐 써요.",
+      exprs: [
+      { en: "You are not a king anymore.", ko: "너는 더 이상 왕이 아니다." }, { en: "I'm not afraid of you.", ko: "나는 당신이 두렵지 않소." },
+      { en: "How dare you!", ko: "감히!" }, { en: "Leave my people alone.", ko: "내 백성들은 건드리지 마시오." },
+      { en: "I will protect them.", ko: "내가 그들을 지키겠소." }, { en: "We will see.", ko: "두고 보자." },
+    ],
+      script: "Myeonghoe: You are not a king anymore, Nosan-gun.\nDanjong: ___\n\nMyeonghoe: Eat your food and stay quiet.\nDanjong: I'm not afraid of you.\nMyeonghoe: ___\n\nDanjong: ___\nMyeonghoe: We will see." },
     { id: "zootopia", title: "Zootopia", titleKo: "주토피아", year: 2016, rating: "전체", url: yt("_e2duGWYwxg"), segs: 4,
       chars: ["Judy", "Nick", "Flash"], note: "차량 등록소 나무늘보 장면. 급한 주디와 아주 느린 플래시." },
     { id: "insideout", title: "Inside Out", titleKo: "인사이드 아웃", year: 2015, rating: "전체", url: yt("Cjgdiy_SGjA"), segs: 4,
