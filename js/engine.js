@@ -63,7 +63,13 @@
       this.onEvent = opts.onEvent || (() => {});
     }
     /* ---------- 기본 ---------- */
-    topic() { return this.C.topics.find((t) => t.id === this.S.topicId) || this.C.topics[0]; }
+    topic() {
+      const T = this.C.topics.find((t) => t.id === this.S.topicId) || this.C.topics[0], h = this.S.hero;
+      if (!h || T.king || !this.C.kingChars) return T;
+      /* 👑 왕과 사는 남자 인물로: 원래 주제에 '만약 ○○가 …라면?' 한 줄 + 인물 바꾸기 (content.js heroTopic) */
+      if (this._tk !== T.id + "|" + h) { this._tt = (global.RSL_CONTENT && global.RSL_CONTENT.heroTopic ? global.RSL_CONTENT.heroTopic(T, h) : T); this._tk = T.id + "|" + h; }
+      return this._tt;
+    }
     members(teamId) { return Object.values(this.S.players).filter((p) => p.team === teamId).sort((a, b) => a.joined - b.joined); }
     activeTeams() { return this.S.teams.filter((t) => this.members(t.id).length || (this.S.roster[t.id] || []).length); }
     bump() { this.S.v++; }
@@ -284,6 +290,7 @@
           /* 주제가 바뀌면 쓰던 이야기도 새로 시작해요 */
           S.write.started = false; S.write.done = false; S.stories = []; S.roster = {}; S.tw = {}; S.turn = {}; S.live = {}; S.filmsMade = false; S.guess = null;
         } break;
+        case "hero": S.hero = b.name && this.C.kingChars && this.C.kingChars[b.name] ? b.name : null; break;
         case "teams": {
           const n = Math.max(2, Math.min(8, parseInt(b.n, 10) || 6));
           S.teamCount = n; S.teams = makeTeams(n);
@@ -518,14 +525,14 @@
       return { rows, total: Object.keys(S.votes).length };
     }
     /* ---------- 화면에 보낼 정보 ---------- */
-    publicTopic() { const T = this.topic(); return { id: T.id, title: T.title, ko: T.ko || "", seed: T.seed, seedKo: T.seedKo || "", words: T.words, screens: T.screens || [], characters: Object.keys(T.characters).filter((n) => n !== "Narrator"), custom: !!T.custom, scene: T.scene || null }; }
+    publicTopic() { const T = this.topic(); return { id: T.id, title: T.title, ko: T.ko || "", seed: T.seed, seedKo: T.seedKo || "", words: T.words, screens: T.screens || [], characters: Object.keys(T.characters).filter((n) => n !== "Narrator"), custom: !!T.custom, scene: T.scene || null, whatIf: T.whatIf || "", whatIfKo: T.whatIfKo || "", king: !!(T.king || T.hero) }; }
     /* 학생 화면에는 주제 번호만 보내요 (단어·예문·사건 카드는 디벗이 이미 갖고 있음). 선생님이 직접 만든 주제만 통째로 보내요.
        쓰기 진행(몇 화, 남은 시간)은 모둠마다 달라서 그 학생 모둠의 것을 넣어요 */
     common(full, teamId) {
       const S = this.S, w = S.write, T = this.topic(), tw = teamId != null ? S.tw[teamId] : null;
       const wr = { started: w.started, round: 0, rounds: w.started ? w.rounds : this.autoRounds(), roundSec: w.roundSec, done: w.done, closing: false, endsAt: null };
       if (tw) { wr.round = Math.min(tw.round, wr.rounds - 1); wr.done = !!tw.done; wr.closing = !!tw.closingAt; wr.endsAt = tw.done ? null : tw.endsAt || null; }
-      return { room: S.room, phase: S.phase, topic: full || T.custom ? this.publicTopic() : { id: T.id, title: T.title }, wordIndex: S.wordIndex, quiz: S.quiz,
+      return { room: S.room, phase: S.phase, topic: full || T.custom ? this.publicTopic() : { id: T.id, title: T.title, hero: S.hero || null }, wordIndex: S.wordIndex, quiz: S.quiz,
         write: wr, clue: !!this.caseOf(), filmsMade: S.filmsMade, quizEnd: S.quiz === "open" ? S.quizEndsAt || null : null, quizGame: "run", gen: S.gen || 0 };
     }
     storyBrief(s, withText) {

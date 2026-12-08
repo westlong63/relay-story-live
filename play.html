@@ -385,7 +385,9 @@ function typing() { const a = document.activeElement; return a && ((a.tagName ==
 function topicOf(t) {
   t = t || {};
   if (t.words) return t;
-  const l = window.RSL_CONTENT.topics.find((x) => x.id === t.id);
+  let l = window.RSL_CONTENT.topics.find((x) => x.id === t.id);
+  if (l && t.hero && window.RSL_CONTENT.heroTopic) l = Object.assign(RSL_CONTENT.heroTopic(l, t.hero), { king: true });
+  else if (l && l.king) l = Object.assign({}, l);
   return l ? Object.assign({}, l, { characters: Object.keys(l.characters).filter((n) => n !== "Narrator") }) : null;
 }
 const banned = () => window.RSL_CONTENT.banned.concat((V && V.bannedX) || []);
@@ -477,7 +479,8 @@ const CS = () => (V && V.clue ? CS0() : null); /* 지금 수업이 사건 구조
 function rTopic() {
   const T = V.topic, cs = CS();
   return `<div class="card"><div class="dim">오늘의 주제</div><h1>${esc(T.title)}</h1>${T.ko ? `<div style="font-weight:600;color:var(--blue);font-size:14px">${esc(T.ko)}</div>` : ""}
-    ${T.scene ? `<div class="flow" style="margin:8px 0">🎬 <b>오늘은 장면에서 시작해요.</b> 선생님 화면의 장면을 함께 보고, 바로 다음에 일어날 일을 모둠이 한 명씩 이어 써요.${T.scene.kind === "novel" && T.scene.text ? `<div class="learn" style="margin-top:8px;white-space:pre-wrap;font-size:16px">${esc(T.scene.text)}</div>` : ""}</div><div class="dim">장면이 끝나는 순간</div>` : ""}
+    ${T.king ? `<div class="flow" style="margin:8px 0">👑 <b>영화 '왕과 사는 남자' 인물로 새 이야기</b></div>` : T.scene ? `<div class="flow" style="margin:8px 0">🎬 <b>오늘은 장면에서 시작해요.</b> 선생님 화면의 장면을 함께 보고, 바로 다음에 일어날 일을 모둠이 한 명씩 이어 써요.${T.scene.kind === "novel" && T.scene.text ? `<div class="learn" style="margin-top:8px;white-space:pre-wrap;font-size:16px">${esc(T.scene.text)}</div>` : ""}</div><div class="dim">장면이 끝나는 순간</div>` : ""}
+    ${T.whatIf ? `<p style="font-size:21px;font-weight:700;color:var(--navy);margin-bottom:0">${esc(T.whatIf)}</p><p class="dim" style="font-size:14px;margin-top:2px">${esc(T.whatIfKo)}</p>` : ""}
     <p style="font-size:19px">${esc(T.seed)}</p>${T.seedKo ? `<p class="dim" style="font-size:14px">${esc(T.seedKo)}</p>` : ""}
     <div>등장인물: ${T.characters.map((c) => `<span class="chip">${esc(c)}</span>`).join("")} + 새 인물도 OK</div></div>
     ${cs ? `<div class="card"><div class="dim">🔍 오늘의 사건</div><h2>${esc(cs.title)}</h2><div style="font-weight:600;color:var(--blue);font-size:14px">${esc(cs.ko)}</div>
@@ -686,7 +689,7 @@ function sfLines(sc) {
 function soFar(eps, cs) {
   const T = V.topic, k = eps.length;
   const start = cs ? `🔍 ${esc(cs.incident)}${cs.incidentKo ? `<small>${esc(cs.incidentKo)}</small>` : ""}`
-    : `${T.scene && T.scene.kind === "novel" && T.scene.text && !k ? `<span class="learn" style="white-space:pre-wrap">${esc(T.scene.text)}</span><br>` : ""}${esc(T.seed)}${T.seedKo ? `<small>${esc(T.seedKo)}</small>` : ""}`;
+    : `${T.whatIf ? `<b>${esc(T.whatIf)}</b><small>${esc(T.whatIfKo)}</small>` : ""}${T.scene && T.scene.kind === "novel" && T.scene.text && !k ? `<span class="learn" style="white-space:pre-wrap">${esc(T.scene.text)}</span><br>` : ""}${esc(T.seed)}${T.seedKo ? `<small>${esc(T.seedKo)}</small>` : ""}`;
   const ep = (e, i) => `<div class="sfe${i === k - 1 ? " last" : ""}"><div class="sfh"><b>${(e.k != null ? e.k : i) + 1}화</b>${e.title ? ` ${esc(e.title)}` : ""} · ${esc(e.writer)}${i === k - 1 ? `<span class="sfnow">바로 앞</span>` : ""}</div>
     ${e.scenes.map(sfLines).join("")}${e.next ? `<p class="sfq">❓ ${esc(e.next.question)} (A) ${esc(e.next.a)} / (B) ${esc(e.next.b)}</p>` : ""}</div>`;
   return `<div class="card sofar wside"><h2>📖 앞 이야기 <span class="dim">${k ? `1~${k}화` : "시작"}</span></h2><div id="sofar" class="sfb"><div class="sf0">${start}</div>${eps.map(ep).join("")}</div></div>`;
