@@ -188,7 +188,7 @@ function download() {
   a.href = URL.createObjectURL(blob); a.download = `${M.name}_${E.S.room}_${new Date().toISOString().slice(0, 10)}.csv`; a.click();
 }
 $("#btnMenu").onclick = (e) => TeacherUI.menu(e.currentTarget, [
-  { label: "⬇ 결과 내려받기 <span class='dim' style='font-size:13px'>학생 글·성찰일지·자가평가</span>", fn: download },
+  { label: "⬇ 결과 내려받기 <span class='dim' style='font-size:13px'>학생 글·문장 수·자가평가</span>", fn: download },
   { seg: { label: `자신감 자가평가 (학생 디벗에 3문항 · 응답 ${Object.keys(E.S.check.ans).length}명)`, value: E.S.check.on ? E.S.check.when : "", options: [["", "끄기"], ["시작 전", "시작 전"], ["중간", "중간"], ["끝", "끝"]], fn: (v) => act({ action: "check", on: !!v, when: v }) } },
   { sep: true },
   { label: `🛠 ${KIND === "dub" ? "장면" : "박람회"} 설정 바꾸기`, fn: () => act({ action: "phase", phase: "setup" }) },
@@ -200,7 +200,7 @@ $("#btnResetTop").onclick = () => TeacherUI.reset([
 function studioNav() {
   const ph = M.phases.map((x) => x[0]), i = ph.indexOf(E.S.phase), pp = M.phases[i - 1], np = M.phases[i + 1];
   let next = np ? { label: np[1] + " ▶", fn: () => act({ action: "phase", phase: np[0] }) } : null;
-  if (next && E.S.phase === "awards" && !E.S.shown) next = { label: "🏆 결과 발표", fn: () => act({ action: "show" }) };
+  if (E.S.phase === "awards" && !E.S.shown) next = { label: "🏆 결과 발표", fn: () => act({ action: "show" }) };
   if (next && E.S.phase === "setup") { next.note = "저장 후 다음"; next.fn = () => { if ($("#save")) $("#save").click(); act({ action: "phase", phase: np[0] }); }; }
   TeacherUI.nav({ prev: pp ? { label: "◀ " + pp[1], fn: () => act({ action: "phase", phase: pp[0] }) } : null, next,
     steps: M.phases.map((x) => x[1]), at: i,

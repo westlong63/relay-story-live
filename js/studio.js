@@ -15,8 +15,8 @@
   const MODS = {
     dub: {
       name: "더빙 스튜디오", en: "Dub Studio", periods: "1~2차시",
-      phases: [["setup", "장면 준비"], ["watch", "장면 보기"], ["words", "핵심 표현"], ["script", "대본 받기"], ["write", "대사 만들기"], ["record", "모둠 더빙"], ["stage", "감상·맞히기"], ["awards", "시상"], ["reflect", "성찰일지"]],
-      nums: ["0", "1", "2", "3", "4", "5", "6", "6", "7"], mins: [0, 5, 8, 7, 8, 8, 6, 6, 3],
+      phases: [["setup", "장면 준비"], ["watch", "장면 보기"], ["words", "핵심 표현"], ["script", "대본 받기"], ["write", "대사 만들기"], ["record", "모둠 더빙"], ["stage", "감상·맞히기"], ["awards", "시상"]], /* 성찰일지는 활동지로 (2026-12-08, 서경) */
+      nums: ["0", "1", "2", "3", "4", "5", "6", "6"], mins: [0, 5, 8, 7, 8, 8, 6, 6],
     },
     trip: {
       name: "여행 박람회", en: "Travel Fair", periods: "4차시",
