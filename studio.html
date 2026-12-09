@@ -122,6 +122,7 @@
 <script src="js/studio.js"></script>
 <script src="js/dubscenes.js"></script>
 <script src="js/dubplay.js"></script>
+<script src="js/dubvoice.js"></script>
 <script src="js/bus.js"></script>
 <script src="js/pxart.js"></script>
 <script src="js/teacherui.js"></script>
@@ -161,6 +162,8 @@ async function boot() {
   /* 릴레이 소설에 들어왔던 학생은 다시 입장하지 않아도 돼요 (같은 수업 코드) */
   if (E.S.phase === "setup") for (const r of link.roster()) if (!E.S.players[r.id] && E.S.teams[r.team]) E.S.players[r.id] = { id: r.id, name: r.name, team: r.team, joined: Date.now() };
   E.onVoice = saveVoice;
+  /* 지금은 왕과 사는 남자 한 장면으로만 (2026-12-09, 서경) */
+  if (KIND === "dub" && E.S.cfg.preset !== "king") { E.hostAction({ action: "cfg", cfg: JSON.parse(JSON.stringify(ST.DUB_CFG)) }); store.set(CFG_KEY, JSON.stringify(E.S.cfg)); }
   $("#mode").textContent = DEMO ? "시연 모드" : "수업 모드"; $("#mode").className = "badge" + (DEMO ? " demo" : "");
   changed(true);
   setInterval(() => { if (E.tick()) changed(true); timer(); }, 1000);
@@ -187,7 +190,7 @@ function publish() {
 const base = () => new URL("./", location.href).href;
 const joinUrl = () => `${base()}splay.html?r=${E.S.room}${DEMO ? "&demo=1" : ""}`;
 const qrSvg = (t, c) => { const q = qrcode(0, "M"); q.addData(t); q.make(); return q.createSvgTag({ cellSize: c || 6, margin: 2, scalable: true }); };
-function say(text) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text.replace(/_+/g, " blank ")); u.lang = "en-US"; u.rate = 0.85; speechSynthesis.speak(u); } catch (e) {} }
+function say(text) { DubVoice.say(text); }
 /* ---------- ⚙ 메뉴 · ↺ 초기화 · 아래 이동 막대 ---------- */
 function download() {
   const blob = new Blob([E.csv()], { type: "text/csv;charset=utf-8" }), a = document.createElement("a");
@@ -252,14 +255,14 @@ const R = {
   setup() {
     const S = E.S, c = S.cfg, dub = KIND === "dub";
     const ex = c.exprs.map((x, i) => `<div class="exrow"><input data-ex="${i}" data-f="en" value="${esc(x.en)}" placeholder="English"><input data-ex="${i}" data-f="ko" value="${esc(x.ko)}" placeholder="우리말 뜻"></div>`).join("");
-    return `${TeacherUI.guide(dub ? "장면 고르기 → 영어 대본·핵심 표현 넣기 → 아래 <b>다음 ▶</b> (자동 저장)" : "숫자 확인 → 아래 <b>다음 ▶</b> (자동 저장)", dub ? '"오늘은 영화 한 장면을 영어로 더빙해요. 빈칸 대사는 우리가 직접 만들어요. QR로 들어오세요."' : '"오늘은 모둠마다 여행사가 되어 여행 상품을 만들고, 판매원과 손님이 되어 흥정하고 사요. QR로 들어오세요."')}
+    return `${TeacherUI.guide(dub ? "영어 대본·핵심 표현 확인 → 아래 <b>다음 ▶</b> (자동 저장)" : "숫자 확인 → 아래 <b>다음 ▶</b> (자동 저장)", dub ? '"오늘은 영화 한 장면을 영어로 더빙해요. 빈칸 대사는 우리가 직접 만들어요. QR로 들어오세요."' : '"오늘은 모둠마다 여행사가 되어 여행 상품을 만들고, 판매원과 손님이 되어 흥정하고 사요. QR로 들어오세요."')}
     <div class="row"><div class="card grow form">
       <h2>${dub ? "오늘의 장면" : "박람회 규칙"}</h2>
-      ${dub ? presetBox() : ""}
-      <div class="two"><div><label>제목 (영어)</label><input id="f_title" value="${esc(c.title)}"></div><div><label>제목 (우리말)</label><input id="f_titleKo" value="${esc(c.titleKo)}"></div></div>
-      ${dub ? `<label>유튜브 주소 (선택) · 전자칠판에서 소리를 끈 채로 틀어요</label><input id="f_url" value="${esc(c.url)}" placeholder="https://www.youtube.com/watch?v=...">
+      ${dub ? `<div class="linkbox" style="margin:0 0 8px"><b>🎬 왕과 사는 남자</b> <span class="dim">The King's Warden · 3분 요약 + 숏츠 더빙</span></div>` : ""}
+      <div class="two" ${dub ? "hidden" : ""}><div><label>제목 (영어)</label><input id="f_title" value="${esc(c.title)}"></div><div><label>제목 (우리말)</label><input id="f_titleKo" value="${esc(c.titleKo)}"></div></div>
+      ${dub ? `<div hidden><label>유튜브 주소 (선택) · 전자칠판에서 소리를 끈 채로 틀어요</label><input id="f_url" value="${esc(c.url)}" placeholder="https://www.youtube.com/watch?v=...">
         <div class="three"><div><label>시작 (초)</label><input id="f_start" type="number" min="0" value="${+c.start || 0}"></div><div><label>끝 (초)</label><input id="f_end" type="number" min="0" value="${+c.end || 0}"></div><div><label>장면 토막 수</label><select id="f_segs">${[2, 3, 4, 5, 6].map((n) => `<option ${n === c.segs ? "selected" : ""}>${n}</option>`).join("")}</select></div></div>
-        <label>유튜브가 막혀 있으면: 이 컴퓨터의 영상 파일 열기 (학생에게 올라가지 않아요)</label><input type="file" id="f_file" accept="video/*">
+        <label>유튜브가 막혀 있으면: 이 컴퓨터의 영상 파일 열기 (학생에게 올라가지 않아요)</label><input type="file" id="f_file" accept="video/*"></div>
         <label>영어 대본 · 한 줄에 "인물: 대사" · 빈 줄로 토막 나누기 · <b>학생이 만들 줄은 ___</b> (2~3줄)</label><textarea id="f_script" class="learn" rows="9" placeholder="Boss: Welcome! What can I get you?&#10;Customer: ___&#10;&#10;Boss: Our chicken is the best!">${esc(c.script || "")}</textarea>
         ${scriptInfo()}`
       : `<div class="three"><div><label>모둠 지갑 (라운드마다, 달러)</label><input id="f_budget" type="number" value="${c.budget}"></div><div><label>상품 가격 최저</label><input id="f_min" type="number" value="${c.min}"></div><div><label>상품 가격 최고</label><input id="f_max" type="number" value="${c.max}"></div></div>
@@ -577,7 +580,7 @@ function bind() {
   document.querySelectorAll("[data-say2]").forEach((b) => (b.onclick = () => say(b.dataset.say2)));
   document.querySelectorAll("[data-w]").forEach((b) => (b.onclick = () => { act({ action: "word", d: +b.dataset.w }); setTimeout(() => say(E.S.cfg.exprs[E.S.wordIndex].en), 100); }));
   if ($("#sayBtn")) $("#sayBtn").onclick = () => say(E.S.cfg.exprs[E.S.wordIndex].en);
-  if ($("#sayAll")) $("#sayAll").onclick = () => say(E.S.cfg.exprs.map((x) => x.en).join(". "));
+  if ($("#sayAll")) $("#sayAll").onclick = () => DubVoice.list(E.S.cfg.exprs.map((x) => x.en));
   document.querySelectorAll("[data-check]").forEach((b) => (b.onclick = () => act({ action: "check", on: !!b.dataset.check, when: b.dataset.check })));
   document.querySelectorAll("[data-team]").forEach((b) => (b.onclick = () => act({ action: "stage", team: +b.dataset.team, seg: 0 })));
   document.querySelectorAll("[data-seg]").forEach((b) => (b.onclick = () => act({ action: "stage", team: E.S.stage.team, seg: E.S.stage.seg + +b.dataset.seg })));
