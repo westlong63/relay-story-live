@@ -153,7 +153,7 @@ async function send(type, body, msgEl) {
 function render() {
   if (!V) return;
   if (!V.me) return rJoin();
-  const head = `<div class="top"><span style="display:flex;align-items:center;gap:8px">${FRAMED ? "" : `<a class="homeBtn" href="index.html">🏠 처음</a>`}<span>${esc(V.me.name)} · <b style="color:${V.team.color}">${esc(V.team.name)}</b></span></span><span>${esc(V.mod)}</span></div>`;
+  const head = `<div class="top"><span style="display:flex;align-items:center;gap:8px">${FRAMED ? "" : `<a class="homeBtn" href="index.html">처음</a>`}<span>${esc(V.me.name)} · <b style="color:${V.team.color}">${esc(V.team.name)}</b></span></span><span>${esc(V.mod)}</span></div>`;
   const check = V.check && !V.check.done ? rCheck() : "";
   const keepRun = $("#runRoot");
   $("#main").innerHTML = head + check + ((R[V.phase] || R.setup)());
@@ -208,33 +208,33 @@ const R = {
   setup() {
     return `<div class="card"><h2>곧 시작해요!</h2><p>${esc(V.title)} <span class="dim">${esc(V.titleKo || "")}</span></p><div class="dim">우리 모둠</div>${V.team.members.map((m) => `<span class="chip">${esc(m)}</span>`).join("")}</div>`;
   },
-  /* 🏃 핵심 표현 달리기: 릴레이 소설과 같은 단어 달리기 (2026-12-09) */
+  /* 핵심 표현 달리기: 릴레이 소설과 같은 단어 달리기 (2026-12-09) */
   words() {
     const ch = V.chance || { got: 0, steps: [] }, done = runState().laps >= 1;
-    return `<div class="card" style="padding:12px 16px"><b>🏃 핵심 표현 달리기</b></div>
+    return `<div class="card" style="padding:12px 16px"><b>핵심 표현 달리기</b></div>
       <div id="runRoot"></div>
-      ${done ? `<div class="card"><h2>오늘의 표현</h2>${V.exprs.map((x) => `<button data-say="${esc(x.en)}" class="learn" style="text-align:left">🔊 <b>${esc(x.en)}</b> <span class="dim">${esc(x.ko)}</span></button>`).join("")}</div>` : ""}`;
+      ${done ? `<div class="card"><h2>오늘의 표현</h2>${V.exprs.map((x) => `<button data-say="${esc(x.en)}" class="learn" style="text-align:left"><b>${esc(x.en)}</b> <span class="dim">${esc(x.ko)}</span></button>`).join("")}</div>` : ""}`;
   },
   /* ---------- 더빙 ---------- */
   watch() {
-    return `<div class="card" style="text-align:center"><h2>🎬 장면 보기</h2><p class="learn" style="font-size:20px;margin:6px 0">${esc(V.title)}</p><p class="dim">${esc(V.titleKo || "")}</p><div class="dim">등장인물</div>${(V.chars || []).map((c) => `<span class="chip learn">${esc(c)}</span>`).join("")}</div>`;
+    return `<div class="card" style="text-align:center"><h2>장면 보기</h2><p class="learn" style="font-size:20px;margin:6px 0">${esc(V.title)}</p><p class="dim">${esc(V.titleKo || "")}</p><div class="dim">등장인물</div>${(V.chars || []).map((c) => `<span class="chip learn">${esc(c)}</span>`).join("")}</div>`;
   },
   script() {
     if (!V.role) return pickRole();
-    return `<div class="card"><h2>📜 영어 대본</h2><p class="dim" style="margin:0">나는 <b>${esc(V.role)}</b></p>
+    return `<div class="card"><h2>영어 대본</h2><p class="dim" style="margin:0">나는 <b>${esc(V.role)}</b></p>
       <button class="mini" id="reRole">역할 바꾸기</button></div><div class="card">${V.lines ? lineList() : '<p class="dim">선생님이 대본을 아직 넣지 않았어요.</p>'}</div>`;
   },
   vote() {
     const ts = V.voteTeams || [];
-    return `<div class="card"><h2>🗳️ 조별 순위 투표</h2>
+    return `<div class="card"><h2>조별 순위 투표</h2>
       ${ts.map((t) => `<button class="opt ${V.myBest === t.id ? "ok" : ""}" data-best="${t.id}" style="text-align:left"><b style="color:${t.color}">●</b> ${esc(t.name)}</button>`).join("") || '<p class="dim">투표할 다른 모둠이 없어요.</p>'}
       <div class="msg" id="bm2">${V.myBest >= 0 ? "투표했어요 ✓ 결과는 시상식에서!" : ""}</div></div>`;
   },
   awards() {
-    if (V.shown) return `<div class="card" style="text-align:center"><h2>🏆 부문별 시상</h2>${(V.results || []).map((r) => `<div style="display:flex;justify-content:space-between;gap:8px;padding:9px 4px;border-bottom:1px dashed var(--frame);${r.win.some((w) => w.id === V.me.team) ? "background:#fff7d6" : ""}"><b>${r.e} ${esc(r.ko)}</b><span>${r.win.map((w) => `<b style="color:${w.color}">${esc(w.name)}</b>`).join(", ") || "-"}</span></div>`).join("")}<p style="margin-top:10px">모두 수고했어요 👏</p></div>
+    if (V.shown) return `<div class="card" style="text-align:center"><h2>부문별 시상</h2>${(V.results || []).map((r) => `<div style="display:flex;justify-content:space-between;gap:8px;padding:9px 4px;border-bottom:1px dashed var(--frame);${r.win.some((w) => w.id === V.me.team) ? "background:#fff7d6" : ""}"><b>${r.e} ${esc(r.ko)}</b><span>${r.win.map((w) => `<b style="color:${w.color}">${esc(w.name)}</b>`).join(", ") || "-"}</span></div>`).join("")}<p style="margin-top:10px">모두 수고했어요 👏</p></div>
       <div class="card"><h2>우리 반 영상관</h2><a href="watch.html?r=${encodeURIComponent(room)}${DEMO ? "&demo=1" : ""}" target="_blank"><button>영상관 열기 ↗</button></a></div>`;
     const ts = V.avTeams || [];
-    return `<div class="card"><h2>🗳️ 부문별 투표</h2>
+    return `<div class="card"><h2>부문별 투표</h2>
       ${(V.awards || []).map((a) => `<label style="color:var(--ink);font-size:17px;margin-top:14px"><b>${a.e} ${esc(a.ko)}</b></label>${ts.map((t) => `<button class="opt ${V.myAv[a.k] === t.id ? "ok" : ""}" data-av="${a.k}:${t.id}" style="text-align:left;margin-top:6px"><b style="color:${t.color}">●</b> ${esc(t.name)}</button>`).join("") || '<p class="dim">다른 모둠이 없어요.</p>'}`).join("")}
       <div class="msg" id="avm"></div></div>`;
   },
@@ -242,14 +242,14 @@ const R = {
     if (!V.role) return pickRole();
     if (V.lines) {
       const c = V.cards || {}, re = c.re || {};
-      const card = (k, x, name) => x ? `<div class="mine" style="font-size:22px">${x.e} ${esc(x.ko)}${k === "emo" ? ` <span class="dim learn" style="font-size:15px">${esc(x.en)}</span>` : ""}</div>${!re[k] ? `<button class="mini" data-draw="${k}">↺ 다시 뽑기 (한 번)</button>` : (V.chance || {}).have > 0 ? `<button class="mini" data-draw="${k}">🎁 찬스로 다시 뽑기 (${V.chance.have}장)</button>` : ""}` : `<button data-draw="${k}">🎴 ${name} 뽑기</button>`;
+      const card = (k, x, name) => x ? `<div class="mine" style="font-size:22px">${x.e} ${esc(x.ko)}${k === "emo" ? ` <span class="dim learn" style="font-size:15px">${esc(x.en)}</span>` : ""}</div>${!re[k] ? `<button class="mini" data-draw="${k}">↺ 다시 뽑기 (한 번)</button>` : (V.chance || {}).have > 0 ? `<button class="mini" data-draw="${k}">찬스로 다시 뽑기 (${V.chance.have}장)</button>` : ""}` : `<button data-draw="${k}">${name} 뽑기</button>`;
       const blanks = V.lines.filter((l) => l.blank);
-      return `<div class="card"><h2>✏️ 대사 만들기</h2></div>
+      return `<div class="card"><h2>대사 만들기</h2></div>
         <div class="card"><div class="dim">핵심 표현</div>${exChips()}</div>
         <div class="card">${blanks.map((l) => { const prev = V.lines.filter((x) => x.i < l.i).slice(-1)[0];
           return `<div class="seg now"><div class="sn">토막 ${l.seg + 1}</div>${prev ? `<div class="other learn"><b>${esc(prev.ch)}:</b> ${esc(prev.text)}</div>` : ""}<label style="margin-top:4px;color:var(--ink)"><b>${esc(l.ch)}</b>의 대사${l.filled && !l.can ? ` · ${esc(l.by)}` : ""}</label>
             ${l.can ? `<textarea class="learn" data-fill="${l.i}" maxlength="160" placeholder="영어로 한두 문장">${esc(l.filled ? l.text : "")}</textarea><div class="msg" id="fm${l.i}"></div>` : `<div class="${l.filled ? "mine" : "other dim"} learn" style="font-size:18px">${l.filled ? esc(l.text) : `${esc(l.ch)} 역할 친구가 써요`}</div>`}</div>`; }).join("") || '<p class="dim">빈칸이 없어요. 대본을 연습해요.</p>'}</div>
-        <div class="card"><h2>🎴 더 웃기게! (모둠 비밀)</h2>
+        <div class="card"><h2>더 웃기게! (모둠 비밀)</h2>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px"><div><div class="dim">감정 카드</div>${card("emo", c.emo, "감정 카드")}</div><div><div class="dim">미션 카드</div>${card("mis", c.mis, "미션 카드")}</div></div><div class="msg" id="cm"></div></div>
         <button class="mini" id="reRole">역할 바꾸기</button>`;
     }
@@ -277,19 +277,19 @@ const R = {
         ${my ? `<div class="recbtns"><button class="${got ? "" : "primary"}" data-rec="${s}">${got ? "↺ 다시 녹음" : "● 녹음하기"}</button>${takes[s] ? `<button data-hear="${s}">▶ 들어보기</button>` : ""}</div>` : ""}
         ${mates ? `<div class="dim" style="font-size:13px;margin-top:4px">모둠 친구 녹음 ✓ ${mates}</div>` : ""}</div>`;
     }
-    const cd = V.cards || {}, cardLine = cd.emo || cd.mis ? `<div class="frame">🎴 우리 카드: ${cd.emo ? `${cd.emo.e} ${esc(cd.emo.ko)}` : ""} ${cd.mis ? `${cd.mis.e} ${esc(cd.mis.ko)}` : ""} <span class="dim">(비밀!)</span></div>` : "";
-    return `<div class="card"><h2>🎙️ 모둠 더빙 · ${esc(V.role)}</h2>${cardLine}
+    const cd = V.cards || {}, cardLine = cd.emo || cd.mis ? `<div class="frame">우리 카드: ${cd.emo ? `${cd.emo.e} ${esc(cd.emo.ko)}` : ""} ${cd.mis ? `${cd.mis.e} ${esc(cd.mis.ko)}` : ""} <span class="dim">(비밀!)</span></div>` : "";
+    return `<div class="card"><h2>모둠 더빙 · ${esc(V.role)}</h2>${cardLine}
       <div class="wallet"><span>내 녹음</span><b>${done} / ${need}</b></div>
       <button class="mini" id="reRole">역할 바꾸기</button></div><div class="card">${segs || '<p class="dim">스크립트가 없어요. 선생님 화면을 봐 주세요.</p>'}</div>`;
   },
   stage() {
     const st = V.stage || { team: -1 };
-    if (st.team < 0) return `<div class="card"><h2>🍿 더빙 감상</h2></div>${myLines(-1)}`;
-    if (st.team === V.me.team) return `<div class="card" style="box-shadow:0 0 0 3px #ffd23f"><h2>🎬 우리 모둠 차례!</h2>${myLines(st.seg)}</div>`;
+    if (st.team < 0) return `<div class="card"><h2>더빙 감상</h2></div>${myLines(-1)}`;
+    if (st.team === V.me.team) return `<div class="card" style="box-shadow:0 0 0 3px #ffd23f"><h2>우리 모둠 차례!</h2>${myLines(st.seg)}</div>`;
     const g = V.myGuess || { emo: -1, mis: -1 }, ans = V.answer, has = V.has || {};
     const grid = (k, L, pick, right) => `<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${L.map((x, i) => `<button class="opt ${ans ? (i === right ? "ok" : i === pick ? "no" : "") : pick === i ? "ok" : ""}" data-gs="${k}:${i}" style="margin:0;text-align:left;font-size:15px" ${ans ? "disabled" : ""}>${x.e} ${esc(x.ko)}</button>`).join("")}</div>`;
     const res = (k, pick, right) => (ans && right >= 0 ? `<span class="st ${pick === right ? "yes" : "no"}">${pick === right ? "맞혔어요!" : "아쉬워요"}</span>` : "");
-    return `<div class="card" style="text-align:center"><h2>🍿 지금 감상: ${esc(st.teamName)}</h2><div class="wallet"><span>🕵️ 내 맞히기 점수</span><b>${V.score || 0}</b></div></div>
+    return `<div class="card" style="text-align:center"><h2>지금 감상: ${esc(st.teamName)}</h2><div class="wallet"><span>내 맞히기 점수</span><b>${V.score || 0}</b></div></div>
       ${!has.emo && !has.mis ? '<div class="card"><p class="dim" style="margin:0">카드 없음</p></div>' : ""}
       ${has.emo ? `<div class="card"><h2>감정 ${res("emo", g.emo, ans && ans.emo)}</h2>${grid("emo", V.emoOpts, g.emo, ans && ans.emo)}</div>` : ""}
       ${has.mis ? `<div class="card"><h2>미션 ${res("mis", g.mis, ans && ans.mis)}</h2>${grid("mis", V.misOpts, g.mis, ans && ans.mis)}</div>` : ""}<div class="msg" id="gm"></div>`;
@@ -297,7 +297,7 @@ const R = {
   compare() {
     const m = V.myMatch || {}, real = V.real || [];
     return `<div class="card"><h2>실제 대사와 비교</h2><p class="dim" style="margin:0">원래 장면을 보고, 실제 대사 중 우리 대사와 <b>뜻이 같은</b> 문장을 하나 골라요.</p>
-      <div class="learn">${real.map((l, i) => `<button class="opt ${m.real === l || compare.pick === i ? "ok" : ""}" data-real="${i}" style="text-align:left">${esc(l)}</button>`).join("") || '<p class="dim">선생님 화면의 실제 대사를 보고 아래에 직접 써도 돼요.</p>'}</div>
+      <div class="learn">${real.map((l, i) => `<button class="opt ${m.real === l || compare.pick === i ? "ok" : ""}" data-real="${i}" style="text-align:left">${esc(l)}</button>`).join("") || '<p class="dim"></p>'}</div>
       ${real.length ? "" : '<label>실제 대사</label><input id="realIn" class="learn" maxlength="160">'}
       <label>같은 뜻의 우리 대사</label><div>${(V.ours || []).slice(0, 12).map((o) => `<button class="mini learn" data-ours="${esc(o)}">${esc(o)}</button>`).join("")}</div>
       <input id="oursIn" class="learn" maxlength="160" value="${esc(m.ours || "")}" placeholder="우리 대사를 눌러 넣거나 직접 써요">
@@ -320,11 +320,11 @@ const R = {
       <div class="card"><h2>판매 멘트 3문장</h2><div class="frame learn">Welcome to ___ Travel! How about a trip to ___?<br>You will stay in ___. You can ___.<br>We chose ___ because ___.</div>
       ${sents.length ? `<label>우리가 고른 카드로 만든 문장 (누르면 들어가요)</label><div>${sents.map((x) => `<button class="mini learn" data-ins="${esc(x)}">${esc(x)}</button>`).join("")}</div>` : ""}
       ${[0, 1, 2].map((i) => `<textarea class="learn" data-pf="pitch${i}" maxlength="140" placeholder="${["Welcome to Sunrise Travel! How about a trip to Jeju?", "You will stay in a tent. You can go scuba diving.", "We chose a tent because we wanted to go scuba diving."][i]}">${esc(p["pitch" + i] || "")}</textarea>`).join("")}</div>
-      <div class="card"><h2>1라운드 내 역할</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="${V.baseRole === "seller" ? "primary" : ""}" data-role="seller">🧳 판매원</button><button class="${V.baseRole === "buyer" ? "primary" : ""}" data-role="buyer">🛍️ 손님</button></div>
+      <div class="card"><h2>1라운드 내 역할</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="${V.baseRole === "seller" ? "primary" : ""}" data-role="seller">판매원</button><button class="${V.baseRole === "buyer" ? "primary" : ""}" data-role="buyer">손님</button></div>
       <p class="dim" style="font-size:14px">2라운드에는 역할이 서로 바뀌어요. 모둠의 절반씩 나눠요.</p></div>`;
   },
   fair() {
-    const head = `<div class="wallet"><span>${V.round ? `${V.round}라운드 · ${V.roleNow === "seller" ? "🧳 판매원" : "🛍️ 손님"}` : "박람회 준비"}</span>${V.running ? '<span class="tleft" id="tleft"></span>' : "<span>대기 중</span>"}</div>`;
+    const head = `<div class="wallet"><span>${V.round ? `${V.round}라운드 · ${V.roleNow === "seller" ? "판매원" : "손님"}` : "박람회 준비"}</span>${V.running ? '<span class="tleft" id="tleft"></span>' : "<span>대기 중</span>"}</div>`;
     if (!V.running) return head + `<div class="card"><h2>${V.round ? "라운드가 끝났어요" : "곧 박람회가 열려요"}</h2><p>다음 라운드 내 역할: <b>${nextRole()}</b></p><p class="dim">선생님이 라운드를 시작하면 화면이 바뀌어요.</p></div>`;
     return head + (V.roleNow === "seller" ? seller() : buyer());
   },
@@ -332,8 +332,8 @@ const R = {
     const rows = (V.rank || []).map((r, i) => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--frame)"><b style="color:${r.color}">${i + 1}. ${esc(r.agency)}</b><span>${r.sales}달러 · ${r.sold}건</span></div>`).join("");
     const bn = Object.values(V.boughtNames || {}), first = bn[0];
     const tmpl = first ? `We bought ${first.title} for ${first.price} dollars. We chose it because ` : "We wanted to buy ___ because ";
-    return `<div class="card"><h2>🏆 결과</h2>${rows}</div>
-      <div class="card"><h2>우리가 고른 상품과 이유</h2>${bn.length ? bn.map((x) => `<div class="chip">🛍️ ${esc(x.title)} · ${x.price}달러</div>`).join("") : '<p class="dim">우리 모둠이 산 상품이 없어요. 사고 싶었던 상품과 이유를 써요.</p>'}
+    return `<div class="card"><h2>결과</h2>${rows}</div>
+      <div class="card"><h2>우리가 고른 상품과 이유</h2>${bn.length ? bn.map((x) => `<div class="chip">${esc(x.title)} · ${x.price}달러</div>`).join("") : '<p class="dim">우리 모둠이 산 상품이 없어요. 사고 싶었던 상품과 이유를 써요.</p>'}
       <textarea id="reasonIn" class="learn" maxlength="300" style="min-height:110px">${esc((V.reason && V.reason.text) || tmpl)}</textarea>
       ${exChips("reasonIn")}<button class="primary" id="reasonSend">보내기</button><div class="msg" id="rm">${V.reason ? "보냈어요 ✓" : ""}</div></div>`;
   },
@@ -341,13 +341,13 @@ const R = {
     const j = V.journal || {};
     if (V.kind === "dub") {
       const n = reflectN();
-      return `<div class="card"><h2>📝 성찰일지</h2><p class="dim" style="margin:0">오늘 내가 말한 영어 문장을 옮겨 적고, 몇 문장인지 세어 적어요. 맞춤법은 괜찮아요.</p>
+      return `<div class="card"><h2>성찰일지</h2><p class="dim" style="margin:0">오늘 내가 말한 영어 문장을 옮겨 적고, 몇 문장인지 세어 적어요. 맞춤법은 괜찮아요.</p>
         ${(V.mine || []).length ? `<label>앱에 남은 내 문장 (누르면 들어가요)</label><div>${V.mine.map((m) => `<button class="mini learn" data-jl="${esc(m)}">${esc(m)}</button>`).join("")}</div>` : ""}
         <label style="color:var(--ink)">오늘 말한 영어 문장 · 한 줄에 한 문장</label><textarea id="jLines" class="learn" maxlength="1200" style="min-height:150px" placeholder="No way!&#10;I'm so sorry.">${esc(j.text || "")}</textarea>
         <label style="color:var(--ink)">모두 몇 문장인가요?</label><div style="display:flex;gap:10px;align-items:center"><input id="jN" type="number" min="1" max="99" style="width:110px" value="${j.n || n || ""}"><span class="dim" id="jHint">${n ? `줄 수: ${n}` : ""}</span></div>
         <button class="primary" id="jSend2">보내기</button><div class="msg" id="jm3">${V.journal ? "보냈어요 ✓ (고쳐서 다시 보내도 돼요)" : ""}</div></div>`;
     }
-    return `<div class="card"><h2>📝 성찰일지</h2><p class="dim" style="margin:0">맞춤법은 신경 쓰지 않아도 돼요.</p>
+    return `<div class="card"><h2>성찰일지</h2><p class="dim" style="margin:0">맞춤법은 신경 쓰지 않아도 돼요.</p>
       <label style="color:var(--ink)">1. 오늘 내가 쓰거나 말한 영어 문장 중 가장 기억에 남는 것</label>
       <div>${(V.mine || []).map((m) => `<button class="mini learn" data-jt2="${esc(m)}">${esc(m)}</button>`).join("")}</div>
       <input id="j1" class="learn" maxlength="200" value="${esc(j.text || "")}" placeholder="위에서 누르거나 직접 써요">
@@ -357,14 +357,14 @@ const R = {
   },
 };
 function compare() {}
-/* 대본 줄 목록 (빈칸은 ✏️, 내 역할은 굵게) */
+/* 대본 줄 목록 (빈칸은 , 내 역할은 굵게) */
 function lineList() {
   let out = "", seg = -1;
   for (const l of V.lines) {
     if (l.seg !== seg) { if (seg >= 0) out += "</div>"; seg = l.seg; out += `<div class="seg"><div class="sn">토막 ${seg + 1}</div>`; }
     const me = l.ch === V.role;
-    out += l.blank && !l.filled ? `<div class="${me ? "mine" : "other"} learn" style="${me ? "font-size:19px;" : ""}background:#fff3c4;border-radius:4px;padding:2px 6px"><b>${esc(l.ch)}:</b> ✏️ <span class="dim" style="font-size:14px">빈칸</span></div>`
-      : `<div class="${me ? "mine" : "other"} learn" ${me ? 'style="font-size:19px"' : ""}><button class="mini" data-say="${esc(l.text)}">🔊</button> <b>${esc(l.ch)}:</b> ${esc(l.text)}</div>`;
+    out += l.blank && !l.filled ? `<div class="${me ? "mine" : "other"} learn" style="${me ? "font-size:19px;" : ""}background:#fff3c4;border-radius:4px;padding:2px 6px"><b>${esc(l.ch)}:</b><span class="dim" style="font-size:14px">빈칸</span></div>`
+      : `<div class="${me ? "mine" : "other"} learn" ${me ? 'style="font-size:19px"' : ""}><button class="mini" data-say="${esc(l.text)}">듣기</button> <b>${esc(l.ch)}:</b> ${esc(l.text)}</div>`;
   }
   return out + (seg >= 0 ? "</div>" : "");
 }
@@ -381,7 +381,7 @@ function predictCard() {
     <textarea id="predIn" class="learn" maxlength="300">${esc(x.text || "In our story, ")}</textarea>
     <button class="primary" id="predSend">보내기</button><div class="msg" id="prm">${V.myPredict ? "보냈어요 ✓" : ""}</div></div>`;
 }
-const nextRole = () => { const r = V.round === 1 ? (V.baseRole === "seller" ? "buyer" : "seller") : V.baseRole; return r === "seller" ? "🧳 판매원" : "🛍️ 손님"; };
+const nextRole = () => { const r = V.round === 1 ? (V.baseRole === "seller" ? "buyer" : "seller") : V.baseRole; return r === "seller" ? "판매원" : "손님"; };
 const GEN = () => (V && V.gen ? "-g" + V.gen : ""); /* 선생님이 초기화하면 초안도 새로 */
 function draft(s) { return store.get(`rsl-dub-${room}${GEN()}-${s}`) || ""; }
 function pickRole() {
@@ -395,20 +395,20 @@ function myLines(seg) {
 }
 function poster(b) {
   const acts = [b.act0, b.act1, b.act2].filter(Boolean), ch = V.board ? TripBoard.chosenHtml(V.board, b.pick) : "";
-  return `<div class="poster" style="--c:${b.color || "var(--blue)"}"><div class="ag">${esc(b.agency || b.team)}</div><div class="tt learn">${esc(b.title || "")}</div><div class="learn" style="color:var(--blue);font-weight:700">📍 ${esc(b.place || "")}</div>
-    ${ch}${acts.length ? `<ul class="learn">${acts.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}${b.food ? `<div class="learn">🍜 ${esc(b.food)}</div>` : ""}<div class="pr">${b.price ? b.price + " 달러" : ""}</div></div>`;
+  return `<div class="poster" style="--c:${b.color || "var(--blue)"}"><div class="ag">${esc(b.agency || b.team)}</div><div class="tt learn">${esc(b.title || "")}</div><div class="learn" style="color:var(--blue);font-weight:700">${esc(b.place || "")}</div>
+    ${ch}${acts.length ? `<ul class="learn">${acts.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}${b.food ? `<div class="learn">${esc(b.food)}</div>` : ""}<div class="pr">${b.price ? b.price + " 달러" : ""}</div></div>`;
 }
 function seller() {
   const p = V.prod || {}, inc = (V.incoming || []).slice().reverse();
   return poster(Object.assign({ color: V.team.color, team: V.team.name }, p)) + `<div class="card"><h2>우리 부스 · 판매 ${V.sales}달러</h2><p class="dim" style="margin:0">손님이 오면 판매 멘트를 영어로 읽어 주고, 질문에 답해요.</p>
-    ${[p.pitch0, p.pitch1, p.pitch2].filter(Boolean).map((x) => `<div class="mine learn" style="font-size:20px">💬 ${esc(x)}</div>`).join("") || '<p class="dim">판매 멘트가 없어요. 포스터를 보고 말해요.</p>'}
+    ${[p.pitch0, p.pitch1, p.pitch2].filter(Boolean).map((x) => `<div class="mine learn" style="font-size:20px">${esc(x)}</div>`).join("") || '<p class="dim">판매 멘트가 없어요. 포스터를 보고 말해요.</p>'}
     <div class="frame learn">It's ___ dollars. / OK, ___ dollars. Deal! / Sorry, we can't.</div></div>
     <div class="card"><h2>들어온 제안</h2>${inc.map((o) => `<div class="offer"><span><b style="color:${o.color}">${esc(o.team)}</b> ${esc(o.by)}<br><b style="font-size:22px">${o.price}달러</b></span>${o.status === "open" ? `<span class="btns"><button class="primary" data-dec="${o.id}" data-ok="1">수락</button><button data-dec="${o.id}" data-ok="0">거절</button></span>` : `<span class="st ${o.status}">${{ yes: "성사", no: "거절", closed: "취소" }[o.status]}</span>`}</div>`).join("") || '<p class="dim">아직 없어요.</p>'}<div class="msg" id="dm"></div></div>`;
 }
 function buyer() {
   const bought = (V.bought || {})[V.round], booths = V.booths || [];
   const top = `<div class="wallet" style="background:#1e8a4c"><span>우리 모둠 지갑</span><b>${V.wallet}달러</b></div>`;
-  if (bought) { const b = booths.find((x) => x.id === bought.booth) || {}; return top + `<div class="card" style="text-align:center"><h2>🎉 구매 완료!</h2><p class="learn"><b>${esc(b.title || b.agency || "")}</b><br>${bought.price}달러 (${esc(bought.by)})</p><p class="dim">이번 라운드는 하나만 살 수 있어요. 다른 부스도 구경하며 영어로 질문해 보세요.</p></div>`; }
+  if (bought) { const b = booths.find((x) => x.id === bought.booth) || {}; return top + `<div class="card" style="text-align:center"><h2>구매 완료!</h2><p class="learn"><b>${esc(b.title || b.agency || "")}</b><br>${bought.price}달러 (${esc(bought.by)})</p><p class="dim">이번 라운드는 하나만 살 수 있어요. 다른 부스도 구경하며 영어로 질문해 보세요.</p></div>`; }
   const offers = (V.myOffers || []).slice().reverse().map((o) => { const b = booths.find((x) => x.id === o.booth) || {}; return `<div class="offer"><span>${esc(b.agency || "")} · ${o.price}달러 <span class="dim">(${esc(o.by)})</span></span><span class="st ${o.status}">${{ open: "기다리는 중", yes: "성사", no: "거절", closed: "취소" }[o.status]}</span></div>`; }).join("");
   if (ui.booth < 0 || !booths.find((b) => b.id === ui.booth)) {
     return top + `<div class="card"><h2>부스 고르기</h2><p class="dim" style="margin:0">부스에 가서 판매원 설명을 듣고 영어로 질문해요.</p>${booths.map((b) => `<button data-booth="${b.id}" style="text-align:left;box-shadow:inset 6px 0 0 ${b.color}, 0 0 0 2px var(--frame-2), 0 4px 0 2px #7d9ed6"><b>${esc(b.agency || b.team)}</b> <span class="dim">${esc(b.place || "")}</span>${V.visited[b.id] ? ' <span class="st yes">질문함</span>' : ""}<br><span class="learn" style="font-size:15px">${esc(b.title || "")} · ${b.price || "?"}달러</span></button>`).join("") || '<p class="dim">아직 상품이 없어요.</p>'}</div>`
@@ -447,7 +447,7 @@ async function openRec(seg) {
   if (!DubPlay.canRecord()) return rStat("이 기기에서는 녹음을 할 수 없어요. 선생님께 알려 주세요.", true);
   rStat("마이크를 켜는 중…");
   try { if (!REC.stream || !REC.stream.active) REC.stream = await DubPlay.openMic(); }
-  catch (e) { rStat("마이크를 쓸 수 없어요. 주소창 옆 🔒를 눌러 마이크를 '허용'으로 바꾼 뒤 다시 눌러 주세요.", true); return rBtns('<button class="primary" id="rRetry">다시 시도</button>'); }
+  catch (e) { rStat("마이크를 쓸 수 없어요. 주소창 옆 를 눌러 마이크를 '허용'으로 바꾼 뒤 다시 눌러 주세요.", true); return rBtns('<button class="primary" id="rRetry">다시 시도</button>'); }
   rStat("장면을 불러오는 중…");
   await ensurePlayer();
   rStat(REC.kind === "clock" ? REC.note : "준비 완료");
@@ -553,7 +553,7 @@ function bindRec() {
 }
 $("#rClose").onclick = () => { if (REC.take && !confirm("보내지 않은 녹음이 있어요. 닫을까요?")) return; REC.take = null; closeRec(); };
 
-/* ---------- 🏃 단어 달리기 (더빙 핵심 표현) ---------- */
+/* ---------- 단어 달리기 (더빙 핵심 표현) ---------- */
 let RS = null, rSendT = null, RN = { lastQ: null };
 const RSTOP = new Set("the a an you your are is am not i i'm im will be of to my me them they we it this that and or but do does can how anymore very so all".split(" "));
 const keyOf = (en) => { const ws = String(en).toLowerCase().match(/[a-z']+/g) || []; return ws.filter((w) => !RSTOP.has(w) && w.length >= 3).sort((a, b) => b.length - a.length)[0] || ""; };

@@ -257,7 +257,7 @@ const room = (P.get("r") || "").toUpperCase().trim();
 const JK = `rsl-join-${room}-${P.get("as") || ""}`;
 /* 처음 화면으로: 시연 화면(demo.html) 안의 디벗에는 넣지 않아요 */
 const FRAMED = window.top !== window;
-const homeLink = (txt) => (FRAMED ? "" : `<p style="text-align:center;margin:14px 0 0"><a class="homeBtn" href="index.html">${txt || "🏠 처음 화면으로"}</a></p>`);
+const homeLink = (txt) => (FRAMED ? "" : `<p style="text-align:center;margin:14px 0 0"><a class="homeBtn" href="index.html">${txt || "처음 화면으로"}</a></p>`);
 
 async function boot() {
   if (!room) return askCode();
@@ -340,7 +340,7 @@ function render() {
   if (!V) return;
   if (!V.me) return rJoin();
   const t = V.team;
-  const head = `<div class="top"><span style="display:flex;align-items:center;gap:8px;min-width:0">${FRAMED ? "" : `<a class="homeBtn" id="homeBtn" href="index.html" aria-label="처음 화면으로">🏠 처음</a>`}<span>${esc(V.me.name)} · <b style="color:${t.color}">${esc(t.name)}</b></span></span><span>${esc(V.topic.title)}</span></div>`;
+  const head = `<div class="top"><span style="display:flex;align-items:center;gap:8px;min-width:0">${FRAMED ? "" : `<a class="homeBtn" id="homeBtn" href="index.html" aria-label="처음 화면으로">처음</a>`}<span>${esc(V.me.name)} · <b style="color:${t.color}">${esc(t.name)}</b></span></span><span>${esc(V.topic.title)}</span></div>`;
   const sf0 = $("#sofar"), sfKeep = sf0 && !sfReset && sf0.scrollTop + sf0.clientHeight < sf0.scrollHeight - 6 ? sf0.scrollTop : null;
   sfReset = false;
   $("#main").innerHTML = head + (V.check && !V.check.done ? rCheck() : "") + ({ topic: rTopic, words: rWords, write: rWrite, video: rVideo, watch: rWatch, reflect: rJournal }[V.phase])();
@@ -392,11 +392,11 @@ const CS = () => (V && V.clue ? CS0() : null); /* 지금 수업이 사건 구조
 function rTopic() {
   const T = V.topic, cs = CS();
   return `<div class="card"><div class="dim">오늘의 주제</div><h1>${esc(T.title)}</h1>${T.ko ? `<div style="font-weight:600;color:var(--blue);font-size:14px">${esc(T.ko)}</div>` : ""}
-    ${T.king ? `<div class="flow" style="margin:8px 0">👑 <b>영화 '왕과 사는 남자' 인물로 새 이야기</b></div>` : T.scene ? `<div class="flow" style="margin:8px 0">🎬 <b>장면에서 시작</b>${T.scene.kind === "novel" && T.scene.text ? `<div class="learn" style="margin-top:8px;white-space:pre-wrap;font-size:16px">${esc(T.scene.text)}</div>` : ""}</div><div class="dim">장면이 끝나는 순간</div>` : ""}
+    ${T.king ? `<div class="flow" style="margin:8px 0"><b>영화 '왕과 사는 남자' 인물로 새 이야기</b></div>` : T.scene ? `<div class="flow" style="margin:8px 0"><b>장면에서 시작</b>${T.scene.kind === "novel" && T.scene.text ? `<div class="learn" style="margin-top:8px;white-space:pre-wrap;font-size:16px">${esc(T.scene.text)}</div>` : ""}</div><div class="dim">장면이 끝나는 순간</div>` : ""}
     ${T.whatIf ? `<p style="font-size:21px;font-weight:700;color:var(--navy);margin-bottom:0">${esc(T.whatIf)}</p><p class="dim" style="font-size:14px;margin-top:2px">${esc(T.whatIfKo)}</p>` : ""}
     <p style="font-size:19px">${esc(T.seed)}</p>${T.seedKo ? `<p class="dim" style="font-size:14px">${esc(T.seedKo)}</p>` : ""}
     <div>등장인물: ${T.characters.map((c) => `<span class="chip">${esc(c)}</span>`).join("")} + 새 인물도 OK</div></div>
-    ${cs ? `<div class="card"><div class="dim">🔍 오늘의 사건</div><h2>${esc(cs.title)}</h2><div style="font-weight:600;color:var(--blue);font-size:14px">${esc(cs.ko)}</div>
+    ${cs ? `<div class="card"><div class="dim">오늘의 사건</div><h2>${esc(cs.title)}</h2><div style="font-weight:600;color:var(--blue);font-size:14px">${esc(cs.ko)}</div>
       <p style="font-size:18px">${cs.missing.emoji} ${esc(cs.incident)}</p><p class="dim" style="font-size:14px">${esc(cs.incidentKo)}</p>
       <p class="dim" style="font-size:14px">용의자 중에 누가 가져갔을까요? 모둠마다 범인이 달라요!</p></div>` : ""}
     <div class="card"><h2>우리 모둠</h2>${V.team.members.map((m) => `<span class="chip">${esc(m)}</span>`).join("")}</div>`;
@@ -414,9 +414,9 @@ function playWord(w, ex) {
 function wordCard(w, i, n) {
   return `<div class="card"><div class="dim">${n ? `단어 ${i + 1}/${n} · ` : ""}${esc(w.pos || "")}</div>
     ${w.emoji ? `<div class="wemo">${esc(w.emoji)}</div>` : ""}<div class="big">${esc(w.word)}</div>
-    <div class="wko">${esc(w.ko)}</div>${w.hook ? `<div class="hook">💡 ${esc(w.hook)}</div>` : ""}
+    <div class="wko">${esc(w.ko)}</div>${w.hook ? `<div class="hook">${esc(w.hook)}</div>` : ""}
     <p class="wex">${hiEx(w)}</p>${w.exKo ? `<p class="dim" style="margin-top:2px;font-size:13px">${esc(w.exKo)}</p>` : ""}
-    <div class="two"><button data-say="${i}">🔊 단어</button><button data-sayex="${i}">🔊 예문</button></div></div>`;
+    <div class="two"><button data-say="${i}">단어</button><button data-sayex="${i}">예문</button></div></div>`;
 }
 function teamPart() {
   const q = V.team.quiz;
@@ -493,10 +493,10 @@ function runGate() {
   let banner = "", lanes = [], say = null;
   const three = (ans, opts) => shuf([{ t: ans, ok: true }, ...shuf(opts.filter((o) => o !== ans)).slice(0, 2).map((t) => ({ t, ok: false }))]);
   if (q.kind === "door") { banner = `<div class="big en">${esc(q.prompt)}</div><div class="sm">무슨 뜻일까요? 뜻이 적힌 줄로 달려요</div>`; lanes = three(q.answer, q.options); }
-  if (q.kind === "listen") { banner = `<div class="big en">🔊 Listen!</div><div class="sm">들리는 단어가 적힌 줄로 달려요 <button class="mini" data-rsay="${q.w}">🔊 다시 듣기</button></div>`; lanes = three(q.answer, q.options); say = w; }
+  if (q.kind === "listen") { banner = `<div class="big en">Listen!</div><div class="sm">들리는 단어가 적힌 줄로 달려요 <button class="mini" data-rsay="${q.w}">다시 듣기</button></div>`; lanes = three(q.answer, q.options); say = w; }
   if (q.kind === "blank") { banner = `<div class="mid en">${esc(q.prompt)}</div>${q.hint ? `<div class="sm">${esc(q.hint)}</div>` : ""}`; lanes = three(q.answer, q.options); }
   if (q.kind === "egg") {
-    banner = `<div class="big en">${esc(q.prompt)}</div><div class="sm">어디를 세게 읽을까요? <button class="mini" data-rsay="${q.w}">🔊 듣기</button></div>`; say = w;
+    banner = `<div class="big en">${esc(q.prompt)}</div><div class="sm">어디를 세게 읽을까요? <button class="mini" data-rsay="${q.w}">듣기</button></div>`; say = w;
     lanes = q.options.map((p, i) => ({ t: q.options.map((x, j) => (j === i ? x.toUpperCase() : x)).join("·"), ok: String(i) === String(q.answer) }));
     lanes = shuf(lanes).slice(0, 3); if (!lanes.some((l) => l.ok)) lanes[0] = { t: q.options.map((x, j) => (String(j) === String(q.answer) ? x.toUpperCase() : x)).join("·"), ok: true };
     while (lanes.length < 3) lanes.splice(Math.floor(Math.random() * (lanes.length + 1)), 0, { t: "✕", ok: null });
@@ -547,13 +547,13 @@ function rReview() {
     ${top.length ? top.map((i) => wordCard(W[i], i, 0)).join("") : `<div class="card ok">우리 반 모두 거의 다 맞혔어요! 👏</div>`}
     ${mine.length ? `<h2>내가 틀린 단어도 한 번 더</h2>${mine.map((i) => wordCard(W[i], i, 0)).join("")}` : ""}` + teamPart();
 }
-/* 🎁 찬스 카드 (단어 달리기 점수로 받고, 이야기 쓸 때 내 차례에 써요) */
-const CH_KINDS = [["time", "⏱", "+1분", "내 시간 연장"], ["idea", "💡", "아이디어", "이어 쓸 문장"], ["star", "🌟", "스포트라이트", "영상 속 내 장면 반짝"]];
-function giftSlots(got, used, n) { return `<span class="gslots">${Array.from({ length: n }, (_, i) => `<i class="${i < used ? "u" : i < got ? "on" : ""}">🎁</i>`).join("")}</span>`; }
+/* 찬스 카드 (단어 달리기 점수로 받고, 이야기 쓸 때 내 차례에 써요) */
+const CH_KINDS = [["time", "⏱", "+1분", "내 시간 연장"], ["idea", "", "아이디어", "이어 쓸 문장"], ["star", "", "스포트라이트", "영상 속 내 장면 반짝"]];
+function giftSlots(got, used, n) { return `<span class="gslots">${Array.from({ length: n }, (_, i) => `<i class="${i < used ? "u" : i < got ? "on" : ""}"></i>`).join("")}</span>`; }
 function giftHtml(gm) {
   const st = gm.steps || []; if (!st.length) return "";
   const e = gm.earned || 0, got = st.filter((x) => e >= x).length;
-  return `<div class="card gcard"><h2>🎁 찬스 카드 ${giftSlots(got, 0, st.length)} <b>${got}장</b></h2>
+  return `<div class="card gcard"><h2>찬스 카드 ${giftSlots(got, 0, st.length)} <b>${got}장</b></h2>
     <div class="dim" style="margin:-4px 0 8px">⭐ ${st.map((x) => x.toLocaleString()).join(" · ")}점 넘으면 1장씩 · 이야기 쓸 때 내 차례에 사용</div>
     <div class="gkinds">${CH_KINDS.map(([, ic, t, d]) => `<span><b>${ic} ${t}</b><small>${d}</small></span>`).join("")}</div></div>`;
 }
@@ -567,7 +567,7 @@ function epHtml(e, i) {
   const cs = CS(), R = cs && e.k != null ? RSL_CLUE.ROLE[RSL_CLUE.role(e.k, V.write.rounds)] : null;
   return `<div class="ep"><b>EP${e.k != null ? e.k + 1 : i + 1} ${esc(e.title || (R ? R.en : ""))}</b> ${R ? `<span class="dim">${R.icon} ${R.ko} · </span>` : ""}<span class="dim">by ${esc(e.writer)}</span>
     ${e.scenes.map((s) => `<p>${esc(s.text).replace(/\n/g, "<br>")}</p>${s.ko ? `<p class="dim" style="font-size:13px">${esc(s.ko).replace(/\n/g, "<br>")}</p>` : ""}`).join("")}
-    ${e.next ? `<p class="dim">❓ ${esc(e.next.question)} (A) ${esc(e.next.a)} / (B) ${esc(e.next.b)}</p>` : ""}</div>`;
+    ${e.next ? `<p class="dim">${esc(e.next.question)} (A) ${esc(e.next.a)} / (B) ${esc(e.next.b)}</p>` : ""}</div>`;
 }
 const dk = () => `rsl-draft-${room}-${V.me.id}-${V.write.round}${GEN()}`;
 const draft = () => { try { return JSON.parse(store.get(dk()) || "{}"); } catch (e) { return {}; } };
@@ -576,7 +576,7 @@ const saveDraft = (d) => store.set(dk(), JSON.stringify(d));
 const roleOf = () => (CS() ? RSL_CLUE.ROLE[RSL_CLUE.role(V.write.round, V.write.rounds)] : null);
 function orderHtml() {
   const t = V.turn; if (!t) return "";
-  return `<div class="order"><span class="dim">차례</span>${t.order.map((o) => `<span class="chip ${o.st} ${o.name === V.me.name ? "me" : ""}">${o.st === "now" ? "✏️ " : o.st === "done" ? "✓ " : ""}${esc(o.name)}</span>`).join("")}</div>`;
+  return `<div class="order"><span class="dim">차례</span>${t.order.map((o) => `<span class="chip ${o.st} ${o.name === V.me.name ? "me" : ""}">${o.st === "now" ? "" : o.st === "done" ? "✓ " : ""}${esc(o.name)}</span>`).join("")}</div>`;
 }
 function roleBar() {
   const R = roleOf(); if (!R) return "";
@@ -585,8 +585,8 @@ function roleBar() {
 /* 사건 카드. 마지막 화의 비밀 봉투는 쓰는 학생이 직접 열어야 보여요 */
 function cardsHtml(part, opened) {
   const cs = CS(); if (!cs || !part) return "";
-  if (part.locked) return `<div class="envl"><div class="em">🔒</div><b>비밀 봉투</b><div class="dim">범인이 누구인지는 지금 쓰는 친구만 열어 볼 수 있어요. 글에서 곧 밝혀져요!</div></div>`;
-  if (part.role === "solve" && !opened) return `<div class="envl"><div class="em">✉️</div><b>비밀 봉투가 도착했어요</b><div class="dim">범인, 찾은 곳, 이유가 들어 있어요. 모둠 친구들에게는 글로 알려 줘요.</div><button class="primary" id="envOpen">봉투 열기</button></div>`;
+  if (part.locked) return `<div class="envl"><div class="em"></div><b>비밀 봉투</b><div class="dim">범인이 누구인지는 지금 쓰는 친구만 열어 볼 수 있어요. 글에서 곧 밝혀져요!</div></div>`;
+  if (part.role === "solve" && !opened) return `<div class="envl"><div class="em"></div><b>비밀 봉투가 도착했어요</b><div class="dim">범인, 찾은 곳, 이유가 들어 있어요. 모둠 친구들에게는 글로 알려 줘요.</div><button class="primary" id="envOpen">봉투 열기</button></div>`;
   /* 카드 6장(사건 발생)은 3장씩 두 줄, 나머지는 한 줄에 */
   const list = RSL_CLUE.cards(cs, part), n = list.filter((c) => c.t !== "why").length;
   return `<div class="ccards" style="grid-template-columns:repeat(${n > 4 ? 3 : n || 1},1fr)">${list.map((c) => `<div class="ccard c-${c.t}"><span class="lab">${esc(c.label)}</span>${c.t === "why" ? "" : `<span class="em">${c.emoji}</span>`}<b>${esc(c.en)}</b><small>${esc(c.ko)}</small>${c.sub ? `<i>${esc(c.sub)} · ${esc(c.subKo)}</i>` : ""}${c.note ? `<p>${esc(c.note)}<small>${esc(c.noteKo)}</small></p>` : ""}</div>`).join("")}</div>`;
@@ -599,18 +599,18 @@ function sfLines(sc) {
 }
 function soFar(eps, cs) {
   const T = V.topic, k = eps.length;
-  const start = cs ? `🔍 ${esc(cs.incident)}${cs.incidentKo ? `<small>${esc(cs.incidentKo)}</small>` : ""}`
+  const start = cs ? `${esc(cs.incident)}${cs.incidentKo ? `<small>${esc(cs.incidentKo)}</small>` : ""}`
     : `${T.whatIf ? `<b>${esc(T.whatIf)}</b><small>${esc(T.whatIfKo)}</small>` : ""}${T.scene && T.scene.kind === "novel" && T.scene.text && !k ? `<span class="learn" style="white-space:pre-wrap">${esc(T.scene.text)}</span><br>` : ""}${esc(T.seed)}${T.seedKo ? `<small>${esc(T.seedKo)}</small>` : ""}`;
   const ep = (e, i) => `<div class="sfe${i === k - 1 ? " last" : ""}"><div class="sfh"><b>${(e.k != null ? e.k : i) + 1}화</b>${e.title ? ` ${esc(e.title)}` : ""} · ${esc(e.writer)}${i === k - 1 ? `<span class="sfnow">바로 앞</span>` : ""}</div>
-    ${e.scenes.map(sfLines).join("")}${e.next ? `<p class="sfq">❓ ${esc(e.next.question)} (A) ${esc(e.next.a)} / (B) ${esc(e.next.b)}</p>` : ""}</div>`;
-  return `<div class="card sofar wside"><h2>📖 앞 이야기 <span class="dim">${k ? `1~${k}화` : "시작"}</span></h2><div id="sofar" class="sfb"><div class="sf0">${start}</div>${eps.map(ep).join("")}</div></div>`;
+    ${e.scenes.map(sfLines).join("")}${e.next ? `<p class="sfq">${esc(e.next.question)} (A) ${esc(e.next.a)} / (B) ${esc(e.next.b)}</p>` : ""}</div>`;
+  return `<div class="card sofar wside"><h2>앞 이야기 <span class="dim">${k ? `1~${k}화` : "시작"}</span></h2><div id="sofar" class="sfb"><div class="sf0">${start}</div>${eps.map(ep).join("")}</div></div>`;
 }
 const missionHtml = (mis) => mis.map((m) => { const mw = V.topic.words.find((x) => x.word === m); return `<span class="chip" data-w="${esc(m)}">${esc(m)}${mw ? ` <small>${esc(mw.ko.split(",")[0])}</small>` : ""}</span>`; }).join("");
 const storyHtml = (s) => `<div class="card"><h2>${esc(s.title || "우리 모둠 이야기")}</h2><div class="dim">by ${esc([...new Set(s.writers)].join(", "))} · 미션 단어 ${s.used}/${s.total}</div>${s.episodes.map(epHtml).join("")}</div>`;
 function rWrite() {
   const w = V.write;
   if (!w.started) return `<div class="card"><h2>곧 릴레이 소설 시작</h2></div>`;
-  if (w.done) return `<div class="card"><h2>🎉 우리 모둠 이야기 완성!</h2></div>` + (V.teamStories || []).map(storyHtml).join("");
+  if (w.done) return `<div class="card"><h2>우리 모둠 이야기 완성!</h2></div>` + (V.teamStories || []).map(storyHtml).join("");
   if (V.held) return rWriter();
   if (V.watch) return rWatcher();
   return `<div class="card"><h2>잠시 대기</h2></div>`;
@@ -629,7 +629,7 @@ function structHtml(r, n) {
   return `<div class="struct">${STAGES.map(([a, b], i) => `<span class="${i === st ? "on" : i < st ? "past" : ""}"><b>${a}</b><small>${b}</small></span>`).join("")}</div>`;
 }
 function connHtml(r, n) {
-  return `<div style="margin-top:8px;font-size:13px;color:var(--dim)">이어 주는 말 · 누르면 쓰던 칸에 들어가요</div><div>${CONN[stageOf(r, n)].map(([en, ko]) => `<button class="mini learn conn" data-conn="${esc(en)}">${esc(en)} <small class="dim">${esc(ko)}</small></button>`).join("")}</div>`;
+  return `<div style="margin-top:8px;font-size:13px;color:var(--dim)">이어 주는 말</div><div>${CONN[stageOf(r, n)].map(([en, ko]) => `<button class="mini learn conn" data-conn="${esc(en)}">${esc(en)} <small class="dim">${esc(ko)}</small></button>`).join("")}</div>`;
 }
 function rWriter() {
   const w = V.write, h = V.held, cs = CS(), part = h.clue, d = draft();
@@ -646,19 +646,19 @@ function rWriter() {
     </div>`;
   const F = window.RSL_CONTENT.hints.flow, fl = w.round === 0 ? F.first : w.round + 1 >= w.rounds ? F.last : F.middle;
   const sceneTips = ["방금 본 장면이 끝난 바로 그 순간부터 써요", "장면 속 인물 이름을 그대로 써도 돼요", "장면에서 배운 단어를 넣어 봐요"];
-  const tips = cs ? ["위의 사건 카드 내용을 이야기에 넣어요", "🧩 쉬운 모드에서 사건 문장을 골라 넣고, 내 문장을 한 줄 더해 봐요", "미션 단어를 넣으면 영상에서 금색으로 빛나요"] : V.topic.scene && w.round === 0 ? sceneTips : fl.tips;
+  const tips = cs ? ["위의 사건 카드 내용을 이야기에 넣어요", "쉬운 모드에서 사건 문장을 골라 넣고, 내 문장을 한 줄 더해 봐요", "미션 단어를 넣으면 영상에서 금색으로 빛나요"] : V.topic.scene && w.round === 0 ? sceneTips : fl.tips;
   const flow = `<div class="flow">${cs ? "" : structHtml(w.round, w.rounds)}<b>${cs ? "이렇게 써요" : esc(fl.title)}</b><ul style="margin:6px 0 0;padding-left:20px">${tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>${cs ? "" : connHtml(w.round, w.rounds)}
-    <div class="modes"><button id="mEasy" class="${easyOn() ? "on" : ""}">🧩 쉬운 모드<small>${cs ? "사건 문장을 골라 넣어요. 우리말 자막도 같이 채워져요" : "문장 틀을 고르고 단어만 골라 넣어요. 우리말 자막도 같이 채워져요"}</small></button>
-      <button id="mFree" class="${easyOn() ? "" : "on"}">✏️ 도전 모드<small>내 문장으로 자유롭게 써요. 막히면 💡 힌트</small></button></div>
+    <div class="modes"><button id="mEasy" class="${easyOn() ? "on" : ""}">쉬운 모드<small>${cs ? "사건 문장 고르기" : "문장 틀 고르기"}</small></button>
+      <button id="mFree" class="${easyOn() ? "" : "on"}">도전 모드<small>자유롭게 쓰기</small></button></div>
 </div>`;
   const next = V.turn && V.turn.next;
   return `
-    <div class="sticky"><div style="display:flex;justify-content:space-between;align-items:center"><div><b>✏️ 내 차례!</b> ${w.round + 1}화 / ${w.rounds}화</div><div class="tleft" id="tleft"></div></div>
-      <div class="stx"><div class="mrow">미션: <span id="mission">${missionHtml(h.mission)}</span></div>${orderHtml()}</div><button class="hintMini" id="hintBtn2" aria-label="힌트">💡 힌트</button></div>
+    <div class="sticky"><div style="display:flex;justify-content:space-between;align-items:center"><div><b>내 차례!</b> ${w.round + 1}화 / ${w.rounds}화</div><div class="tleft" id="tleft"></div></div>
+      <div class="stx"><div class="mrow">미션: <span id="mission">${missionHtml(h.mission)}</span></div>${orderHtml()}</div><button class="hintMini" id="hintBtn2" aria-label="힌트">힌트</button></div>
     ${h.submitted ? `<div class="card" style="border:2px solid var(--ok)"><b class="ok">✓ 제출했어요!</b> <span class="dim">${next ? `곧 ${esc(next)} 차례로 넘어가요.` : "곧 다음으로 넘어가요."}</span></div>` : ""}
     ${roleBar()}${cardsHtml(part, d.env)}
     <div class="wgrid">${soFar(h.episodes, cs)}
-    ${h.choice ? `<div class="twist">❓ 앞사람이 남긴 갈림길: <b>${esc(h.choice.question)}</b>
+    ${h.choice ? `<div class="twist">앞사람이 남긴 갈림길: <b>${esc(h.choice.question)}</b>
         <button data-pick="0" class="${d.pick === 0 ? "sel" : ""}">A) ${esc(h.choice.a)}</button><button data-pick="1" class="${d.pick === 1 ? "sel" : ""}">B) ${esc(h.choice.b)}</button></div>` : ""}
     ${h.twist ? `<div class="twist"><b>Twist 카드</b>: ${esc(h.twist)}${(window.RSL_CONTENT.twistsKo || {})[h.twist] ? `<div class="dim" style="font-size:14px">${esc(window.RSL_CONTENT.twistsKo[h.twist])}</div>` : ""}</div>` : ""}
     ${box}
@@ -671,7 +671,7 @@ function rWriter() {
       <input data-f="nb" value="${esc(d.nb || "")}" placeholder="B) Call for help"></div>` : `<div class="card dim">마지막 화예요. 이야기를 멋지게 끝내 주세요!</div>`}
     <div id="check" class="card"></div>
     ${DEMO ? `<button id="sample" class="ghost">(시연용) 예시로 채우기</button>` : ""}
-    <button class="hintBtn" id="hintBtn">💡 힌트</button>
+    <button class="hintBtn" id="hintBtn">힌트</button>
     <button class="primary" id="submit">${h.submitted ? "✓ 제출했어요" : "다 썼어요! 제출하고 다음 친구에게 ✓"}</button>
     <div id="msg" class="warn"></div></div>`;
 }
@@ -690,7 +690,7 @@ const IDEA_PAST = {
   "It starts to rain.": ["It started to rain.", "비가 내리기 시작했다."],
   "Someone gets a strange letter.": ["Someone got a strange letter.", "누군가 이상한 편지를 받았다."],
 };
-/* 💡 아이디어 찬스: 이어질 사건 2개 + 아직 안 쓴 미션 단어 예문 (누르면 내 글에 한 줄 추가) */
+/* 아이디어 찬스: 이어질 사건 2개 + 아직 안 쓴 미션 단어 예문 (누르면 내 글에 한 줄 추가) */
 function ideaList() {
   const h = V.held, C = window.RSL_CONTENT, out = [];
   let seed = [...(V.me.id + ":" + V.write.round)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
@@ -705,7 +705,7 @@ function chanceCard() {
   const c = V.chance; if (!c || !c.steps || !c.steps.length) return "";
   const u = c.use || {}, none = c.have < 1;
   const btn = ([k, ic, t, dsc]) => u[k] ? `<button class="chb used" disabled>${ic} ${t}<small>✓ 사용</small></button>` : `<button class="chb" data-ch="${k}" ${none ? "disabled" : ""}>${ic} ${t}<small>${dsc}</small></button>`;
-  return `<div class="card chcard ${none && !Object.keys(u).length ? "off" : ""}"><h2>🎁 찬스 카드 ${giftSlots(c.got, c.used, c.steps.length)} <b>${c.have}장</b></h2>
+  return `<div class="card chcard ${none && !Object.keys(u).length ? "off" : ""}"><h2>찬스 카드 ${giftSlots(c.got, c.used, c.steps.length)} <b>${c.have}장</b></h2>
     ${c.got ? "" : `<div class="dim" style="margin:-4px 0 6px">단어 달리기 ⭐ ${c.steps[0].toLocaleString()}점부터 획득</div>`}
     <div class="chbs">${CH_KINDS.map(btn).join("")}</div>
     ${u.idea ? `<div class="ideas"><div class="dim" style="font-size:13px">누르면 내 글에 한 줄 추가</div>${ideaList().map((x, j) => `<button class="ins" data-idea="${j}"><em>${esc(x.tag)}</em> ${esc(x.en)}${x.ko ? `<small>${esc(x.ko)}</small>` : ""}</button>`).join("")}</div>` : ""}</div>`;
@@ -713,25 +713,25 @@ function chanceCard() {
 function rWatcher() {
   const w = V.write, x = V.watch, t = V.turn || {};
   return `
-    <div class="sticky"><div style="display:flex;justify-content:space-between;align-items:center"><div>👀 지금은 <b>${esc(t.writer || "친구")}</b> 차례 · ${w.round + 1}화 / ${w.rounds}화</div><div class="tleft" id="tleft"></div></div><div class="stx">${orderHtml()}</div></div>
-    ${t.next === V.me.name ? `<div class="nextme">다음은 내 차례!${V.chance && V.chance.have ? ` <span class="gmini">🎁 찬스 카드 ${V.chance.have}장</span>` : ""}</div>` : ""}
+    <div class="sticky"><div style="display:flex;justify-content:space-between;align-items:center"><div>지금은 <b>${esc(t.writer || "친구")}</b> 차례 · ${w.round + 1}화 / ${w.rounds}화</div><div class="tleft" id="tleft"></div></div><div class="stx">${orderHtml()}</div></div>
+    ${t.next === V.me.name ? `<div class="nextme">다음은 내 차례!${V.chance && V.chance.have ? ` <span class="gmini">찬스 카드 ${V.chance.have}장</span>` : ""}</div>` : ""}
     ${roleBar()}${cardsHtml(x.clue)}
     <div class="wgrid">${soFar(x.episodes, CS())}
-    <div class="card liveCard"><h2>✏️ ${esc(t.writer || "친구")}의 글 <span class="dim" style="font-size:14px;font-weight:500">쓰는 대로 바로 보여요</span></h2><div id="liveBox"></div></div>
-    <div class="card"><div class="dim" style="margin-bottom:4px">이번 화 미션 단어 · 친구가 쓰면 색이 바뀌어요</div><span id="mission">${missionHtml(x.mission)}</span></div></div>`;
+    <div class="card liveCard"><h2>${esc(t.writer || "친구")}의 글</h2><div id="liveBox"></div></div>
+    <div class="card"><div class="dim" style="margin-bottom:4px">이번 화 미션 단어</div><span id="mission">${missionHtml(x.mission)}</span></div></div>`;
 }
 /* 친구가 쓰는 글: 이 칸만 다시 그려요 */
 function paintLive() {
   const el = $("#liveBox"); if (!el || !V || !V.watch) return;
   const lv = V.watch.live, n = lv ? lv.scenes.length : 0;
-  el.innerHTML = !lv || (!n && !lv.title) ? `<p class="dim">아직 쓰기 전이에요. 곧 글이 나타나요<span class="caret"></span></p>` :
+  el.innerHTML = !lv || (!n && !lv.title) ? `<p class="dim">쓰기 전<span class="caret"></span></p>` :
     (lv.title ? `<p><b>${esc(lv.title)}</b></p>` : "") + lv.scenes.map((s, i) => `<p>${esc(s.text).replace(/\n/g, "<br>")}${!lv.done && i === n - 1 ? '<span class="caret"></span>' : ""}</p>${s.ko ? `<p class="dim" style="font-size:14px">${esc(s.ko).replace(/\n/g, "<br>")}</p>` : ""}`).join("") +
     (lv.done ? `<p class="ok"><b>✓ 제출했어요!</b> 곧 다음 차례로 넘어가요.</p>` : "");
   const story = lv ? lv.scenes.map((s) => s.text).join(" ") : "";
   document.querySelectorAll("#mission [data-w]").forEach((c) => c.classList.toggle("on", wordRe(c.dataset.w).test(story)));
 }
 function rVideo() {
-  return `<div class="card"><h2>🎬 우리 이야기가 영상이 돼요</h2></div>
+  return `<div class="card"><h2>우리 이야기가 영상이 돼요</h2></div>
     ${(V.teamStories || []).map(storyHtml).join("") || '<div class="card dim">아직 이야기가 없어요</div>'}`;
 }
 /* "범인은 누구?" 반 전체 투표 (다른 모둠 영상일 때만 투표해요) */
@@ -740,23 +740,23 @@ function guessHtml() {
   const S = cs.suspects, ans = g.state === "reveal" ? S[g.answer] : null;
   if (g.own) return `<div class="card"><h2>🤫 우리 모둠 영상이에요</h2><p>범인은 비밀! 친구들이 맞히는지 지켜봐요.</p>
     <p class="dim">${g.state === "reveal" ? `투표한 ${g.n}명 중 <b>${g.right}명</b>이 맞혔어요.` : `투표 ${g.n} / ${g.of}명`}</p></div>`;
-  const head = g.state === "open" ? "🔍 Who did it? 범인은 누구일까요?" : g.state === "closed" ? "투표 마감! 정답을 기다려요" :
-    g.mine === g.answer ? "🎉 정답! 명탐정이에요" : g.mine == null ? `정답은 ${esc(ans.name)}!` : `아쉬워요! 정답은 ${esc(ans.name)}`;
+  const head = g.state === "open" ? "Who did it? 범인은 누구일까요?" : g.state === "closed" ? "투표 마감! 정답을 기다려요" :
+    g.mine === g.answer ? "정답! 명탐정이에요" : g.mine == null ? `정답은 ${esc(ans.name)}!` : `아쉬워요! 정답은 ${esc(ans.name)}`;
   const btn = (i) => { const s = S[i], cls = g.state === "reveal" ? (i === g.answer ? "yes" : g.mine === i ? "no" : "") : g.mine === i ? "sel" : "";
-    return `<button class="gopt ${cls}" data-guess="${i}" ${g.state !== "open" ? "disabled" : ""}><span class="em">${s.emoji}</span><b>${esc(s.name)}</b><small>${esc(s.role)} · ${esc(s.roleKo)}</small><i>${esc(s.name)} ${esc(s.trait)}.<br><span class="dim">${esc(s.traitKo)}</span></i>${g.state === "reveal" ? `<em>${g.tally[g.opts.indexOf(i)]}표${i === g.answer ? " · 범인!" : ""}</em>` : g.mine === i ? "<em>✔ 내 선택</em>" : ""}</button>`; };
+    return `<button class="gopt ${cls}" data-guess="${i}" ${g.state !== "open" ? "disabled" : ""}><span class="em">${s.emoji}</span><b>${esc(s.name)}</b><small>${esc(s.role)} · ${esc(s.roleKo)}</small><i>${esc(s.name)} ${esc(s.trait)}.<br><span class="dim">${esc(s.traitKo)}</span></i>${g.state === "reveal" ? `<em>${g.tally[g.opts.indexOf(i)]}표${i === g.answer ? " · 범인!" : ""}</em>` : g.mine === i ? "<em>내 선택</em>" : ""}</button>`; };
   return `<div class="card"><h2>${head}</h2>${g.state === "open" ? `` : ""}
     <div class="gopts">${g.opts.map(btn).join("")}</div>${V.sleuth ? `<p class="dim" style="margin-bottom:0">내가 맞힌 사건: <b>${V.sleuth}개</b></p>` : ""}</div>`;
 }
-/* 🗳 영상을 다 본 뒤: 다른 모둠 이야기 한 편에 투표 → 선생님이 결과 발표 */
+/* 영상을 다 본 뒤: 다른 모둠 이야기 한 편에 투표 → 선생님이 결과 발표 */
 function rVoteKid() {
   const others = (V.screenTeams || []).filter((t) => t.id !== V.me.team), mine = V.voted;
-  return `<div class="card vbox"><h2>🗳 베스트 스토리 투표</h2><p class="dim" style="margin-top:0">가장 좋았던 이야기 한 편 · 우리 모둠 말고 · 비밀 투표</p>
-    ${others.map((t) => `<button class="vbtn ${mine === t.id ? "sel" : ""}" data-vote="${t.id}" style="--c:${t.color}"><b>${esc(t.name)}</b><span class="en">${esc(t.title || "")}</span><small>by ${esc((t.writers || []).join(", "))}</small>${mine === t.id ? "<em>✔ 내 표</em>" : ""}</button>`).join("") || `<p class="dim">다른 모둠 영상 없음</p>`}
+  return `<div class="card vbox"><h2>베스트 스토리 투표</h2>
+    ${others.map((t) => `<button class="vbtn ${mine === t.id ? "sel" : ""}" data-vote="${t.id}" style="--c:${t.color}"><b>${esc(t.name)}</b><span class="en">${esc(t.title || "")}</span><small>by ${esc((t.writers || []).join(", "))}</small>${mine === t.id ? "<em>내 표</em>" : ""}</button>`).join("") || `<p class="dim">다른 모둠 영상 없음</p>`}
     <p class="${mine != null ? "ok" : "dim"}" style="margin-bottom:0">${mine != null ? "✓ 투표 완료 · 결과 발표 전까지 변경 가능" : "한 편 고르기"}</p></div>`;
 }
 function rResultKid() {
   const R = V.voteResult || { rows: [], total: 0 }, me = R.rows.find((r) => r.id === V.me.team);
-  return `<div class="card vbox">${me && me.rank === 1 && me.votes ? `<div class="vwin">🎉 우리 모둠 1등!</div>` : ""}<h2>🏆 베스트 스토리 결과 <span class="dim" style="font-size:14px">${R.total}표</span></h2>
+  return `<div class="card vbox">${me && me.rank === 1 && me.votes ? `<div class="vwin">우리 모둠 1등!</div>` : ""}<h2>베스트 스토리 결과 <span class="dim" style="font-size:14px">${R.total}표</span></h2>
     ${R.rows.map((r) => `<div class="vrk ${r.id === V.me.team ? "me" : ""}" style="--c:${r.color}"><span class="m">${["🥇", "🥈", "🥉"][r.rank - 1] || r.rank + "."}</span><b>${esc(r.name)}</b><span class="vv">${r.votes}표</span></div>`).join("")}</div>`;
 }
 function rWatch() {
@@ -765,7 +765,7 @@ function rWatch() {
   if (V.voteOpen) return rVoteKid();
   return `${V.awards ? rResultKid() : `${guessHtml()}<div class="card">${w ? `<div class="dim">지금 상영 중</div><h2 style="color:${w.color}">${esc(w.name)} · ${esc(w.title)}</h2>
       <div class="rx">${Object.keys(EMO).map((e) => `<button data-rx="${e}">${EMO[e]}</button>`).join("")}</div><p class="dim" style="font-size:14px">누르면 큰 화면에 이모지가 떠올라요</p>` : "<h2>시상식!</h2>"}</div>
-    <div class="card dim" style="font-size:14px">🗳 베스트 스토리 투표는 영상을 다 본 뒤</div>`}
+    <div class="card dim" style="font-size:14px">베스트 스토리 투표는 영상을 다 본 뒤</div>`}
     ${V.clue && w ? "" : `<div class="card"><h2>우리 반 영상관</h2><p class="dim">수업이 끝나도 모든 이야기 영상을 다시 볼 수 있어요.${V.myStory ? " 우리 모둠 이야기도 있어요!" : ""}</p>
       <a href="${gal}${V.myStory ? "&s=" + V.myStory : ""}" target="_blank"><button>영상관 열기 ↗</button></a></div>`}`; /* 사건 영상은 범인을 먼저 보면 안 되니까 영상관은 시상식에서 열려요 */
 }
@@ -779,7 +779,7 @@ function rCheck() {
 }
 function rJournal() {
   const j = V.journal || {}, n = jLinesN();
-  return `<div class="card"><h2>📝 성찰일지</h2><p class="dim" style="margin:0">오늘 내가 쓴 영어 문장을 옮겨 적고, 몇 문장인지 세어 적어요. 맞춤법은 괜찮아요.</p>
+  return `<div class="card"><h2>성찰일지</h2><p class="dim" style="margin:0">오늘 내가 쓴 영어 문장을 옮겨 적고, 몇 문장인지 세어 적어요. 맞춤법은 괜찮아요.</p>
     ${(V.mine || []).length ? `<label>앱에 남은 내 문장 (누르면 들어가요)</label><div>${V.mine.map((m) => `<button class="mini" data-jl="${esc(m)}">${esc(m)}</button>`).join("")}</div>` : ""}
     <label style="color:var(--ink)">오늘 쓴 영어 문장 · 한 줄에 한 문장</label><textarea id="jLines" maxlength="1200" style="min-height:150px">${esc(j.n != null ? j.text || "" : "")}</textarea>
     <label style="color:var(--ink)">모두 몇 문장인가요?</label><div style="display:flex;gap:10px;align-items:center"><input id="jN" type="number" min="1" max="99" style="width:110px" value="${j.n || n || ""}"><span class="dim" id="jHint">${n ? `줄 수: ${n}` : ""}</span></div>
@@ -838,7 +838,7 @@ function bindWrite() {
     if (!b.classList.contains("arm")) { document.querySelectorAll("[data-ch].arm").forEach((x) => x.classList.remove("arm")); b.classList.add("arm"); b.dataset.txt = b.innerHTML; b.innerHTML = `${b.dataset.txt.split("<small>")[0]}<small>한 번 더 누르면 사용</small>`; clearTimeout(b._t); b._t = setTimeout(() => { if (b.isConnected) { b.classList.remove("arm"); b.innerHTML = b.dataset.txt; } }, 3000); return; }
     clearTimeout(b._t); b.disabled = true;
     const k = b.dataset.ch, r = await link.send("chance", { kind: k });
-    if (r && r.ok) { sfx("rare"); toast(k === "time" ? "⏱ 내 시간 +1분!" : k === "star" ? "🌟 영상에서 내 장면이 반짝여요!" : "💡 아이디어 열림"); }
+    if (r && r.ok) { sfx("rare"); toast(k === "time" ? "⏱ 내 시간 +1분!" : k === "star" ? "영상에서 내 장면이 반짝여요!" : "아이디어 열림"); }
     else { b.disabled = false; b.classList.remove("arm"); if (b.dataset.txt) b.innerHTML = b.dataset.txt; toast((r && r.msg) || "다시 눌러 주세요"); }
   });
   document.querySelectorAll("[data-idea]").forEach((b) => { b.onmousedown = (e) => e.preventDefault(); b.onclick = () => { const x = ideaList()[+b.dataset.idea]; if (x) putLine(x.en, x.ko); }; });
@@ -900,7 +900,7 @@ function check() {
   const bad = banned().filter((w) => (/^[\x00-\x7f]+$/.test(w) ? wordRe(w.toLowerCase()).test(low) : all.includes(w)));
   const used = V.held.mission.filter((w) => wordRe(w).test(story)).length;
   el.innerHTML = `<div>미션 단어 ${used}/${V.held.mission.length} ${used === V.held.mission.length ? "영상에서 금색으로 빛나요!" : ""}</div>` +
-    (bad.length ? `<div class="warn">반 친구들과 함께 볼 영상이에요. 이 말은 바꿔 주세요: ${esc(bad.join(", "))}</div>` : `<div class="ok">✔ 함께 보기 좋은 내용이에요</div>`);
+    (bad.length ? `<div class="warn">반 친구들과 함께 볼 영상이에요. 이 말은 바꿔 주세요: ${esc(bad.join(", "))}</div>` : `<div class="ok">함께 보기 좋은 내용이에요</div>`);
 }
 
 /* ---------- 쓰기 도우미: 힌트 창 (누르면 마지막으로 쓰던 칸에 들어가요) ---------- */
@@ -945,11 +945,11 @@ function hintSheet(open) {
   sh.hidden = false; document.body.classList.add("sheet-open");
   const H = window.RSL_CONTENT.hints, T = V.topic, mis = V.held.mission;
   const ins = (en, ko, cls) => `<button class="ins ${cls || ""}" data-ins="${esc(en)}">${esc(en)}${ko ? `<small>${esc(ko)}</small>` : ""}</button>`;
-  const tabs = [["blk", "🧩 블록"], ["words", "미션 단어"], ["phr", "표현"], ["find", "단어 찾기"]];
+  const tabs = [["blk", "블록"], ["words", "미션 단어"], ["phr", "표현"], ["find", "단어 찾기"]];
   let body = "";
   if (hintTab === "words") {
     const mw = T.words.filter((w) => mis.includes(w.word)), ow = T.words.filter((w) => !mis.includes(w.word));
-    body = `<div class="grp">이번 화 미션 단어 · 누르면 쓰던 칸에 들어가요</div>${mw.map((w) => ins(w.word, `${w.emoji || ""} ${w.ko}`, "w")).join("")}
+    body = `<div class="grp">이번 화 미션 단어</div>${mw.map((w) => ins(w.word, `${w.emoji || ""} ${w.ko}`, "w")).join("")}
       <div class="grp">예문을 넣고 조금 바꿔 써 봐요</div>${mw.map((w) => ins(w.ex, w.exKo)).join("")}
       <div class="grp">오늘의 다른 단어</div>${ow.map((w) => ins(w.word, w.ko, "w")).join("")}
       ${T.extra ? `<div class="grp">이 주제에 어울리는 단어</div>${T.extra.map(([e, k]) => ins(e, k, "w")).join("")}` : ""}
@@ -967,7 +967,7 @@ function hintSheet(open) {
   if (hintTab === "blk") bindBlocks(sh);
   const hq = $("#hq");
   if (hq) {
-    const show = () => { hintQ = hq.value; const r = findWords(hq.value); $("#hres").innerHTML = hq.value.trim() ? (r.length ? r.map(([e, k]) => ins(e, k, "w")).join("") : `<p class="dim">못 찾았어요. 더 짧게 써 보세요.</p>`) : `<p class="dim">찾고 싶은 말을 우리말로 써 보세요. 영어 단어를 누르면 쓰던 칸에 들어가요.</p>`; bindIns($("#hres")); };
+    const show = () => { hintQ = hq.value; const r = findWords(hq.value); $("#hres").innerHTML = hq.value.trim() ? (r.length ? r.map(([e, k]) => ins(e, k, "w")).join("") : `<p class="dim">못 찾았어요. 더 짧게 써 보세요.</p>`) : ""; bindIns($("#hres")); };
     hq.oninput = show; show();
   }
 }
@@ -1038,14 +1038,14 @@ function blocksHtml() {
   const mis = (V.held && V.held.mission) || [];
   if (BL.f < 0) {
     const cs = CS(), part = V.held && V.held.clue, d = draft();
-    let top = `<div class="grp">1. 문장 틀을 골라요 · 칸마다 단어를 고르면 영어 한 줄과 우리말 자막 한 줄이 같이 들어가요</div>`;
-    if (cs && part && part.role === "solve" && !d.env) top = `<div class="grp">🔒 먼저 위의 비밀 봉투를 열어 주세요. 그러면 사건 문장이 나와요.</div><div class="grp">✏️ 내 문장 만들기 · 틀을 고르고 칸마다 단어를 골라요</div>`;
+    let top = `<div class="grp">1. 문장 틀</div>`;
+    if (cs && part && part.role === "solve" && !d.env) top = `<div class="grp">먼저 위의 비밀 봉투를 열어 주세요. 그러면 사건 문장이 나와요.</div><div class="grp">내 문장 만들기</div>`;
     else if (cs && part) {
       const fr = RSL_CLUE.frames(cs, part, blDet), txt = d.text0 || "";
-      top = `<div class="grp">🔍 ${part.k + 1}화 사건 문장 · 누르면 영어와 우리말 자막 입력 (4문장까지)</div>
+      top = `<div class="grp">${part.k + 1}화 사건 문장 · 누르면 영어와 우리말 자막 입력 (4문장까지)</div>
         <div class="detsw">앞장서는 탐정 ${RSL_CLUE.DET.map(([n], i) => `<button data-det="${i}" class="${blDet === i ? "on" : ""}">${n}</button>`).join("")}</div>
         ${fr.list.map((f, i) => `<button class="ins frm ${txt.includes(f.en) ? "used" : ""}" data-cf="${i}">${txt.includes(f.en) ? "✓ " : ""}${esc(f.en)}<small>${esc(f.ko)}</small></button>`).join("")}
-        <div class="grp">✏️ 내 문장 만들기 · 틀을 고르고 칸마다 단어를 골라요</div>`;
+        <div class="grp">내 문장 만들기</div>`;
     }
     return `${top}
       ${BL_FRAMES.map((f, i) => `<button class="ins frm" data-bf="${i}">${esc(f.en).replace(/\{(\w+)\}/g, (_, k) => `<b>[${esc(SLOT_KO[k].replace("?", ""))}]</b>`)}<small>${esc(f.k)}</small></button>`).join("")}
@@ -1059,7 +1059,7 @@ function blocksHtml() {
   return `<div class="bld"><div class="sent">${sent}</div>${done ? `<div class="sko">${esc(f.ko(v))}</div>` : ""}</div>
     ${BL.cur ? `<div class="grp">${esc(SLOT_KO[BL.cur])} 골라요</div>${opts.map(([e, k, m], j) => `<button class="ins w ${m ? "mis" : ""}" data-bo="${j}">${m ? "⭐ " : ""}${esc(e)}<small>${esc(k)}</small></button>`).join("")}
       <input id="bOwn" placeholder="다른 말을 영어로 직접 쓰기 (예: cat)" autocomplete="off" style="margin-top:8px">` : ""}
-    <div class="two" style="margin-top:10px"><button id="bBack">← 다른 틀</button><button id="bPut" class="${done ? "primary" : ""}" ${done ? "" : "disabled"}>✅ 문장 넣기</button></div>`;
+    <div class="two" style="margin-top:10px"><button id="bBack">← 다른 틀</button><button id="bPut" class="${done ? "primary" : ""}" ${done ? "" : "disabled"}>문장 넣기</button></div>`;
 }
 /* 영어 한 줄과 우리말 자막 한 줄을 같은 장면에 넣어요 (자막은 영어 줄 수에 맞춰 넣어야 영상에서 짝이 맞아요) */
 function putLine(en, ko) {
@@ -1104,7 +1104,7 @@ function gramOne(box) {
   const v = f.value;
   const ctx = (x) => { let a = x.s, b = x.e; while (a > 0 && !/\s/.test(v[a - 1])) a--; while (b < v.length && !/\s/.test(v[b])) b++; return [a, b]; };
   const iss = (v.trim() ? RSLGrammar.check(v, { known: knownWords() }) : []).filter((x) => { const [a, b] = ctx(x); return !gramSkip.has(v.slice(a, b) + "|" + x.msg); }).slice(0, 4);
-  box.innerHTML = iss.length ? `<div class="dim">✏️ 영어 도우미 · 고쳐 보면 좋은 곳 ${iss.length}개 <span style="font-size:12px">(안 고쳐도 제출돼요)</span></div>` + iss.map((x, n) => {
+  box.innerHTML = iss.length ? `<div class="dim">영어 도우미 · 고쳐 보면 좋은 곳 ${iss.length}개 <span style="font-size:12px">(안 고쳐도 제출돼요)</span></div>` + iss.map((x, n) => {
     const [a, b] = ctx(x), word = v.slice(a, b);
     return `<div class="gi"><code>${esc(word)}</code> ${esc(x.msg)}<br>${x.fixes.map((fx, j) => `<button data-fix="${n}" data-j="${j}">→ ${esc(v.slice(a, x.s) + fx + v.slice(x.e, b))}</button>`).join("")}<button data-skip="${n}" class="ghost">괜찮아요</button></div>`;
   }).join("") : "";
