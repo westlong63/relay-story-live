@@ -560,10 +560,9 @@ function dock() {
   if (localVideo) DubPlay.videoPlayer(box, localVideo, { mute, controls: true }).then(got);
   else if (id) DubPlay.ytPlayer(box, id, { mute, controls: true, start: st, end: en }).then(got).catch((e) => {
     if (!mine()) return;
-    if (/막혀|찾을 수 없/.test(e.message)) { box.innerHTML = `<div class="none">${esc(e.message)}<br>다른 장면을 골라 주세요.</div>`; return; }
+    if (/막혀|찾을 수 없/.test(e.message)) { box.innerHTML = `<div class="none">${esc(e.message)}</div>`; return; }
     const src = ST.ytEmbed(vUrl, st, en, mute);
     box.innerHTML = `<iframe src="${esc(src)}" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>`;
-    $("#dockCap").innerHTML = `${cap} <b>· 유튜브 조종이 막혀 있어 녹음한 더빙은 영상 없이 소리만 틀어요</b>`;
   });
 }
 /* 영상 길이를 알아 두면 디벗이 유튜브를 못 열어도 토막 길이에 맞춰 녹음할 수 있어요 */
