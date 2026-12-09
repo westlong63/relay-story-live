@@ -164,6 +164,7 @@
 <script src="js/pixelfish.js"></script>
 <script src="js/pxart.js"></script>
 <script src="js/teacherui.js"></script>
+<script src="js/ledger.js"></script>
 <script>PXA.backdrop(document.getElementById("bgScene"));</script>
 <script>
 "use strict";
@@ -191,15 +192,18 @@ function content() {
 /* ---------- 시작 ---------- */
 async function boot() {
   const qs = RSLBus.params;
-  let room = qs.get("r") || (DEMO ? null : store.get("rsl-host-room"));
+  let room = qs.get("r") || (DEMO ? null : RSLBus.classRoom());
   try {
-    link = await RSLBus.host(room, onAction);
+    link = await RSLBus.host(room, onAction, "relay");
   } catch (e) { $("#main").innerHTML = `<div class="card"><h2>연결하지 못했어요</h2><p>${esc(RSLBus.explain(e))}</p><p class="dim">시연 모드는 <a href="demo.html">여기</a>에서 바로 열 수 있어요.</p></div>`; return; }
   room = link.room;
-  if (!DEMO) store.set("rsl-host-room", room);
+  if (!DEMO) { store.set("rsl-host-room", room); RSLBus.setClassRoom(room); }
+  link.onLost((k) => TeacherUI.lost(k));
   const saved = await link.loadState();
   E = new RSLEngine(content(), saved, { room, realNames: loadList("rsl-real-names"), extraBanned: loadList("rsl-extra-banned"), onEvent });
   E.S.room = room;
+  /* 더빙에 들어왔던 학생은 다시 입장하지 않아도 돼요 (같은 수업 코드) */
+  if (E.S.phase === "topic") for (const r of link.roster()) if (!E.S.players[r.id] && r.team >= 0 && r.team < E.S.teams.length) E.S.players[r.id] = { id: r.id, name: r.name, team: r.team, joined: Date.now(), answers: {} };
   if (!saved) { E.hostAction({ action: "topic", topic: recommend().id }); E.hostAction({ action: "hero", name: pickHero() }); } /* 새 수업이면 주제를 자동으로 골라 둠 */
   $("#mode").textContent = DEMO ? "시연 모드" : "수업 모드";
   $("#mode").className = "badge" + (DEMO ? " demo" : "");
@@ -227,6 +231,7 @@ function act(b) {
 }
 let pubTimer = null, pubSlow = false, renderPending = false;
 function changed(saveNow, slow) {
+  RSLLedger.soon("relay", E.S, E.topic().title, () => Object.values(E.S.players).map((p) => ({ pid: p.id, name: p.name, team: (E.S.teams[p.team] || {}).name || "", n: E.sentencesOf(p.id).total })));
   link.saveState(E.S, saveNow === true);
   if (E.S.stories.length) try { snapshotLesson(); } catch (e) {}
   /* 40ms 안에 생긴 변화를 모아 한 번에 보냄. 게임 점수처럼 자주 바뀌는 것은 1.2초에 한 번만 (Firebase 무료 사용량 아끼기) */
@@ -265,6 +270,8 @@ function download() {
 }
 $("#btnMenu").onclick = (e) => TeacherUI.menu(e.currentTarget, [
   { label: "⬇ 결과 내려받기 <span class='dim' style='font-size:13px'>이야기·문장 수·자가평가</span>", fn: download },
+  { label: "🎞 우리 반 영상관 <span class='dim' style='font-size:13px'>릴레이 영상 + 더빙</span>", fn: () => window.open(galleryUrl(), "_blank") },
+  { label: "📊 누적 문장 수 <span class='dim' style='font-size:13px'>릴레이·더빙 4차시 한 표</span>", fn: () => RSLLedger.open() },
   { seg: { label: "자신감 자가평가 (학생 디벗에 3문항)", value: E.S.check.on ? E.S.check.when : "", options: [["", "끄기"], ["시작 전", "시작 전"], ["중간", "중간"], ["끝", "끝"]], fn: (v) => act({ action: "check", on: !!v, when: v }) } },
   { sep: true },
   { label: "🔒 실명·금지어 설정", fn: safetyModal },
@@ -829,8 +836,8 @@ function rReflect() {
 }
 /* 수업이 끝난 뒤 서버의 이야기·영상관 지우기 (⚙ 메뉴) */
 async function destroyLesson() {
-  if (!confirm("오늘 수업의 이야기와 영상관을 서버에서 지울까요? 지우면 되돌릴 수 없어요.")) return;
-  await link.destroy(); store.del("rsl-host-room");
+  if (!confirm("이 수업 코드의 기록(릴레이 소설·더빙)과 영상관을 서버에서 지울까요? 지우면 되돌릴 수 없어요.")) return;
+  await link.destroy(); store.del("rsl-host-room"); RSLBus.setClassRoom(null);
   $("#main").innerHTML = `<div class="card"><h2>지웠어요.</h2><p><a href="host.html${DEMO ? "?demo=1" : ""}">새 수업 시작하기</a></p></div>`;
 }
 

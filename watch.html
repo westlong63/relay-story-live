@@ -22,6 +22,13 @@
   .film.on { background:#e6f0ff; box-shadow:inset 5px 0 0 var(--c), 0 0 0 3px var(--blue); }
   .film b { display:block; font-size:17px; margin-bottom:2px; }
   label.inline { display:inline-flex; gap:6px; align-items:center; }
+  .tabs2 { display:flex; gap:8px; margin:10px 0 14px; flex-wrap:wrap; }
+  .tabs2 button { font-size:17px; padding:10px 16px; } .tabs2 button span { color:var(--dim); font-weight:600; margin-left:4px; }
+  .tabs2 button.on { color:#fff; background:linear-gradient(#5d9cff,#2f6fe8 55%,#2459cc); box-shadow:inset 0 2px 0 rgba(255,255,255,.5), 0 0 0 2px #163f9e, 0 3px 0 2px #0f2c73; } .tabs2 button.on span { color:#dbe8ff; }
+  .dubv .v, .dubv .v > div, .dubv iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
+  .dubv .none { display:flex; align-items:center; justify-content:center; text-align:center; color:#c9d9f6; padding:16px; font-size:16px; line-height:1.6; }
+  .dlines { background:#fff; border-radius:6px; box-shadow:0 0 0 2px var(--frame); padding:10px 14px; font-size:17px; line-height:1.55; }
+  .dlines:empty { display:none; } .dlines div { color:var(--dim); } .dlines div.on { color:var(--ink); font-weight:700; } .dlines b { color:var(--navy); margin-right:6px; }
 </style>
 </head>
 <body class="scene">
@@ -36,35 +43,92 @@
 <script src="js/pixelart.js"></script>
 <script src="js/theater.js"></script>
 <script src="js/bus.js"></script>
+<script src="js/dubplay.js"></script>
 <script>
 "use strict";
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 $("#credit").textContent = window.RSL_CONFIG.credit || "";
-const P = RSLBus.params, room = (P.get("r") || "").toUpperCase();
-let films = null, th = null, cur = null;
+/* 영상관 하나: 릴레이 소설 AI 영상(서버) + 더빙 작품(수업한 컴퓨터에 남은 녹음) (2026-12-09) */
+const P = RSLBus.params, room = (P.get("r") || RSLBus.classRoom() || "").toUpperCase();
+let films = null, th = null, cur = null, works = [], tab = P.get("t") === "dub" ? "dub" : "relay";
+try { works = JSON.parse(RSLBus.store.get("rsl-dub-works") || "[]").reverse(); } catch (e) {}
 (async () => {
-  try { films = room ? await RSLBus.readFilms(room) : null; } catch (e) { $("#main").innerHTML = `<div class="card"><h2>열지 못했어요</h2><p>${esc(RSLBus.explain(e))}</p></div>`; return; }
-  if (!films || !Object.keys(films).length) { $("#main").innerHTML = `<div class="card"><h2>영상이 없어요</h2><p class="dim">선생님이 4단계에서 영상을 만든 뒤에 볼 수 있어요. 수업 기록을 지우면 영상관도 사라져요.</p></div>`; return; }
-  const list = Object.values(films);
-  $("#main").innerHTML = `<div class="eyebrow" style="font-size:28px">우리 반</div><h1 class="brk">우리 반 영상관</h1><div class="dim">${esc(list[0].topic)} · 이야기 ${list.length}편 · 우리 반에만 공유해 주세요</div>
+  let err = "";
+  try { films = room ? await RSLBus.readFilms(room) : null; } catch (e) { err = RSLBus.explain(e); }
+  const list = films ? Object.values(films) : [];
+  if (!list.length && works.length) tab = "dub";
+  const tabs = `<div class="tabs2"><button data-tab="relay" class="${tab === "relay" ? "on" : ""}">📖 릴레이 소설 <span>${list.length}</span></button><button data-tab="dub" class="${tab === "dub" ? "on" : ""}">🎬 더빙 <span>${works.length}</span></button></div>`;
+  const relayHtml = () => !list.length ? `<div class="card"><h2>릴레이 영상이 없어요</h2><p class="dim">${err ? esc(err) : "선생님이 AI 영상을 만든 뒤에 볼 수 있어요."}</p></div>` : `<div class="dim">${esc(list[0].topic)} · 이야기 ${list.length}편 · 우리 반에만 공유해 주세요</div>
     <div class="stage" id="stage" style="margin-top:12px"><canvas id="cv"></canvas></div>
     <div class="ctrl"><button class="primary" id="play">▶ 재생</button><button id="pause">⏸</button><button id="skip">⏭ 장면 넘기기</button>
-      <label class="inline"><input type="checkbox" id="vOn" checked> 🔊 음성</label><label class="inline"><input type="checkbox" id="kOn" checked> 우리말 자막</label><label class="inline"><input type="checkbox" id="fOn"> 빠르게</label><button id="fs">전체 화면</button><span id="now" class="dim"></span></div>
+      <label class="inline"><input type="checkbox" id="vOn" checked> 🔊 음성</label><label class="inline"><input type="checkbox" id="kOn" checked> 우리말 자막</label><label class="inline"><input type="checkbox" id="fOn"> 빠르게</label><button id="fs">⛶ 크게</button><span class="dim" id="now"></span></div>
     <div class="list">${list.map((f) => `<div class="film" data-id="${f.id}" style="--c:${f.teamColor}"><b>${esc(f.title)}</b><span class="dim">${esc(f.team)} · by ${esc(f.writers.join(", "))}</span></div>`).join("")}</div>`;
-  th = new RSLTheater.Theater($("#cv"), { holdMs: 8000 }); /* 사건 영상의 "범인은 누구?" 카드는 8초 뒤에 저절로 넘어가요 */
-  const pick = async (id) => {
-    th.stop(); cur = await RSLTheater.prepare(films[id], {});
-    document.querySelectorAll(".film").forEach((x) => x.classList.toggle("on", x.dataset.id === id));
-    $("#now").textContent = films[id].title; th.poster(cur);
+  const day = (t) => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()}`; };
+  const dubHtml = () => !works.length ? `<div class="card"><h2>더빙 작품이 없어요</h2><p class="dim">더빙은 녹음을 받은 컴퓨터(전자칠판)에서 다시 볼 수 있어요.</p></div>` : `<div class="dim">이 컴퓨터에 남은 더빙 ${works.length}편</div>
+    <div class="stage dubv" id="dstage" style="margin-top:12px"><div class="v" id="dvid"></div></div>
+    <div class="ctrl"><button class="primary" id="dplay">▶ 재생</button><button id="dstop">■ 멈추기</button><span class="dim" id="dnow"></span></div>
+    <div id="dlines" class="dlines learn"></div>
+    <div class="list">${works.map((w) => `<div class="film" data-w="${esc(w.id)}" style="--c:${w.color}"><b>${esc(w.title)} <span class="dim" style="font-size:14px">${esc(w.titleKo || "")}</span></b><span class="dim">${esc(w.team)} · ${day(w.at)} · ${esc((w.members || []).join(", "))}</span></div>`).join("")}</div>`;
+  const draw = () => {
+    if (th) th.stop(); stopDub();
+    $("#main").innerHTML = `<div class="eyebrow" style="font-size:28px">우리 반</div><h1 class="brk">우리 반 영상관</h1>${tabs}<div id="pane">${tab === "dub" ? dubHtml() : relayHtml()}</div>`;
+    document.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => { tab = b.dataset.tab; draw(); }));
+    if (tab === "dub") bindDub(); else if (list.length) bindRelay();
   };
-  document.querySelectorAll(".film").forEach((el) => el.onclick = () => pick(el.dataset.id));
-  $("#play").onclick = () => { if (cur) { th.voiceOn = $("#vOn").checked; th.koOn = $("#kOn").checked; th.fast = $("#fOn").checked; th.play(cur); } };
-  $("#kOn").onchange = (e) => (th.koOn = e.target.checked); $("#fOn").onchange = (e) => (th.fast = e.target.checked);
-  $("#pause").onclick = () => th.pause(!th.paused);
-  $("#skip").onclick = () => th.next();
-  $("#fs").onclick = () => { const s = $("#stage"); (s.requestFullscreen || s.webkitRequestFullscreen).call(s); };
-  pick(P.get("s") && films[P.get("s")] ? P.get("s") : list[0].id);
+  function bindRelay() {
+    th = new RSLTheater.Theater($("#cv"), { holdMs: 8000 }); /* 사건 영상의 "범인은 누구?" 카드는 8초 뒤에 저절로 넘어가요 */
+    const pick = async (id) => {
+      th.stop(); cur = await RSLTheater.prepare(films[id], {});
+      document.querySelectorAll(".film").forEach((x) => x.classList.toggle("on", x.dataset.id === id));
+      $("#now").textContent = films[id].title; th.poster(cur);
+    };
+    document.querySelectorAll(".film").forEach((el) => el.onclick = () => pick(el.dataset.id));
+    $("#play").onclick = () => { if (cur) { th.voiceOn = $("#vOn").checked; th.koOn = $("#kOn").checked; th.fast = $("#fOn").checked; th.play(cur); } };
+    $("#kOn").onchange = (e) => (th.koOn = e.target.checked); $("#fOn").onchange = (e) => (th.fast = e.target.checked);
+    $("#pause").onclick = () => th.pause(!th.paused);
+    $("#skip").onclick = () => th.next();
+    $("#fs").onclick = () => { const s = $("#stage"); (s.requestFullscreen || s.webkitRequestFullscreen).call(s); };
+    pick(P.get("s") && films[P.get("s")] ? P.get("s") : list[0].id);
+  }
+  /* ---------- 더빙 틀기: 소리 없는 장면 + 모둠 목소리 ---------- */
+  let D = null, sel = null;
+  function stopDub() { if (!D) return; clearInterval(D.timer); try { D.mixer.stop(); } catch (e) {} try { D.clock.pause(); } catch (e) {} if (D.own) try { D.clock.destroy(); } catch (e) {} D = null; }
+  function bindDub() {
+    if (!works.length) return;
+    const pick = (id) => { stopDub(); sel = works.find((w) => w.id === id); document.querySelectorAll("[data-w]").forEach((x) => x.classList.toggle("on", x.dataset.w === id));
+      $("#dnow").textContent = sel ? sel.team : ""; $("#dvid").innerHTML = `<div class="none">${sel && DubPlay.ytId(sel.url) ? "▶ 재생을 누르면 장면이 소리 없이 나오고 모둠 목소리가 함께 나와요" : "영상 없이 목소리만 틀어요"}</div>`;
+      $("#dlines").innerHTML = sel ? (sel.lines || []).map((l) => `<div data-seg="${l.seg}"><b>${esc(l.ch)}</b> ${esc(l.text)}</div>`).join("") : ""; };
+    document.querySelectorAll("[data-w]").forEach((el) => (el.onclick = () => pick(el.dataset.w)));
+    $("#dplay").onclick = () => sel && playWork(sel);
+    $("#dstop").onclick = () => stopDub();
+    if (works.length) pick(works[0].id);
+  }
+  async function playWork(w) {
+    stopDub();
+    const box = $("#dvid"), id = DubPlay.ytId(w.url);
+    let clock = null, own = true;
+    if (id) { box.innerHTML = ""; try { clock = await DubPlay.ytPlayer(box, id, { mute: true, controls: false, start: w.start, end: w.end }); } catch (e) { box.innerHTML = `<div class="none">유튜브를 불러오지 못해서 목소리만 틀어요.</div>`; } }
+    if (!clock) clock = DubPlay.freeClock(0);
+    const mixer = new DubPlay.Mixer(clock), me = (D = { clock, mixer, own, timer: null });
+    const items = [];
+    for (const v of w.voices || []) { const b = await DubPlay.db.get(v.key); items.push(Object.assign({ blob: b && b.at === v.at ? b.blob : null }, v)); }
+    if (D !== me) return;
+    let T = clock.kind === "clock" ? null : DubPlay.segTimes(w, clock.duration());
+    if (!T) { T = []; let a = clock.kind === "clock" ? 0 : +w.start || 0; for (let s = 0; s < w.segs; s++) { const L = Math.max(2, ...items.filter((x) => x.seg === s).map((x) => x.off + x.dur)) + 0.6; T.push({ a, b: a + L }); a += L; } }
+    let ok = 0; for (const x of items) if (x.blob && T[x.seg] && (await mixer.add(x.blob, T[x.seg].a + x.off))) ok++;
+    if (D !== me) return;
+    if (!ok) { $("#dnow").textContent = "이 컴퓨터에 녹음 파일이 없어요."; stopDub(); return; }
+    clock.setMuted && clock.setMuted(true); clock.seek(T[0].a); clock.play(); mixer.start();
+    const end = T[T.length - 1].b;
+    me.timer = setInterval(() => {
+      if (D !== me) return;
+      const t = clock.time(), s = T.findIndex((x) => t >= x.a - 0.05 && t < x.b);
+      document.querySelectorAll("#dlines [data-seg]").forEach((d) => d.classList.toggle("on", +d.dataset.seg === s));
+      if (t >= end - 0.1) stopDub();
+    }, 200);
+  }
+  draw();
 })();
 </script>
 </body>
