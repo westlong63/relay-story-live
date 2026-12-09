@@ -13,12 +13,26 @@
     del(k) { try { localStorage.removeItem(k); } catch (e) {} },
   };
   const params = new URLSearchParams(location.search);
+  /* 한 수업 코드 = 릴레이 소설 + 더빙 (2026-12-09). 저장은 {_v:2, relay:S, dub:S} 한 덩어리로, 각 화면은 자기 칸만 바꿔요 */
+  const TAB = Math.random().toString(36).slice(2, 10);
+  function unwrap(raw) {
+    let o = null; try { o = typeof raw === "string" ? JSON.parse(raw) : raw; } catch (e) {}
+    if (!o) return { _v: 2 };
+    if (o._v === 2) return o;
+    return { _v: 2, [o.kind || "relay"]: o }; /* 예전 저장: 한 활동만 */
+  }
+  /* 다른 활동에 들어와 있던 학생 (별명·모둠) */
+  function rosterOf(all, kind) {
+    const out = {};
+    for (const [k, S] of Object.entries(all || {})) if (k !== kind && S && S.players) for (const p of Object.values(S.players)) if (p && p.id && p.name && !out[p.id]) out[p.id] = { id: p.id, name: p.name, team: p.team, at: S.created || 0 };
+    return Object.values(out);
+  }
   const isDemo = () => params.has("demo") || !CFG.firebase;
 
   /* ================= 시연 모드: BroadcastChannel ================= */
   class LocalHost {
-    constructor(room, onAction) {
-      this.room = room; this.onAction = onAction; this.last = { pub: null, views: {} }; this.offset = 0;
+    constructor(room, onAction, kind) {
+      this.room = room; this.onAction = onAction; this.last = { pub: null, views: {} }; this.offset = 0; this.kind = kind || "relay"; this.all = { _v: 2 };
       this.ch = new BroadcastChannel("rsl-" + room);
       this.ch.onmessage = (e) => {
         const m = e.data || {};
@@ -28,8 +42,10 @@
     }
     publish(pub, views) { this.last = { pub, views }; this.flush(); }
     flush() { this.ch.postMessage({ k: "views", pub: this.last.pub, views: this.last.views }); }
-    saveState(S) { store.set("rsl-local-state-" + this.room, JSON.stringify(S)); }
-    loadState() { try { return JSON.parse(store.get("rsl-local-state-" + this.room) || "null"); } catch (e) { return null; } }
+    saveState(S) { const k = "rsl-local-state-" + this.room, all = unwrap(store.get(k)); all[this.kind] = S; this.all = all; store.set(k, JSON.stringify(all)); }
+    loadState() { this.all = unwrap(store.get("rsl-local-state-" + this.room)); return this.all[this.kind] || null; }
+    roster() { return rosterOf(this.all, this.kind); }
+    onLost() {}
     publishFilms(films) { store.set("rsl-local-films-" + this.room, JSON.stringify(films)); }
     async destroy() { ["state", "films"].forEach((k) => store.del(`rsl-local-${k}-${this.room}`)); }
   }
@@ -81,23 +97,31 @@
     return "연결 오류: " + m;
   }
   class FbHost {
-    static async open(room, onAction) {
+    static async open(room, onAction, kind) {
       const { uid, db } = await fbInit();
       if (room) {
         const meta = (await db.ref(`rooms/${room}/meta`).get()).val();
-        if (meta && meta.host === uid) return new FbHost(db, uid, room, onAction);
+        if (meta && meta.host === uid) return new FbHost(db, uid, room, onAction, kind);
       }
       for (let i = 0; i < 8; i++) {
         const code = rid(5), ref = db.ref(`rooms/${code}/meta`);
         const r = await ref.transaction((cur) => (cur ? undefined : { host: uid, created: Date.now() }));
-        if (r.committed) return new FbHost(db, uid, code, onAction);
+        if (r.committed) return new FbHost(db, uid, code, onAction, kind);
       }
       throw new Error("수업 코드를 만들지 못했어요. 다시 시도해 주세요.");
     }
-    constructor(db, uid, room, onAction) {
+    constructor(db, uid, room, onAction, kind) {
       this.db = db; this.uid = uid; this.room = room; this.onAction = onAction; this.sent = {}; this.queue = null; this.timer = null; this.offset = 0;
+      this.kind = kind || "relay"; this.all = { _v: 2 }; this.lost = false; this.lostCb = null;
       this.ref = db.ref("rooms/" + room);
       db.ref(".info/serverTimeOffset").on("value", (s) => { this.offset = s.val() || 0; });
+      /* 같은 수업을 다른 탭·다른 활동에서 열면 이 화면은 멈춰요 (두 화면이 동시에 진행하면 꼬여요) */
+      this.ref.child("views").remove().catch(() => {}); /* 다른 활동이 남긴 학생 화면 지우기 */
+      this.ref.child("meta/active").set({ kind: this.kind, tab: TAB, t: Date.now() }).catch(() => {});
+      this.ref.child("meta/active").on("value", (s) => {
+        const a = s.val();
+        if (a && a.tab && a.tab !== TAB && !this.lost) { this.lost = true; this.ref.child("inbox").off(); clearTimeout(this.st); this.st = null; if (this.lostCb) this.lostCb(a.kind); }
+      });
       this.ref.child("inbox").on("child_added", (snap) => {
         const m = snap.val() || {};
         let body = {}; try { body = JSON.parse(m.body || "{}"); } catch (e) {}
@@ -107,7 +131,8 @@
       });
     }
     /* 교사 화면이 이미 바뀐 것들을 모아서 부르므로 기다리지 않고 바로 보냅니다 */
-    publish(pub, views) { this.queue = { pub, views }; if (!this.timer) { this.timer = true; Promise.resolve().then(() => this.flush()); } }
+    onLost(cb) { this.lostCb = cb; }
+    publish(pub, views) { if (this.lost) return; this.queue = { pub, views }; if (!this.timer) { this.timer = true; Promise.resolve().then(() => this.flush()); } }
     flush() {
       this.timer = null; if (!this.queue) return;
       const { pub, views } = this.queue, up = {}; this.queue = null;
@@ -118,12 +143,19 @@
     }
     /* 진행 상황 백업: 바뀔 때마다가 아니라 3초에 한 번만 (단계가 바뀌면 바로) */
     saveState(S, now) {
+      if (this.lost) return;
       this.stS = S;
       if (now) { clearTimeout(this.st); this.st = null; return this.writeState(); }
       if (!this.st) this.st = setTimeout(() => { this.st = null; this.writeState(); }, 3000);
     }
-    writeState() { const j = JSON.stringify(this.stS); if (j === this.stLast) return; this.stLast = j; this.ref.child("state").set(j).catch(() => {}); }
-    async loadState() { try { return JSON.parse((await this.ref.child("state").get()).val() || "null"); } catch (e) { return null; } }
+    writeState() {
+      if (this.lost) return;
+      const j = JSON.stringify(this.stS); if (j === this.stLast) return; this.stLast = j;
+      const S = this.stS, k = this.kind;
+      this.ref.child("state").transaction((cur) => { const all = unwrap(cur); all[k] = S; return JSON.stringify(all); }).catch(() => {});
+    }
+    async loadState() { try { this.all = unwrap((await this.ref.child("state").get()).val()); return this.all[this.kind] || null; } catch (e) { return null; } }
+    roster() { return rosterOf(this.all, this.kind); }
     publishFilms(films) { return this.ref.child("films").set(JSON.stringify(films)).catch(() => {}); }
     async destroy() { this.ref.child("inbox").off(); for (const k of ["inbox", "replies", "views", "pub", "films", "state"]) await this.ref.child(k).remove().catch(() => {}); await this.ref.child("meta").remove().catch(() => {}); }
   }
@@ -185,10 +217,13 @@
 
   global.RSLBus = {
     isDemo, explain, newCode: () => rid(5), store, params,
-    async host(room, onAction) {
-      if (isDemo()) { const r = room || "D" + rid(4); return new LocalHost(r, onAction); }
-      return FbHost.open(room, onAction);
+    async host(room, onAction, kind) {
+      if (isDemo()) { const r = room || "D" + rid(4); return new LocalHost(r, onAction, kind); }
+      return FbHost.open(room, onAction, kind);
     },
+    /* 이 컴퓨터의 수업 코드 (릴레이 소설과 더빙이 같이 써요) */
+    classRoom() { return store.get("rsl-class-room") || store.get("rsl-host-room") || null; },
+    setClassRoom(r) { if (r) store.set("rsl-class-room", r); else store.del("rsl-class-room"); },
     async player(room, as) { if (isDemo()) return new LocalPlayer(room, as); return FbPlayer.join(room); },
     readFilms,
   };

@@ -81,5 +81,14 @@
     });
   };
 
+  TUI.box = (html, cls) => overlay(html, cls);
+  /* 같은 수업 코드를 다른 탭에서 열었을 때: 이 화면은 멈춰요 */
+  TUI.lost = (kind) => {
+    const ov = el("tlost", "tov"); ov.hidden = false; ov.style.zIndex = 90;
+    const what = kind === "dub" ? "더빙" : kind === "relay" ? "릴레이 소설" : "다른 활동";
+    ov.innerHTML = `<div class="tbox" style="text-align:center"><h2>다른 화면에서 이 수업을 열었어요</h2>
+      <p class="dim">지금은 <b>${esc(what)}</b> 화면이 진행해요. 이 화면은 멈췄어요.</p>
+      <button class="primary" onclick="location.reload()" style="width:100%;margin-top:8px">여기서 다시 이어 하기</button></div>`;
+  };
   global.TeacherUI = TUI;
 })(window);

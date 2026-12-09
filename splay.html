@@ -7,6 +7,7 @@
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="fonts/pretendard/pretendardvariable-dynamic-subset.css">
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/run.css">
 <style>
   body { font-size:17px; }
   main { max-width:640px; margin:10px auto 14px; padding:4px 16px 26px; background:rgba(246,250,255,.93); border-radius:8px; box-shadow:0 0 0 2px rgba(255,255,255,.55), 0 16px 36px rgba(8,30,90,.25); }
@@ -63,6 +64,14 @@
   #recOv .rlines div { color:#9fc4ff; margin:3px 0; } #recOv .rlines div.me { color:#fff; font-size:23px; font-weight:800; } #recOv .rlines b { color:#ffd23f; margin-right:8px; }
   #recOv .rstat { min-height:24px; margin-top:10px; font-size:16px; color:#dfe9fb; } #recOv .rstat.bad { color:#ffb4ad; font-weight:700; }
   #recOv .rbtns button { width:100%; margin-top:8px; padding:14px 16px; font-size:18px; }
+  /* 가로로 든 휴대폰: 영상은 왼쪽, 대사·버튼은 오른쪽 (녹음 시작 버튼이 화면 안에) */
+  @media (orientation:landscape) and (max-height:559px) {
+    #recOv { padding:8px 10px 12px; }
+    #recOv .rbox { max-width:none; display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); grid-template-areas:"h h" "v l" "b s" ". k"; gap:0 12px; align-items:start; }
+    #recOv .rhead { grid-area:h; margin-bottom:6px; } #recOv .rvid { grid-area:v; max-height:calc(var(--vh, 100vh) - 90px); }
+    #recOv .rbar { grid-area:b; } #recOv .rlines { grid-area:l; margin-top:0; padding:8px 10px; font-size:15px; } #recOv .rlines div.me { font-size:19px; }
+    #recOv .rstat { grid-area:s; margin-top:6px; font-size:14px; } #recOv .rbtns { grid-area:k; } #recOv .rbtns button { padding:10px 12px; font-size:16px; }
+  }
   #recOv button.stop { color:#fff; background:linear-gradient(#ff6b5e, #d2382e 60%, #b02a22); text-shadow:0 1px 0 rgba(90,10,0,.5); }
 </style>
 </head>
@@ -80,8 +89,10 @@
 <script src="js/dubplay.js"></script>
 <script src="js/tripboard.js"></script>
 <script>TripBoard.injectCss();</script>
+<script src="js/pixelfish.js"></script>
 <script src="js/pxart.js"></script>
 <script>PXA.backdrop(document.getElementById("bgScene"));</script>
+<script src="js/wordrun.js"></script>
 <script>
 "use strict";
 const $ = (s) => document.querySelector(s);
@@ -112,7 +123,12 @@ function onView(v) {
   endsAt = v.endsAt ? v.endsAt - (link.offset || 0) : 0;
   const hk = [v.phase, v.me ? 1 : 0, v.role, v.roleNow, v.running, v.round, v.stage && v.stage.team, v.check && v.check.done, v.check && v.check.when].join("|");
   const key = JSON.stringify(v);
-  if (hk !== hardKey) { hardKey = hk; lastKey = key; if (typing()) document.activeElement.blur(); render(); window.scrollTo(0, 0); return; }
+  if (hk !== hardKey) {
+    hardKey = hk; lastKey = key; if (typing()) document.activeElement.blur();
+    /* 선생님이 다음 단계로 넘기면 열려 있던 녹음 창을 닫아요 (보내는 중이면 다 보낸 뒤 저절로 닫혀요) */
+    if (v.phase !== "record" && !$("#recOv").hidden && !REC.busy) { REC.take = null; closeRec(); }
+    render(); window.scrollTo(0, 0); return;
+  }
   if (key === lastKey) return;
   lastKey = key;
   if (typing()) { pending = true; return; }
@@ -138,11 +154,17 @@ function render() {
   if (!V.me) return rJoin();
   const head = `<div class="top"><span style="display:flex;align-items:center;gap:8px">${FRAMED ? "" : `<a class="homeBtn" href="index.html">🏠 처음</a>`}<span>${esc(V.me.name)} · <b style="color:${V.team.color}">${esc(V.team.name)}</b></span></span><span>${esc(V.mod)}</span></div>`;
   const check = V.check && !V.check.done ? rCheck() : "";
+  const keepRun = $("#runRoot");
   $("#main").innerHTML = head + check + ((R[V.phase] || R.setup)());
+  const ph = $("#runRoot");
+  if (ph && keepRun && keepRun._run) ph.replaceWith(keepRun); /* 달리는 중에 화면이 바뀌어도 게임은 그대로 */
+  else if (ph) runMount(ph);
   bind();
   tick();
 }
 function rJoin() {
+  /* 지난 활동(릴레이 소설·더빙)에서 쓴 별명과 모둠을 미리 채워요 */
+  if (!store.get(JK) && store.get("rsl-me")) { try { const m = JSON.parse(store.get("rsl-me")); if (!V.teams.some((t) => t.id === m.team)) delete m.team; store.set(JK, JSON.stringify(m)); } catch (e) {} }
   const d = JSON.parse(store.get(JK) || "{}");
   $("#main").innerHTML = `<h1 class="brk wordmark">Relay Story Live</h1>
     <div class="card"><div class="dim">오늘 활동</div><h2>${esc(V.mod)}</h2><div class="en" style="font-size:22px">${esc(V.title)}</div><div class="dim">${esc(V.titleKo || "")}</div></div>
@@ -161,6 +183,7 @@ function rJoin() {
     if (!$("#pledge").checked) return ($("#jm").textContent = "윤리 서약에 체크해 주세요");
     $("#join").disabled = true;
     const r = await link.send("join", { name, team: j.team });
+    if (r.ok) store.set("rsl-me", JSON.stringify({ name, team: j.team, pledge: true }));
     if (!r.ok) { $("#join").disabled = false; $("#jm").textContent = r.msg || "다시 시도해 주세요"; }
   };
 }
@@ -185,13 +208,12 @@ const R = {
     return `<div class="card"><h2>곧 시작해요!</h2><p>${esc(V.title)} <span class="dim">${esc(V.titleKo || "")}</span></p><div class="dim">우리 모둠</div>${V.team.members.map((m) => `<span class="chip">${esc(m)}</span>`).join("")}
       <p class="dim">선생님 화면을 봐 주세요.</p></div>`;
   },
+  /* 🏃 핵심 표현 달리기: 릴레이 소설과 같은 단어 달리기 (2026-12-09) */
   words() {
-    const ex = V.exprs, n = ex.length;
-    if (quiz.qi < (V.quizDone || 0)) quiz.qi = V.quizDone;
-    if (quiz.qi >= n) return `<div class="card" style="text-align:center"><h2>다 맞혔어요! 🎉</h2><p class="dim">오늘의 표현을 다시 들어 보세요.</p>${ex.map((x) => `<button data-say="${esc(x.en)}" class="learn" style="text-align:left">🔊 <b>${esc(x.en)}</b> <span class="dim">${esc(x.ko)}</span></button>`).join("")}</div>`;
-    const q = ex[quiz.qi];
-    return `<div class="card"><div class="dim">${V.kind === "dub" ? "🎯 핵심 표현 게임 · " : ""}뜻 맞히기 ${quiz.qi + 1} / ${n}</div><div class="en learn" style="margin:10px 0">${esc(q.en)}</div><button class="mini" data-say="${esc(q.en)}">🔊 듣기</button>
-      <div class="learn">${opts(quiz.qi).map((i) => `<button class="opt ${quiz.picked === i ? (i === quiz.qi ? "ok" : "no") : ""}" data-op="${i}">${esc(ex[i].ko)}</button>`).join("")}</div></div>`;
+    const ch = V.chance || { got: 0, steps: [] }, done = runState().laps >= 1;
+    return `<div class="card" style="padding:12px 16px"><b>🏃 핵심 표현 달리기</b> <span class="dim">뜻·빈칸 줄로 달려요 · ⭐ ${ch.steps.join(" · ")}점마다 🎁 찬스 카드 (대사 카드 다시 뽑기 +1)</span></div>
+      <div id="runRoot"></div>
+      ${done ? `<div class="card"><h2>오늘의 표현</h2>${V.exprs.map((x) => `<button data-say="${esc(x.en)}" class="learn" style="text-align:left">🔊 <b>${esc(x.en)}</b> <span class="dim">${esc(x.ko)}</span></button>`).join("")}</div>` : ""}`;
   },
   /* ---------- 더빙 ---------- */
   watch() {
@@ -210,7 +232,8 @@ const R = {
       <div class="msg" id="bm2">${V.myBest >= 0 ? "투표했어요 ✓ 결과는 시상식에서!" : ""}</div></div>`;
   },
   awards() {
-    if (V.shown) return `<div class="card" style="text-align:center"><h2>🏆 부문별 시상</h2>${(V.results || []).map((r) => `<div style="display:flex;justify-content:space-between;gap:8px;padding:9px 4px;border-bottom:1px dashed var(--frame);${r.win.some((w) => w.id === V.me.team) ? "background:#fff7d6" : ""}"><b>${r.e} ${esc(r.ko)}</b><span>${r.win.map((w) => `<b style="color:${w.color}">${esc(w.name)}</b>`).join(", ") || "-"}</span></div>`).join("")}<p style="margin-top:10px">모두 수고했어요 👏</p></div>`;
+    if (V.shown) return `<div class="card" style="text-align:center"><h2>🏆 부문별 시상</h2>${(V.results || []).map((r) => `<div style="display:flex;justify-content:space-between;gap:8px;padding:9px 4px;border-bottom:1px dashed var(--frame);${r.win.some((w) => w.id === V.me.team) ? "background:#fff7d6" : ""}"><b>${r.e} ${esc(r.ko)}</b><span>${r.win.map((w) => `<b style="color:${w.color}">${esc(w.name)}</b>`).join(", ") || "-"}</span></div>`).join("")}<p style="margin-top:10px">모두 수고했어요 👏</p></div>
+      <div class="card"><h2>우리 반 영상관</h2><p class="dim" style="margin:0 0 8px">릴레이 소설 영상도 여기서 다시 봐요. 더빙은 전자칠판에서 다시 틀어요.</p><a href="watch.html?r=${encodeURIComponent(room)}${DEMO ? "&demo=1" : ""}" target="_blank"><button>영상관 열기 ↗</button></a></div>`;
     const ts = V.avTeams || [];
     return `<div class="card"><h2>🗳️ 부문별 투표</h2><p class="dim" style="margin:0">부문마다 한 모둠씩 골라요. 우리 모둠은 빼요.</p>
       ${(V.awards || []).map((a) => `<label style="color:var(--ink);font-size:17px;margin-top:14px"><b>${a.e} ${esc(a.ko)}</b></label>${ts.map((t) => `<button class="opt ${V.myAv[a.k] === t.id ? "ok" : ""}" data-av="${a.k}:${t.id}" style="text-align:left;margin-top:6px"><b style="color:${t.color}">●</b> ${esc(t.name)}</button>`).join("") || '<p class="dim">다른 모둠이 없어요.</p>'}`).join("")}
@@ -220,7 +243,7 @@ const R = {
     if (!V.role) return pickRole();
     if (V.lines) {
       const c = V.cards || {}, re = c.re || {};
-      const card = (k, x, name) => x ? `<div class="mine" style="font-size:22px">${x.e} ${esc(x.ko)}${k === "emo" ? ` <span class="dim learn" style="font-size:15px">${esc(x.en)}</span>` : ""}</div>${re[k] ? "" : `<button class="mini" data-draw="${k}">↺ 다시 뽑기 (한 번)</button>`}` : `<button data-draw="${k}">🎴 ${name} 뽑기</button>`;
+      const card = (k, x, name) => x ? `<div class="mine" style="font-size:22px">${x.e} ${esc(x.ko)}${k === "emo" ? ` <span class="dim learn" style="font-size:15px">${esc(x.en)}</span>` : ""}</div>${!re[k] ? `<button class="mini" data-draw="${k}">↺ 다시 뽑기 (한 번)</button>` : (V.chance || {}).have > 0 ? `<button class="mini" data-draw="${k}">🎁 찬스로 다시 뽑기 (${V.chance.have}장)</button>` : ""}` : `<button data-draw="${k}">🎴 ${name} 뽑기</button>`;
       const blanks = V.lines.filter((l) => l.blank);
       return `<div class="card"><h2>✏️ 대사 만들기</h2><p class="dim" style="margin:0">핵심 표현으로 빈칸 대사를 만들어요. 쓰고 다른 곳을 누르면 저장돼요.</p></div>
         <div class="card"><div class="dim">핵심 표현 (누르면 들어가요)</div>${exChips()}</div>
@@ -530,6 +553,68 @@ function bindRec() {
   on("rClose2", () => closeRec());
 }
 $("#rClose").onclick = () => { if (REC.take && !confirm("보내지 않은 녹음이 있어요. 닫을까요?")) return; REC.take = null; closeRec(); };
+
+/* ---------- 🏃 단어 달리기 (더빙 핵심 표현) ---------- */
+let RS = null, rSendT = null, RN = { lastQ: null };
+const RSTOP = new Set("the a an you your are is am not i i'm im will be of to my me them they we it this that and or but do does can how anymore very so all".split(" "));
+const keyOf = (en) => { const ws = String(en).toLowerCase().match(/[a-z']+/g) || []; return ws.filter((w) => !RSTOP.has(w) && w.length >= 3).sort((a, b) => b.length - a.length)[0] || ""; };
+function runState() {
+  const key = `rsl-drun-${room}-${V.me.id}${GEN()}`;
+  if (!RS || RS.key !== key) { let x = {}; try { x = JSON.parse(store.get(key) || "{}"); } catch (e) {} RS = Object.assign({ earned: 0, laps: 0, best: 0, tries: {}, pass: 1, rep: {}, done: {} }, x, { key }); }
+  return RS;
+}
+const saveR = () => store.set(RS.key, JSON.stringify({ earned: RS.earned, laps: RS.laps, best: RS.best, tries: RS.tries, pass: RS.pass, rep: RS.rep, done: RS.done }));
+function sendRun() { clearTimeout(rSendT); const go = () => { saveR(); link.send("run", { earned: RS.earned, laps: RS.laps }).then((r) => { if (!(r && r.ok)) rSendT = setTimeout(go, 3000); }); }; rSendT = setTimeout(go, 800); }
+const rshuf = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function runQs() {
+  const ex = V.exprs || [], qs = [];
+  ex.forEach((x, i) => { qs.push({ id: "d" + i, kind: "door", qi: i }); if (keyOf(x.en)) qs.push({ id: "b" + i, kind: "blank", qi: i }); });
+  return qs;
+}
+function runGate() {
+  const ex = V.exprs || [], pool = runQs(); if (!pool.length) return null;
+  let q = pool.find((x) => !RS.done[x.id] && x.id !== RN.lastQ) || pool.find((x) => !RS.done[x.id]);
+  if (!q) { q = pool.find((x) => !RS.rep[x.id] && x.id !== RN.lastQ); if (!q) { RS.rep = {}; RS.pass++; q = pool.find((x) => x.id !== RN.lastQ) || pool[0]; } }
+  const x = ex[q.qi], three = (ans, opts) => rshuf([{ t: ans, ok: true }, ...rshuf([...new Set(opts.filter((o) => o && o !== ans))]).slice(0, 2).map((t) => ({ t, ok: false }))]);
+  let banner, lanes;
+  if (q.kind === "door") { banner = `<div class="mid en">${esc(x.en)}</div><div class="sm">무슨 뜻일까요? 뜻이 적힌 줄로 달려요</div>`; lanes = three(x.ko, ex.map((y) => y.ko)); }
+  else { const k = keyOf(x.en); banner = `<div class="mid en">${esc(x.en.replace(new RegExp("\\b" + k + "\\b", "i"), "___"))}</div><div class="sm">${esc(x.ko)}</div>`; lanes = three(k, ex.map((y) => keyOf(y.en))); }
+  RN.lastQ = q.id;
+  return { q, first: !RS.done[q.id] && !RS.tries[q.id], banner, lanes, say: q.kind === "door" ? x.en : null };
+}
+function runGateDone(G2, ok) {
+  const q = G2.q, tries = (RS.tries[q.id] || 0) + 1;
+  if (ok) { if (!RS.done[q.id]) { RS.done[q.id] = 1; if (q.kind === "door") link.send("ans", { qi: q.qi, ok: tries === 1, tries }); } else RS.rep[q.id] = 1; delete RS.tries[q.id]; }
+  else if (!RS.done[q.id]) RS.tries[q.id] = tries;
+  saveR();
+}
+function runSpell() {
+  const ex = V.exprs || [], c = ex.map((x) => ({ w: keyOf(x.en), ko: x.ko })).filter((x) => /^[a-z]{3,7}$/.test(x.w));
+  const p = c[Math.floor(Math.random() * c.length)]; return p ? { q: null, word: p.w, hint: p.ko, say: p.w } : null;
+}
+let RAC = null;
+function rsfx(k, n) {
+  try {
+    RAC = RAC || new (window.AudioContext || window.webkitAudioContext)(); const t0 = RAC.currentTime, up = Math.pow(2, Math.min(n || 0, 14) / 12);
+    const tone = (f, d, at, type, vol) => { const o = RAC.createOscillator(), g = RAC.createGain(); o.type = type || "sine"; o.frequency.setValueAtTime(f, t0 + at); g.gain.setValueAtTime(vol || 0.1, t0 + at); g.gain.exponentialRampToValueAtTime(0.001, t0 + at + d); o.connect(g); g.connect(RAC.destination); o.start(t0 + at); o.stop(t0 + at + d + 0.02); };
+    if (k === "catch") [523, 659, 784].forEach((f, i) => tone(f, 0.18, i * 0.08, "triangle", 0.09));
+    if (k === "rare") [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.24, i * 0.09, "triangle", 0.1));
+    if (k === "miss") tone(200, 0.3, 0, "sawtooth", 0.04);
+    if (k === "tick") tone(660, 0.05, 0, "square", 0.03);
+    if (k === "jump") { tone(330, 0.1, 0, "triangle", 0.07); tone(560, 0.1, 0.06, "triangle", 0.05); }
+    if (k === "coin") { tone(988 * up, 0.06, 0, "square", 0.035); tone(1319 * up, 0.09, 0.05, "square", 0.035); }
+  } catch (e) {}
+}
+function runMount(el) {
+  if (!el || el._run || !window.WordRun) return;
+  runState();
+  el._run = WordRun.mount(el, {
+    state: RS, esc, sfx: rsfx, gate: runGate, gateDone: runGateDone, spell: runSpell, spellDone: () => {},
+    score: () => sendRun(), left: () => null, say: (t) => say(t), steps: () => (V.chance || {}).steps || [], useWhen: "대사 카드 뽑을 때",
+  });
+  if (matchMedia("(orientation:landscape) and (max-height:559px)").matches) setTimeout(() => el.scrollIntoView({ block: "start" }), 60);
+  if (RS.earned > ((V.chance || {}).earned || 0)) sendRun();
+}
 
 /* ---------- 버튼 ---------- */
 let lastFocus = null;

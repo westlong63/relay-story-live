@@ -125,6 +125,7 @@
 <script src="js/bus.js"></script>
 <script src="js/pxart.js"></script>
 <script src="js/teacherui.js"></script>
+<script src="js/ledger.js"></script>
 <script>PXA.backdrop(document.getElementById("bgScene"));</script>
 <script>
 "use strict";
@@ -147,15 +148,18 @@ const loadList = (k) => { try { return JSON.parse(store.get(k) || "[]"); } catch
 const CFG_KEY = "rsl-studio-cfg-" + KIND + (KIND === "dub" ? "-2" : ""); /* -2: 2026-12-08 왕과 사는 남자 기본 장면 */
 
 async function boot() {
-  let room = P.get("r") || (DEMO ? null : store.get("rsl-host-room-" + KIND));
-  try { link = await RSLBus.host(room, onAction); }
+  let room = P.get("r") || (DEMO ? null : KIND === "dub" ? RSLBus.classRoom() : store.get("rsl-host-room-" + KIND));
+  try { link = await RSLBus.host(room, onAction, KIND); }
   catch (e) { $("#main").innerHTML = `<div class="card"><h2>연결하지 못했어요</h2><p>${esc(RSLBus.explain(e))}</p><p class="dim">시연 모드는 <a href="demo.html?m=${KIND}">여기</a>에서 열 수 있어요.</p></div>`; return; }
   room = link.room;
-  if (!DEMO) store.set("rsl-host-room-" + KIND, room);
+  if (!DEMO) { store.set("rsl-host-room-" + KIND, room); if (KIND === "dub") RSLBus.setClassRoom(room); }
+  link.onLost((k) => TeacherUI.lost(k));
   const saved = await link.loadState();
   let cfg = null; try { cfg = JSON.parse(store.get(CFG_KEY) || "null"); } catch (e) {}
   E = new ST(KIND, saved, { room, cfg, realNames: loadList("rsl-real-names"), extraBanned: loadList("rsl-extra-banned") });
   E.S.room = room;
+  /* 릴레이 소설에 들어왔던 학생은 다시 입장하지 않아도 돼요 (같은 수업 코드) */
+  if (E.S.phase === "setup") for (const r of link.roster()) if (!E.S.players[r.id] && E.S.teams[r.team]) E.S.players[r.id] = { id: r.id, name: r.name, team: r.team, joined: Date.now() };
   E.onVoice = saveVoice;
   $("#mode").textContent = DEMO ? "시연 모드" : "수업 모드"; $("#mode").className = "badge" + (DEMO ? " demo" : "");
   changed(true);
@@ -168,6 +172,8 @@ function act(b) { if (E.hostAction(b)) changed(true); }
 let pubTimer = null, rq = false;
 function changed(now, slow) {
   link.saveState(E.S, now === true);
+  if (KIND === "dub") saveWorks();
+  if (KIND === "dub") RSLLedger.soon("dub", E.S, E.S.cfg.title, () => Object.values(E.S.players).map((p) => ({ pid: p.id, name: p.name, team: (E.S.teams[p.team] || {}).name || "", n: E.sentencesOf(p.id).total })));
   if (!pubTimer) pubTimer = setTimeout(publish, slow ? 600 : 60);
   if (!rq) { rq = true; requestAnimationFrame(() => { rq = false; render(); }); }
 }
@@ -189,6 +195,8 @@ function download() {
 }
 $("#btnMenu").onclick = (e) => TeacherUI.menu(e.currentTarget, [
   { label: "⬇ 결과 내려받기 <span class='dim' style='font-size:13px'>학생 글·문장 수·자가평가</span>", fn: download },
+  { label: "🎞 우리 반 영상관 <span class='dim' style='font-size:13px'>릴레이 영상 + 더빙</span>", fn: () => window.open(`watch.html?t=dub&r=${E.S.room}${DEMO ? "&demo=1" : ""}`, "_blank") },
+  { label: "📊 누적 문장 수 <span class='dim' style='font-size:13px'>릴레이·더빙 4차시 한 표</span>", fn: () => RSLLedger.open() },
   { seg: { label: `자신감 자가평가 (학생 디벗에 3문항 · 응답 ${Object.keys(E.S.check.ans).length}명)`, value: E.S.check.on ? E.S.check.when : "", options: [["", "끄기"], ["시작 전", "시작 전"], ["중간", "중간"], ["끝", "끝"]], fn: (v) => act({ action: "check", on: !!v, when: v }) } },
   { sep: true },
   { label: `🛠 ${KIND === "dub" ? "장면" : "박람회"} 설정 바꾸기`, fn: () => act({ action: "phase", phase: "setup" }) },
@@ -233,11 +241,12 @@ const checkBox = () => `<div class="card" style="margin-top:14px"><h3>자신감 
   <div class="ctrl">${["시작 전", "중간", "끝"].map((w) => `<button class="${E.S.check.on && E.S.check.when === w ? "primary" : ""}" data-check="${w}">${w}</button>`).join("")}<button class="ghost" data-check="">끄기</button></div></div>`;
 const words = () => {
   const S = E.S, x = S.cfg.exprs[S.wordIndex] || {}, rk = E.quizRank();
-  return `${G("🔊 듣고 따라 읽기 → 디벗에서 뜻 맞히기 게임", KIND === "dub" ? '"오늘 장면에 쓸 표현 6개예요. 같이 듣고 따라 읽은 다음, 디벗에서 뜻 맞히기 게임을 해요. 이따가 빈칸 대사를 만들 때 써요."' : '"여행지를 소개하고 흥정할 때 쓰는 표현이에요. 함께 듣고 따라 읽은 다음, 디벗에서 뜻 맞히기를 해요."')}
+  return `${G(KIND === "dub" ? "🔊 듣고 따라 읽기 → 디벗에서 🏃 단어 달리기" : "🔊 듣고 따라 읽기 → 디벗에서 뜻 맞히기 게임", KIND === "dub" ? '"오늘 장면에 쓸 표현 6개예요. 같이 듣고 따라 읽은 다음, 디벗에서 단어 달리기를 해요. 점수가 높으면 대사 카드를 한 번 더 뽑는 찬스 카드를 받아요."' : '"여행지를 소개하고 흥정할 때 쓰는 표현이에요. 함께 듣고 따라 읽은 다음, 디벗에서 뜻 맞히기를 해요."')}
   <div class="row"><div class="card grow" style="text-align:center"><div class="dim">표현 ${S.wordIndex + 1} / ${S.cfg.exprs.length}</div>
     <div class="expr learn">${esc(x.en)}</div><div class="exko">${esc(x.ko)}</div>
     <div class="ctrl" style="justify-content:center"><button data-w="-1">◀ 이전</button><button class="primary" id="sayBtn">🔊 듣기</button><button data-w="1">다음 ▶</button><button class="ghost" id="sayAll">전체 듣기</button></div></div>
-  <div class="card" style="min-width:360px"><h3>모둠별 뜻 맞히기 (한 번에 맞힌 비율)</h3><div class="rank">${rk.map((r) => `<div><b style="color:${r.color}">${esc(r.name)}</b><div class="bar2" style="--c:${r.color};height:18px"><i style="width:${r.acc}%"></i></div><span>${r.acc}%</span></div>`).join("") || '<p class="dim">아직 푼 학생이 없어요.</p>'}</div></div></div>`;
+  ${KIND === "dub" ? (() => { const rr = E.runRank(), mx = Math.max(1, ...rr.map((r) => r.avg)); return `<div class="card" style="min-width:360px"><h3>🏃 모둠별 단어 달리기 (1인 평균 ⭐)</h3><div class="rank">${rr.map((r) => `<div><b style="color:${r.color}">${esc(r.name)}</b><div class="bar2" style="--c:${r.color};height:18px"><i style="width:${Math.round((100 * r.avg) / mx)}%"></i></div><span>${r.avg}</span></div>`).join("") || '<p class="dim">아직 달린 학생이 없어요.</p>'}</div><p class="dim" style="font-size:14px;margin:8px 0 0">1등 모둠은 시상에서 🏃 단어왕 · 점수로 🎁 찬스 카드 (대사 카드 다시 뽑기)</p></div>`; })()
+  : `<div class="card" style="min-width:360px"><h3>모둠별 뜻 맞히기 (한 번에 맞힌 비율)</h3><div class="rank">${rk.map((r) => `<div><b style="color:${r.color}">${esc(r.name)}</b><div class="bar2" style="--c:${r.color};height:18px"><i style="width:${r.acc}%"></i></div><span>${r.acc}%</span></div>`).join("") || '<p class="dim">아직 푼 학생이 없어요.</p>'}</div></div>`}</div>`;
 };
 const R = {
   setup() {
@@ -387,7 +396,25 @@ function presetBox() {
 }
 /* ---------- 녹음 모으기·틀기 ---------- */
 const voiceMem = new Map();
-const vKey = (team, seg, ch) => `${E.S.room}|${team}|${seg}|${ch}`;
+const vKey = (team, seg, ch) => `${E.S.room}|${E.S.created}|${team}|${seg}|${ch}`; /* 수업마다 따로 (영상관에서 지난 더빙도 틀 수 있게) */
+/* 영상관(watch.html)에 더빙 작품 남기기: 이 컴퓨터에만 (녹음 파일이 여기 있어요) */
+let worksT = null;
+function saveWorks() {
+  clearTimeout(worksT);
+  worksT = setTimeout(() => {
+    if (KIND !== "dub" || !["record", "stage", "awards"].includes(E.S.phase)) return;
+    const S = E.S, c = S.cfg; let L = []; try { L = JSON.parse(store.get("rsl-dub-works") || "[]"); } catch (e) {}
+    for (const t of E.activeTeams()) {
+      const vo = S.voices[t.id] || {}, voices = [];
+      for (const [sg, row] of Object.entries(vo)) for (const [ch, m] of Object.entries(row)) voices.push({ seg: +sg, ch, at: m.at, off: +m.off || 0, dur: +m.dur || 0, by: m.by, key: vKey(t.id, +sg, ch) });
+      if (!voices.length) continue;
+      const id = `${S.room}|${S.created}|${t.id}`, w = { id, at: S.created, title: c.title, titleKo: c.titleKo, url: c.url, start: +c.start || 0, end: +c.end || 0, segs: c.segs, chars: c.chars,
+        team: t.name, color: t.color, members: E.members(t.id).map((m) => m.name), lines: E.scriptOf(t.id), voices };
+      const i = L.findIndex((x) => x.id === id); if (i >= 0) L[i] = w; else L.push(w);
+    }
+    store.set("rsl-dub-works", JSON.stringify(L.slice(-30)));
+  }, 1500);
+}
 function saveVoice(x) {
   try {
     const blob = DubPlay.fromB64(x.data, x.mime), k = vKey(x.team, x.seg, x.ch);

@@ -46,6 +46,7 @@
     { e: "🤖", ko: "로봇처럼" }, { e: "🎤", ko: "노래하듯" }, { e: "🤫", ko: "속삭이듯" }, { e: "📺", ko: "뉴스 앵커처럼" },
     { e: "🐢", ko: "아주 느리게" }, { e: "👵", ko: "할머니·할아버지처럼" }, { e: "🍗", ko: "대사에 chicken 넣기" }, { e: "❓", ko: "빈칸 대사를 질문으로" },
   ];
+  const DUB_STEPS = [150, 350, 600]; /* 🎁 찬스 카드: 단어 달리기 점수가 넘을 때마다 1장 (대사 카드 다시 뽑기 한 번 더) */
   const AWARDS = [["act", "🎭", "연기상"], ["fun", "😂", "웃음상"], ["line", "✍️", "대사상"]];
   const BLANK = /_{3,}/;
   /* 영어 문장 세기: 마침표·물음표·느낌표로 나눠요. 영어 글자가 있는 것만 */
@@ -246,18 +247,39 @@
       if (text) f[l.i] = { text, pid: p.id, by: p.name, at: Date.now() }; else delete f[l.i];
       return { ok: true, slow: true };
     }
-    /* 감정·미션 카드: 모둠마다 한 장씩, 다시 뽑기는 한 번 */
+    /* 🏃 단어 달리기 점수 (2026-12-09: 더빙 핵심 표현도 릴레이 소설과 같은 게임) */
+    a_run(p, b) {
+      const S = this.S, r = ((S.run = S.run || {})[p.id] = S.run[p.id] || { earned: 0, laps: 0 });
+      const before = this.chanceInfo(p).got;
+      r.earned = Math.max(r.earned, Math.min(99999, Math.round(+b.earned || 0))); r.laps = Math.max(r.laps, Math.min(9, +b.laps || 0));
+      return { ok: true, quiet: this.chanceInfo(p).got === before };
+    }
+    chanceInfo(p) {
+      const st = DUB_STEPS, e = (((this.S.run || {})[p.id]) || {}).earned || 0, got = st.filter((x) => e >= x).length, used = ((this.S.chUsed || {})[p.id]) || 0;
+      return { got, used, have: Math.max(0, got - used), steps: st, earned: e };
+    }
+    /* 감정·미션 카드: 모둠마다 한 장씩, 다시 뽑기는 한 번 (🎁 찬스 카드가 있으면 한 번 더) */
     a_draw(p, b) {
       const S = this.S, k = b.kind === "mis" ? "mis" : "emo", L = k === "mis" ? MISSION : EMO;
       if (!["script", "write", "record"].includes(S.phase)) return { ok: false, msg: "카드는 대사 만들기 때 뽑아요" };
       const c = (S.cards[p.team] = S.cards[p.team] || { emo: -1, mis: -1, re: {} });
-      if (c[k] >= 0 && (c.re[k] || 0) >= 1) return { ok: false, msg: "다시 뽑기는 한 번만 돼요" };
-      if (c[k] >= 0) c.re[k] = (c.re[k] || 0) + 1;
+      let chance = false;
+      if (c[k] >= 0 && (c.re[k] || 0) >= 1) {
+        if (this.chanceInfo(p).have < 1) return { ok: false, msg: "다시 뽑기는 한 번만 돼요" };
+        (S.chUsed = S.chUsed || {})[p.id] = (S.chUsed[p.id] || 0) + 1; chance = true;
+      }
+      if (c[k] >= 0 && !chance) c.re[k] = (c.re[k] || 0) + 1;
       const used = Object.values(S.cards).map((x) => x[k]);
       let pool = L.map((_, i) => i).filter((i) => i !== c[k] && !used.includes(i));
       if (!pool.length) pool = L.map((_, i) => i).filter((i) => i !== c[k]);
       c[k] = pool[Math.floor(Math.random() * pool.length)];
-      return { ok: true };
+      return { ok: true, chance };
+    }
+    /* 🏃 단어왕: 단어 달리기 1인 평균 점수가 가장 높은 모둠 */
+    runRank() {
+      const R = this.S.run || {};
+      return this.activeTeams().map((t) => { const ms = this.members(t.id), sum = ms.reduce((a, m) => a + ((R[m.id] || {}).earned || 0), 0); return { id: t.id, name: t.name, color: t.color, avg: ms.length ? Math.round(sum / ms.length) : 0 }; })
+        .sort((a, b) => b.avg - a.avg);
     }
     cardOf(team) { const c = this.S.cards[team] || {}; return { emo: c.emo >= 0 ? EMO[c.emo] : null, mis: c.mis >= 0 ? MISSION[c.mis] : null, ei: c.emo >= 0 ? c.emo : -1, mi: c.mis >= 0 ? c.mis : -1 }; }
     /* 감상: 무대에 오른 모둠의 감정·미션 맞히기 (공개 전까지 바꿀 수 있어요) */
@@ -301,6 +323,7 @@
         const max = Math.max(0, ...Object.values(n));
         out.push({ k, e, ko, by: "투표", win: max ? teams.filter((t) => n[t.id] === max).map((t) => t.id) : [], score: max, unit: "표" });
       }
+      if (this.kind === "dub") { const rr = this.runRank(), top = rr.length ? rr[0].avg : 0; out.push({ k: "word", e: "🏃", ko: "단어왕", by: "단어 달리기", win: top ? rr.filter((r) => r.avg === top).map((r) => r.id) : [], score: top, unit: "점(1인 평균)" }); }
       const sc = {}; for (const t of teams) { const ms = this.members(t.id); sc[t.id] = ms.length ? Math.round((10 * ms.reduce((a, m) => a + this.guessScore(m.id), 0)) / ms.length) / 10 : 0; }
       const mx = Math.max(0, ...Object.values(sc));
       out.push({ k: "eye", e: "🕵️", ko: "명탐정상", by: "맞히기", win: mx ? teams.filter((t) => sc[t.id] === mx).map((t) => t.id) : [], score: mx, unit: "점(1인 평균)" });
@@ -453,6 +476,7 @@
       v.team = Object.assign({}, S.teams[p.team], { members: this.members(p.team).map((m) => m.name) });
       v.exprs = S.cfg.exprs; v.wordIndex = S.wordIndex;
       v.quizDone = Object.keys(S.quiz[pid] || {}).length;
+      if (this.kind === "dub") v.chance = this.chanceInfo(p);
       v.journal = S.journal[pid] || null;
       v.check = S.check.on ? { when: S.check.when, items: CHECK_ITEMS, done: !!(S.check.ans[pid] && S.check.ans[pid].when === S.check.when) } : null;
       if (this.kind === "dub") {

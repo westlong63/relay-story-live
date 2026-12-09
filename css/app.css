@@ -166,3 +166,37 @@ details.setbox[open] > summary { margin-bottom:8px; }
 /* 머리 줄이 좁을 때: 단계 번호 숨기고 간격 줄이기 (1366·1536 노트북) */
 @media (max-width:1700px) { header .step { padding:0 8px; font-size:15px; } header .step .n { display:none; } header .meta { gap:8px; } }
 @media (max-width:1450px) { header .brand small, header #count { display:none; } header .step { padding:0 6px; font-size:14px; } header .brand { margin-right:6px; } header button.hbtn { padding:6px 10px; font-size:14px; } a.homeBtn { padding:6px 9px; } }
+/* 교사 화면을 휴대폰으로 열었을 때 (2026-12-09): 머리 줄과 아래 이동 막대를 줄이고 칸을 한 줄로 */
+@media (max-width:760px) {
+  header { flex-wrap:wrap; height:auto !important; padding:6px 10px !important; gap:6px !important; align-items:center !important; }
+  header .brand { font-size:16px !important; margin-right:4px !important; }
+  header .brand small { display:none; }
+  header .step { display:none !important; }
+  header .sp { display:none; }
+  header .meta { flex-wrap:wrap; gap:6px !important; white-space:normal !important; }
+  header #count, header #mode { display:none; }
+  main { margin:8px 6px 0 !important; padding:14px 12px 16px !important; zoom:1 !important; min-height:0 !important; }
+  main .row, main .two, main .three { display:block !important; }
+  main .row > *, main .card { min-width:0 !important; max-width:100%; }
+  main .grid, main .teams, main .vrow, main [style*="grid-template-columns"] { grid-template-columns:minmax(0,1fr) !important; }
+  main .row > *, main .wcard, main .team { min-width:0 !important; }
+  main table { display:block; overflow-x:auto; }
+  main img, main video, main iframe, main svg { max-width:100%; }
+  .tnav { height:auto; padding:8px 8px calc(8px + env(safe-area-inset-bottom)); gap:8px; }
+  .tnav .tsp, .tnav .tmid { display:none; }
+  .tnav button.tprev, .tnav button.tnext { min-width:0; flex:1; font-size:16px; padding:8px 10px; }
+  .guide.g1 .gl { min-width:0; font-size:16px; }
+  .tov .tcode { font-size:40px; letter-spacing:4px; }
+  .tmenu { min-width:0; left:8px !important; right:8px !important; }
+  .tnav button { white-space:normal; }
+  main .word, main .expr, main .timer, main .bignum { font-size:48px !important; overflow-wrap:anywhere; }
+  main .wemo { font-size:64px !important; } main .ex { font-size:22px !important; } main .bigcode { font-size:36px !important; letter-spacing:4px !important; }
+  main h1 { font-size:26px !important; } main h2 { font-size:20px !important; }
+}
+/* 누적 문장 수 표 */
+.tov .tbox.wide { width:min(980px,100%); }
+table.ledger { border-collapse:collapse; font-size:17px; font-variant-numeric:tabular-nums; }
+table.ledger th, table.ledger td { padding:6px 10px; border-bottom:1px solid var(--line); text-align:center; white-space:nowrap; }
+table.ledger th small, table.ledger td small { display:block; font-size:12px; color:var(--dim); font-weight:500; }
+table.ledger td:first-child { text-align:left; font-weight:700; position:sticky; left:0; background:#fff; }
+table.ledger tr.avg td { background:#f1f6ff; font-weight:800; color:var(--navy); }
