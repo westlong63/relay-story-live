@@ -240,7 +240,7 @@ const teamsHtml = (fn) => `<div class="grid">${E.activeTeams().map((t) => `<div 
 const joinCard = () => `<div class="card navy" style="text-align:center;min-width:290px"><div class="qr">${qrSvg(joinUrl(), 7)}</div><div style="margin-top:10px">QR을 찍거나 첫 화면에 코드 입력</div><div class="bigcode">${esc(E.S.room)}</div>
   ${DEMO ? '<div style="font-size:14px;background:#fff;color:var(--red);padding:6px 8px;margin-top:6px">시연 모드라서 이 QR은 이 컴퓨터 안에서만 돼요.</div>' : ""}</div>`;
 const checkBox = () => `<div class="card" style="margin-top:14px"><h3>자신감 자가평가 (4점 척도)</h3>
-  <p class="dim" style="margin:0 0 8px">켜면 학생 디벗 맨 위에 3문항이 나와요. 시작 전 · 중간 · 끝에 한 번씩 받아요. 지금까지 ${Object.keys(E.S.check.ans).length}명 응답.</p>
+  <p class="dim" style="margin:0 0 8px">응답 ${Object.keys(E.S.check.ans).length}명</p>
   <div class="ctrl">${["시작 전", "중간", "끝"].map((w) => `<button class="${E.S.check.on && E.S.check.when === w ? "primary" : ""}" data-check="${w}">${w}</button>`).join("")}<button class="ghost" data-check="">끄기</button></div></div>`;
 const words = () => {
   const S = E.S, x = S.cfg.exprs[S.wordIndex] || {}, rk = E.quizRank();
@@ -248,7 +248,7 @@ const words = () => {
   <div class="row"><div class="card grow" style="text-align:center"><div class="dim">표현 ${S.wordIndex + 1} / ${S.cfg.exprs.length}</div>
     <div class="expr learn">${esc(x.en)}</div><div class="exko">${esc(x.ko)}</div>
     <div class="ctrl" style="justify-content:center"><button data-w="-1">◀ 이전</button><button class="primary" id="sayBtn">🔊 듣기</button><button data-w="1">다음 ▶</button><button class="ghost" id="sayAll">전체 듣기</button></div></div>
-  ${KIND === "dub" ? (() => { const rr = E.runRank(), mx = Math.max(1, ...rr.map((r) => r.avg)); return `<div class="card" style="min-width:360px"><h3>🏃 모둠별 단어 달리기 (1인 평균 ⭐)</h3><div class="rank">${rr.map((r) => `<div><b style="color:${r.color}">${esc(r.name)}</b><div class="bar2" style="--c:${r.color};height:18px"><i style="width:${Math.round((100 * r.avg) / mx)}%"></i></div><span>${r.avg}</span></div>`).join("") || '<p class="dim">아직 달린 학생이 없어요.</p>'}</div><p class="dim" style="font-size:14px;margin:8px 0 0">1등 모둠은 시상에서 🏃 단어왕 · 점수로 🎁 찬스 카드 (대사 카드 다시 뽑기)</p></div>`; })()
+  ${KIND === "dub" ? (() => { const rr = E.runRank(), mx = Math.max(1, ...rr.map((r) => r.avg)); return `<div class="card" style="min-width:360px"><h3>🏃 모둠별 단어 달리기 (1인 평균 ⭐)</h3><div class="rank">${rr.map((r) => `<div><b style="color:${r.color}">${esc(r.name)}</b><div class="bar2" style="--c:${r.color};height:18px"><i style="width:${Math.round((100 * r.avg) / mx)}%"></i></div><span>${r.avg}</span></div>`).join("") || '<p class="dim">아직 달린 학생이 없어요.</p>'}</div></div>`; })()
   : `<div class="card" style="min-width:360px"><h3>모둠별 뜻 맞히기 (한 번에 맞힌 비율)</h3><div class="rank">${rk.map((r) => `<div><b style="color:${r.color}">${esc(r.name)}</b><div class="bar2" style="--c:${r.color};height:18px"><i style="width:${r.acc}%"></i></div><span>${r.acc}%</span></div>`).join("") || '<p class="dim">아직 푼 학생이 없어요.</p>'}</div></div>`}</div>`;
 };
 const R = {
@@ -287,7 +287,7 @@ const R = {
     for (let s = 0; s < S.cfg.segs; s++) { const ls = L.filter((l) => l.seg === s); body += `<div class="seg"><span class="sn">토막 ${s + 1}</span>${ls.map((l) => l.blank ? `<div class="learn" style="font-size:20px;margin:3px 0;background:#fff3c4;border-radius:4px;padding:2px 8px"><b>${esc(l.ch)}:</b> ✏️ <span class="dim">빈칸 · 모둠이 만들어요</span></div>` : `<div class="learn" style="font-size:20px;margin:3px 0"><button class="ghost" style="padding:2px 10px;font-size:16px;margin-right:4px" data-say2="${esc(l.text)}">🔊</button> <b>${esc(l.ch)}:</b> ${esc(l.text)}</div>`).join("") || '<div class="dim">(대사 없음, 몸짓만)</div>'}</div>`; }
     const nb = L.filter((l) => l.blank).length;
     return `${G(`대본 같이 읽기 → 디벗에서 역할 나누기 · ✏️ 빈칸 ${nb}줄은 다음 단계에서`, '"영어 대본이에요. 같이 듣고 따라 읽어요. 노란 칸은 빈칸이에요. 모둠에서 역할을 나눠요."')}
-    <div class="row"><div class="card grow"><h2>📜 영어 대본</h2>${L.length ? body : '<p class="dim">장면 준비에서 스크립트를 넣으면 여기와 학생 디벗에 나와요.</p>'}</div>
+    <div class="row"><div class="card grow"><h2>📜 영어 대본</h2>${L.length ? body : '<p class="dim">대본 없음</p>'}</div>
     <div class="card" style="min-width:320px"><h3>모둠 역할</h3>${E.activeTeams().map((t) => `<div style="margin:6px 0"><b style="color:${t.color}">${esc(t.name)}</b><div>${E.members(t.id).map((m) => `<span class="pill">${esc(m.name)}${S.roles[m.id] ? ` · ${esc(S.roles[m.id])}` : ""}</span>`).join("")}</div></div>`).join("") || '<p class="dim">아직 들어온 학생이 없어요.</p>'}</div></div>`;
   },
   vote() {
@@ -332,9 +332,9 @@ const R = {
       ${!c.emo && !c.mis ? '<span class="dim">이 모둠은 카드를 뽑지 않았어요</span>' : rv ? `<div style="font-size:26px;font-weight:800">${c.emo ? `${c.emo.e} ${esc(c.emo.ko)} <span class="dim" style="font-size:16px">맞힘 ${gt.emo}</span>` : ""}　${c.mis ? `${c.mis.e} ${esc(c.mis.ko)} <span class="dim" style="font-size:16px">맞힘 ${gt.mis}</span>` : ""}</div>` : '<button class="primary" id="reveal">🎴 카드 공개</button>'}</div>` : "";
     return `${G("모둠 고르기 → <b>▶ 더빙 틀기</b> → 디벗에서 감정·미션 맞히기 → 🎴 카드 공개", '"한 모둠씩 더빙을 감상해요. 어떤 감정, 어떤 미션이었는지 디벗에서 맞혀 봐요."')}
     <div class="ctrl">${E.activeTeams().map((x) => `<button class="tbtn ${x.id === st.team ? "on" : ""}" style="--c:${x.color}" data-team="${x.id}">${esc(x.name)}${E.voiceCount(x.id) ? ` <span class="dim" style="font-size:13px">🎙️${E.voiceCount(x.id)}</span>` : ""}</button>`).join("")}</div>
-    ${t ? `<div class="ctrl">${playing ? '<button class="primary" id="stopDub">■ 멈추기</button>' : nv ? `<button class="primary" data-play="${t.id}">▶ 녹음한 더빙으로 틀기 <span style="font-size:14px">(녹음 ${nv}개)</span></button>` : '<span class="dim">이 모둠은 녹음이 없어요. 앞으로 나와 직접 더빙해요.</span>'}<span class="dim" id="dubMsg">${esc(dubMsg)}</span></div>` : ""}
+    ${t ? `<div class="ctrl">${playing ? '<button class="primary" id="stopDub">■ 멈추기</button>' : nv ? `<button class="primary" data-play="${t.id}">▶ 녹음한 더빙으로 틀기 <span style="font-size:14px">(녹음 ${nv}개)</span></button>` : '<span class="dim">녹음 없음 · 직접 더빙</span>'}<span class="dim" id="dubMsg">${esc(dubMsg)}</span></div>` : ""}
         ${t ? `<div class="prompter"><div class="h">${esc(t.name)} · 토막 ${st.seg + 1} / ${S.cfg.segs}</div>${S.cfg.chars.map((ch) => (sc[st.seg] || {})[ch] ? `<div class="l learn"><b>${esc(ch)}</b>${esc(sc[st.seg][ch])}</div>` : "").join("") || '<div class="l" style="color:#9fc4ff">이 토막은 대사가 없어요 (몸짓만!)</div>'}</div>
-      <div class="ctrl"><button data-seg="-1">◀ 이전 토막</button><button class="primary" data-seg="1">다음 토막 ▶</button></div>` : '<p class="dim" style="margin-top:12px">위에서 무대에 오를 모둠을 골라 주세요.</p>'}
+      <div class="ctrl"><button data-seg="-1">◀ 이전 토막</button><button class="primary" data-seg="1">다음 토막 ▶</button></div>` : ""}
     ${guessBox}`;
   },
   compare() {

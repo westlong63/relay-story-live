@@ -125,7 +125,7 @@
   };
   P.renderSpell = function () {
     const s = this.spell;
-    if (!s) { this.el.spell.innerHTML = `<span class="dim">FEVER 글자가 곧 나와요</span>`; return; }
+    if (!s) { this.el.spell.innerHTML = ""; return; }
     this.el.spell.innerHTML = `<span class="lab">FEVER</span> ${s.word.split("").map((c, i) => `<span class="ch ${i < s.i ? "on" : i === s.i ? "next" : ""}">${i < s.i ? c : "_"}</span>`).join("")} <span class="ko">${this.api.esc(s.hint || "")}</span>`;
   };
   /* ---------- 효과: 먼지, 반짝이, 꽃가루, 번쩍 ---------- */
