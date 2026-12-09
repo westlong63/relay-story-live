@@ -98,6 +98,33 @@
     .steps time { grid-column:2; }
     .in { padding:0 16px; }
   }
+  /* 2026-12-09 서경: 설명 빼고 여백·터치 크기 정리 */
+  .steps li { grid-template-columns:72px minmax(0, 1fr); align-items:center; padding:14px 0; }
+  .steps b { font-size:19px; }
+  .safe { padding:14px 16px; } .safe b { margin:0; font-size:16px; }
+  .mod .go2 { margin-top:14px; }
+  .mod .go2 .btn { min-height:48px; display:inline-flex; align-items:center; justify-content:center; }
+  .start .btn.big { min-height:60px; display:flex; align-items:center; justify-content:center; }
+  @media (max-width: 560px) {
+    .notice { padding:22px 18px; gap:10px; }
+    .notice .side { display:flex; gap:8px; align-items:baseline; }
+    .notice .side .eyebrow, .notice .side .big { font-size:26px; }
+    .notice .side .brk::after { display:none; }
+    .steps li { grid-template-columns:64px minmax(0, 1fr); gap:12px; padding:12px 0; }
+    .steps b { font-size:17px; }
+    .navyblk { padding:24px 18px 20px; }
+    .navyblk .big { font-size:28px; margin-bottom:14px; }
+    .navyblk button { min-height:52px; }
+    .codeIn { min-height:56px; }
+    .mod { padding:18px 16px; }
+    .mod h3 { font-size:22px; }
+    .mod .go2 { display:grid; grid-template-columns:2fr 1fr; gap:8px; margin-top:12px; }
+    .mod .go2 .btn { font-size:17px; min-height:52px; }
+    .strip .box { grid-template-columns:1fr 1fr; padding:14px; gap:8px; }
+    .safe { padding:12px; } .safe b { font-size:15px; }
+    .prog, .strip { margin-top:24px; }
+    .prog h2, .strip h2 { font-size:20px; margin-bottom:10px; }
+  }
 </style>
 </head>
 <body class="scene">
@@ -125,11 +152,11 @@
       <div class="big brk">Flow</div>
     </div>
     <ol class="steps">
-      <li><span class="tag">STEP 1</span><span><b>더빙 장면 영상 감상</b><span class="sub">장면을 보고 결말 뒤 '이랬다면?' 상황을 정해요.</span></span></li>
-      <li><span class="tag">STEP 2</span><span><b>핵심 표현 및 단어 학습</b><span class="sub">(1) 오늘의 핵심 표현 학습<br>(2) 단어 게임으로 찬스 카드 획득</span></span></li>
-      <li><span class="tag">STEP 3</span><span><b>더빙 또는 릴레이소설</b><span class="sub">(1) 모둠원 모두가 한 문장씩 더빙하기<br>(2) 모둠원 모두가 한 문장씩 이어쓰기</span></span></li>
-      <li><span class="tag">STEP 4</span><span><b>AI 영상</b><span class="sub">모둠끼리 만든 더빙과 릴레이소설이 영상으로!</span></span></li>
-      <li><span class="tag">STEP 5</span><span><b>감상·시상</b><span class="sub">모둠 영상 상영, 반응 보내기, 투표와 부문별 시상</span></span></li>
+      <li><span class="tag">STEP 1</span><span><b>더빙 장면 영상 감상</b></span></li>
+      <li><span class="tag">STEP 2</span><span><b>핵심 표현 및 단어 학습</b></span></li>
+      <li><span class="tag">STEP 3</span><span><b>더빙 또는 릴레이소설</b></span></li>
+      <li><span class="tag">STEP 4</span><span><b>AI 영상</b></span></li>
+      <li><span class="tag">STEP 5</span><span><b>감상·시상</b></span></li>
     </ol>
   </div>
   <div class="navyblk">
@@ -142,24 +169,22 @@
 </div></section>
 
 <section class="prog" id="program"><div class="in">
-  <h2>4차시 프로그램 · Story & Scene</h2>
+  <h2>프로그램</h2>
   <div class="mods">
-    <div class="mod"><span class="when">1~2차시 · 45분 × 2</span><h3>더빙 스튜디오</h3><span class="en">Dub Studio</span>
+    <div class="mod"><span class="when">1~2차시</span><h3>더빙 스튜디오</h3><span class="en">Dub Studio</span>
       <div class="go2"><a class="btn primary" data-host href="studio.html?m=dub">▶ 수업 시작</a><a class="btn" href="demo.html?m=dub">시연</a></div></div>
-    <div class="mod"><span class="when">3~4차시 · 45분 × 2</span><h3>릴레이 소설</h3><span class="en">Relay Story</span>
+    <div class="mod"><span class="when">3~4차시</span><h3>릴레이 소설</h3><span class="en">Relay Story</span>
       <div class="go2"><a class="btn primary" data-host href="host.html">▶ 수업 시작</a><a class="btn" href="demo.html">시연</a></div></div>
   </div>
-  <div class="pf"><b>포트폴리오 모으기</b> · 성찰일지는 차시 끝 활동지(handout). 선생님 화면의 <b>자가평가</b>로 자신감 체크 3문항을 시작 전(1차시) · 중간(2차시 끝) · 끝(4차시)에 띄워요.
-    차시가 끝나면 선생님 화면 오른쪽 위 <b>⚙ 메뉴 → ⬇ 결과 내려받기</b>. 학생 글, 영어 문장 수, 자가평가가 닉네임별로 엑셀 파일에 담겨요. <b>↺ 초기화</b> 전에 받아 두세요.</div>
 </div></section>
 
 <section class="strip" id="safe"><div class="in">
   <h2>안전 장치</h2>
   <div class="box">
-    <div class="safe"><b>윤리 서약</b><span>친구 존중, 별명 쓰기, 나쁜 말 안 쓰기 같은 약속에 체크해야 들어올 수 있어요.</span></div>
-    <div class="safe"><b>금지어·실명 자동 차단</b><span>나쁜 말이나 친구 실명이 있으면 제출이 막히고 고칠 곳을 알려 줘요.</span></div>
-    <div class="safe"><b>선생님 미리보기</b><span>상영 전에 모든 이야기의 전체 글을 볼 수 있어요.</span></div>
-    <div class="safe"><b>우리 반만 공유</b><span>별명만 쓰고, 수업 기록은 선생님이 언제든 지울 수 있어요.</span></div>
+    <div class="safe"><b>윤리 서약</b></div>
+    <div class="safe"><b>금지어·실명 자동 차단</b></div>
+    <div class="safe"><b>선생님 미리보기</b></div>
+    <div class="safe"><b>우리 반만 공유</b></div>
   </div>
 </div></section>
 
