@@ -416,7 +416,7 @@ function wordCard(w, i, n) {
     ${w.emoji ? `<div class="wemo">${esc(w.emoji)}</div>` : ""}<div class="big">${esc(w.word)}</div>
     <div class="wko">${esc(w.ko)}</div>${w.hook ? `<div class="hook">${esc(w.hook)}</div>` : ""}
     <p class="wex">${hiEx(w)}</p>${w.exKo ? `<p class="dim" style="margin-top:2px;font-size:13px">${esc(w.exKo)}</p>` : ""}
-    <div class="two"><button data-say="${i}">단어</button><button data-sayex="${i}">예문</button></div></div>`;
+    <div class="two"><button data-say="${i}">🔊 단어</button><button data-sayex="${i}">🔊 예문</button></div></div>`;
 }
 function teamPart() {
   const q = V.team.quiz;
@@ -493,10 +493,10 @@ function runGate() {
   let banner = "", lanes = [], say = null;
   const three = (ans, opts) => shuf([{ t: ans, ok: true }, ...shuf(opts.filter((o) => o !== ans)).slice(0, 2).map((t) => ({ t, ok: false }))]);
   if (q.kind === "door") { banner = `<div class="big en">${esc(q.prompt)}</div><div class="sm">무슨 뜻일까요? 뜻이 적힌 줄로 달려요</div>`; lanes = three(q.answer, q.options); }
-  if (q.kind === "listen") { banner = `<div class="big en">Listen!</div><div class="sm">들리는 단어가 적힌 줄로 달려요 <button class="mini" data-rsay="${q.w}">다시 듣기</button></div>`; lanes = three(q.answer, q.options); say = w; }
+  if (q.kind === "listen") { banner = `<div class="big en">Listen!</div><div class="sm">들리는 단어가 적힌 줄로 달려요 <button class="mini" data-rsay="${q.w}">🔊 다시 듣기</button></div>`; lanes = three(q.answer, q.options); say = w; }
   if (q.kind === "blank") { banner = `<div class="mid en">${esc(q.prompt)}</div>${q.hint ? `<div class="sm">${esc(q.hint)}</div>` : ""}`; lanes = three(q.answer, q.options); }
   if (q.kind === "egg") {
-    banner = `<div class="big en">${esc(q.prompt)}</div><div class="sm">어디를 세게 읽을까요? <button class="mini" data-rsay="${q.w}">듣기</button></div>`; say = w;
+    banner = `<div class="big en">${esc(q.prompt)}</div><div class="sm">어디를 세게 읽을까요? <button class="mini" data-rsay="${q.w}">🔊 듣기</button></div>`; say = w;
     lanes = q.options.map((p, i) => ({ t: q.options.map((x, j) => (j === i ? x.toUpperCase() : x)).join("·"), ok: String(i) === String(q.answer) }));
     lanes = shuf(lanes).slice(0, 3); if (!lanes.some((l) => l.ok)) lanes[0] = { t: q.options.map((x, j) => (String(j) === String(q.answer) ? x.toUpperCase() : x)).join("·"), ok: true };
     while (lanes.length < 3) lanes.splice(Math.floor(Math.random() * (lanes.length + 1)), 0, { t: "✕", ok: null });

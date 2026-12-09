@@ -512,7 +512,7 @@ function rWords() {
       <div class="card" style="flex:1.5;min-width:600px">
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
           <button id="auto" style="font-size:20px"></button>
-          <button id="prev" style="font-size:20px" title="← 키">◀</button><button id="say" style="font-size:19px" title="스페이스">단어</button><button id="sayEx" style="font-size:19px">예문</button><button id="next" style="font-size:20px" title="→ 키">▶</button>
+          <button id="prev" style="font-size:20px" title="← 키">◀</button><button id="say" style="font-size:19px" title="스페이스">🔊 단어</button><button id="sayEx" style="font-size:19px">🔊 예문</button><button id="next" style="font-size:20px" title="→ 키">▶</button>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px">${W.map((x, i) => `<button data-wi="${i}" class="dot ${i === V.wordIndex ? "on" : ""}">${i + 1} ${esc(x.word)}</button>`).join("")}</div>
         ${bigCard(w, V.wordIndex, W.length)}
@@ -564,7 +564,7 @@ function rWords() {
     ${TeacherUI.guide("많이 틀린 단어 다시 듣기 → 이야기 쓰기의 미션 단어", `"우리 반이 많이 틀린 단어를 한 번 더 들어 봐요. 이 단어들이 이야기 쓰기의 미션 단어로 나와요."`)}
     <h2>많이 틀린 단어 ${top.length ? "TOP " + top.length : ""}</h2>
     ${top.length ? `<div class="row">${top.map((x, k) => `<div class="card" style="flex:1;min-width:360px">${bigCard(W[x.i], x.i, 0).replace('class="word"', 'class="word" style="font-size:64px"')}
-      <div class="dim" style="margin-top:10px">틀린 횟수 ${x.c}번</div><div style="margin-top:10px;display:flex;gap:8px"><button data-sw="${x.i}">단어</button><button data-se="${x.i}">예문</button></div></div>`).join("")}</div>` : `<div class="card ok" style="font-size:22px">모두 거의 다 맞혔어요! 👏</div>`}
+      <div class="dim" style="margin-top:10px">틀린 횟수 ${x.c}번</div><div style="margin-top:10px;display:flex;gap:8px"><button data-sw="${x.i}">🔊 단어</button><button data-se="${x.i}">🔊 예문</button></div></div>`).join("")}</div>` : `<div class="card ok" style="font-size:22px">모두 거의 다 맞혔어요! 👏</div>`}
     <div class="row" style="margin-top:16px">${board}${side}</div>`;
   document.querySelectorAll("[data-sw]").forEach((b) => b.onclick = () => say(W[+b.dataset.sw].word));
   document.querySelectorAll("[data-se]").forEach((b) => b.onclick = () => say(W[+b.dataset.se].word, true));
@@ -726,7 +726,7 @@ function rWatch() {
   if (!info) { info = document.createElement("div"); info.id = "watchInfo"; $("#stageWrap").after(info); }
   info.innerHTML = `<div id="guessBar" ${s.env ? "" : "hidden"}><span id="gInfo"></span><button class="primary" id="gClose" hidden style="font-size:19px">투표 마감하고 마지막 화 보기 ▶</button></div>
     <div class="ctrl"><button class="primary" id="play">▶ 재생</button><button id="pause">⏸ 일시정지</button><button id="skip">⏭ 장면 넘기기</button>
-      <label class="inline"><input type="checkbox" id="vOn" ${!theater || theater.voiceOn ? "checked" : ""}> 음성</label>
+      <label class="inline"><input type="checkbox" id="vOn" ${!theater || theater.voiceOn ? "checked" : ""}> 🔊 음성</label>
       <label class="inline"><input type="checkbox" id="mOn" ${!theater || theater.musicOn ? "checked" : ""}> 음악</label>
       <label class="inline"><input type="checkbox" id="kOn" ${!theater || theater.koOn ? "checked" : ""}> 우리말 자막</label>
       <label class="inline"><input type="checkbox" id="fOn" ${theater && theater.fast ? "checked" : ""}> 빠르게</label>
