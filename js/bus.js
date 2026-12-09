@@ -215,6 +215,17 @@
     return v ? JSON.parse(v) : null;
   }
 
+  /* 학급별 저장: 반 이름 → 수업 코드. 반을 바꾸면 그 반의 수업 코드로 이어서 열려요 (2026-12-09) */
+  const CLS = {
+    map() { try { return JSON.parse(store.get("rsl-classes") || "{}"); } catch (e) { return {}; } },
+    save(m) { store.set("rsl-classes", JSON.stringify(m)); },
+    cur() { return store.get("rsl-class-cur") || ""; },
+    list() { return Object.keys(CLS.map()).sort((a, b) => a.localeCompare(b, "ko", { numeric: true })); },
+    use(name) { name = String(name || "").trim().slice(0, 12); if (!name) return; const m = CLS.map();
+      if (!(name in m)) m[name] = CLS.cur() ? null : store.get("rsl-class-room") || null; /* 첫 반은 지금 수업을 그대로 가져가요 */
+      CLS.save(m); store.set("rsl-class-cur", name); },
+    remove(name) { const m = CLS.map(); delete m[name]; CLS.save(m); if (CLS.cur() === name) store.del("rsl-class-cur"); },
+  };
   global.RSLBus = {
     isDemo, explain, newCode: () => rid(5), store, params,
     async host(room, onAction, kind) {
@@ -222,8 +233,9 @@
       return FbHost.open(room, onAction, kind);
     },
     /* 이 컴퓨터의 수업 코드 (릴레이 소설과 더빙이 같이 써요) */
-    classRoom() { return store.get("rsl-class-room") || store.get("rsl-host-room") || null; },
-    setClassRoom(r) { if (r) store.set("rsl-class-room", r); else store.del("rsl-class-room"); },
+    classRoom() { const c = CLS.cur(); if (c) return CLS.map()[c] || null; return store.get("rsl-class-room") || store.get("rsl-host-room") || null; },
+    setClassRoom(r) { const c = CLS.cur(); if (c && r) { const m = CLS.map(); m[c] = r; CLS.save(m); } if (r) store.set("rsl-class-room", r); else store.del("rsl-class-room"); },
+    cls: CLS,
     async player(room, as) { if (isDemo()) return new LocalPlayer(room, as); return FbPlayer.join(room); },
     readFilms,
   };

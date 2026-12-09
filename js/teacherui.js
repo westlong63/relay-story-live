@@ -53,12 +53,28 @@
   /* 초기화: opts = [{ icon, title, sub, fn, danger }] */
   TUI.reset = (opts) => {
     const { ov, close } = overlay(`<h2>↺ 초기화</h2>
-      ${opts.map((o, i) => `<button class="topt ${o.danger ? "danger" : ""}" data-ti="${i}"><span class="ic">${o.icon}</span><span><b>${esc(o.title)}</b><small>${esc(o.sub)}</small></span></button>`).join("")}
+      ${opts.map((o, i) => `<button class="topt ${o.danger ? "danger" : ""}" data-ti="${i}">${o.icon ? `<span class="ic">${o.icon}</span>` : ""}<span><b>${esc(o.title)}</b><small>${esc(o.sub)}</small></span></button>`).join("")}
       <button class="tcancel" data-tclose>취소</button>`, "treset");
     ov.querySelectorAll("[data-ti]").forEach((b) => (b.onclick = () => { close(); opts[+b.dataset.ti].fn(); }));
   };
 
   TUI.qr = (late) => { overlay(`<div class="tqr">${late.big || late.svg}</div><div class="dim">참여 코드</div><div class="tcode">${esc(late.code)}</div>${late.url ? `<div class="dim turl">${esc(late.url)}</div>` : ""}<button class="tcancel" data-tclose>닫기</button>`, "tqrbox"); };
+
+  /* 반 고르기: 반마다 수업 코드·진행 상태·문장 수를 따로 저장 */
+  TUI.classPick = () => {
+    const C = global.RSLBus && RSLBus.cls; if (!C) return;
+    const cur = C.cur(), L = C.list();
+    const { ov, close } = overlay(`<h2>반 선택</h2>
+      <div class="tcls">${L.map((n) => `<button class="topt ${n === cur ? "on" : ""}" data-cls="${esc(n)}"><span><b>${esc(n)}</b><small>${n === cur ? "지금 반" : C.map()[n] ? "이어서 열기" : "새 수업"}</small></span></button>`).join("")}</div>
+      <div class="tclsadd"><input id="clsName" maxlength="12" placeholder="예: 3-1반"><button class="primary" id="clsAdd">추가</button></div>
+      <button class="tcancel" data-tclose>닫기</button>`, "treset");
+    const go = (n) => { if (!n || n === cur) return close(); C.use(n); const q = new URLSearchParams(location.search); q.delete("r"); location.search = q.toString() ? "?" + q : ""; if (!q.toString()) location.reload(); };
+    ov.querySelectorAll("[data-cls]").forEach((b) => (b.onclick = () => go(b.dataset.cls)));
+    const inp = ov.querySelector("#clsName"); inp.focus();
+    ov.querySelector("#clsAdd").onclick = () => go(inp.value.trim());
+    inp.onkeydown = (e) => { if (e.key === "Enter") go(inp.value.trim()); };
+  };
+  TUI.classLabel = () => { const C = global.RSLBus && RSLBus.cls; return (C && C.cur()) || "반 선택"; };
 
   /* ⚙ 메뉴: items = [{ label, fn } | { seg:{ label, value, options:[[값, 글]], fn } } | { sep:true }] */
   TUI.menu = (anchor, items) => {

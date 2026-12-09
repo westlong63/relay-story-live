@@ -141,7 +141,7 @@
   <button class="step" data-p="video"><span class="n">4</span>AI 영상</button>
   <button class="step" data-p="watch"><span class="n">5</span>감상·시상</button>
   <span class="sp"></span>
-  <span class="meta"><span id="count" class="dim"></span><span class="code" id="codeTop"></span><span id="mode" class="badge"></span><a class="homeBtn" id="homeBtn" href="index.html">처음</a><button class="hbtn reset" id="btnResetTop">↺ 초기화</button><button class="hbtn" id="btnMenu">⚙ 메뉴</button></span>
+  <span class="meta"><span id="count" class="dim"></span><button class="hbtn" id="btnClass"></button><span class="code" id="codeTop"></span><span id="mode" class="badge"></span><a class="homeBtn" id="homeBtn" href="index.html">처음</a><button class="hbtn reset" id="btnResetTop">↺ 초기화</button><button class="hbtn" id="btnMenu">⚙ 메뉴</button></span>
 </header>
 <main id="main">불러오는 중…</main>
 <div id="stageWrap" hidden style="padding:0 30px">
@@ -190,6 +190,7 @@ function content() {
 }
 
 /* ---------- 시작 ---------- */
+function clsBtn() { const b = $("#btnClass"); if (!b) return; if (DEMO || false) { b.hidden = true; return; } b.textContent = TeacherUI.classLabel(); b.onclick = () => TeacherUI.classPick(); }
 async function boot() {
   const qs = RSLBus.params;
   let room = qs.get("r") || (DEMO ? null : RSLBus.classRoom());
@@ -266,7 +267,7 @@ function onEvent(kind, data) {
 /* ---------- ⚙ 메뉴: 결과 내려받기, 자신감 자가평가, 실명·금지어 ---------- */
 function download() {
   const blob = new Blob([E.csv()], { type: "text/csv;charset=utf-8" }), a = document.createElement("a");
-  a.href = URL.createObjectURL(blob); a.download = `릴레이소설_${E.S.room}_${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+  a.href = URL.createObjectURL(blob); a.download = `릴레이소설_${RSLBus.cls.cur() ? RSLBus.cls.cur() + "_" : ""}${E.S.room}_${new Date().toISOString().slice(0, 10)}.csv`; a.click();
 }
 $("#btnMenu").onclick = (e) => TeacherUI.menu(e.currentTarget, [
   { label: "결과 내려받기 <span class='dim' style='font-size:13px'>이야기·문장 수·자가평가</span>", fn: download },
@@ -334,7 +335,7 @@ function render() {
   if (V.phase !== "watch" && $("#watchInfo")) $("#watchInfo").remove();
   document.querySelectorAll(".step").forEach((b) => b.classList.toggle("on", b.dataset.p === V.phase));
   $("#count").textContent = `참여 ${V.players.length}명`;
-  $("#codeTop").textContent = V.room;
+  $("#codeTop").textContent = V.room; clsBtn();
   hostNav();
   if (V.phase !== lastPhase && lastPhase === "watch") stopTheater();
   if (V.phase !== lastPhase) window.scrollTo(0, 0); /* 단계가 바뀌면 맨 위부터 보여요 */
@@ -415,7 +416,7 @@ function rTopic() {
       <div class="qr">${qrSvg(url, 8)}</div>
       <div class="dim" style="margin-top:8px">참여 코드</div>
       <div class="bigcode">${esc(V.room)}</div>
-      ${DEMO ? '<div style="font-size:14px;max-width:290px;margin:6px auto 4px;background:#fff;color:var(--red);padding:6px 8px">시연 모드라서 이 QR은 이 컴퓨터 안에서만 돼요. 디벗으로 찍으려면 첫 화면의 <b>수업 시작하기</b>로 다시 여세요.</div>' : ""}
+      ${DEMO ? '<div style="font-size:14px;max-width:290px;margin:6px auto 4px;background:#fff;color:var(--red);padding:6px 8px">시연 모드 · 이 컴퓨터에서만</div>' : ""}
       <div class="dim" style="font-size:14px;max-width:290px;word-break:break-all">${esc(url.replace(/^https?:\/\//, ""))}</div>
     </div>
   </div>

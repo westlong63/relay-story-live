@@ -106,7 +106,7 @@
   <span class="brand"><span class="wordmark">Relay Story Live</span><small id="modName"></small></span>
   <span id="steps" style="display:flex"></span>
   <span class="sp"></span>
-  <span class="meta"><span id="count"></span><span class="code" id="codeTop"></span><span id="mode" class="badge"></span><a class="homeBtn" id="homeBtn" href="index.html">처음</a><button class="hbtn reset" id="btnResetTop">↺ 초기화</button><button class="hbtn" id="btnMenu">⚙ 메뉴</button></span>
+  <span class="meta"><span id="count"></span><button class="hbtn" id="btnClass"></button><span class="code" id="codeTop"></span><span id="mode" class="badge"></span><a class="homeBtn" id="homeBtn" href="index.html">처음</a><button class="hbtn reset" id="btnResetTop">↺ 초기화</button><button class="hbtn" id="btnMenu">⚙ 메뉴</button></span>
 </header>
 <div id="dock" hidden></div>
 <main id="main">불러오는 중…</main>
@@ -148,6 +148,7 @@ document.querySelectorAll(".step").forEach((b) => (b.onclick = () => act({ actio
 const loadList = (k) => { try { return JSON.parse(store.get(k) || "[]"); } catch (e) { return []; } };
 const CFG_KEY = "rsl-studio-cfg-" + KIND + (KIND === "dub" ? "-2" : ""); /* -2: 2026-12-08 왕과 사는 남자 기본 장면 */
 
+function clsBtn() { const b = $("#btnClass"); if (!b) return; if (DEMO || KIND !== "dub") { b.hidden = true; return; } b.textContent = TeacherUI.classLabel(); b.onclick = () => TeacherUI.classPick(); }
 async function boot() {
   let room = P.get("r") || (DEMO ? null : KIND === "dub" ? RSLBus.classRoom() : store.get("rsl-host-room-" + KIND));
   try { link = await RSLBus.host(room, onAction, KIND); }
@@ -194,7 +195,7 @@ function say(text) { DubVoice.say(text); }
 /* ---------- ⚙ 메뉴 · ↺ 초기화 · 아래 이동 막대 ---------- */
 function download() {
   const blob = new Blob([E.csv()], { type: "text/csv;charset=utf-8" }), a = document.createElement("a");
-  a.href = URL.createObjectURL(blob); a.download = `${M.name}_${E.S.room}_${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+  a.href = URL.createObjectURL(blob); a.download = `${M.name}_${RSLBus.cls.cur() ? RSLBus.cls.cur() + "_" : ""}${E.S.room}_${new Date().toISOString().slice(0, 10)}.csv`; a.click();
 }
 $("#btnMenu").onclick = (e) => TeacherUI.menu(e.currentTarget, [
   { label: "결과 내려받기 <span class='dim' style='font-size:13px'>학생 글·문장 수·자가평가</span>", fn: download },
@@ -227,7 +228,7 @@ function render() {
   const S = E.S;
   document.querySelectorAll(".step").forEach((b) => b.classList.toggle("on", b.dataset.p === S.phase));
   $("#count").textContent = `참여 ${Object.keys(S.players).length}명`;
-  $("#codeTop").textContent = S.room;
+  $("#codeTop").textContent = S.room; clsBtn();
   studioNav();
   if (S.phase !== lastPhase) window.scrollTo(0, 0);
   lastPhase = S.phase;
@@ -238,7 +239,7 @@ function render() {
 }
 const teamsHtml = (fn) => `<div class="grid">${E.activeTeams().map((t) => `<div class="team" style="--c:${t.color}"><h3><span style="color:${t.color}">●</span>${esc(t.name)} <span class="dim" style="font-size:14px">${E.members(t.id).length}명</span></h3>${fn(t)}</div>`).join("") || `<p class="dim">아직 들어온 학생이 없어요.</p>`}</div>`;
 const joinCard = () => `<div class="card navy" style="text-align:center;min-width:290px"><div class="qr">${qrSvg(joinUrl(), 7)}</div><div style="margin-top:10px">QR을 찍거나 첫 화면에 코드 입력</div><div class="bigcode">${esc(E.S.room)}</div>
-  ${DEMO ? '<div style="font-size:14px;background:#fff;color:var(--red);padding:6px 8px;margin-top:6px">시연 모드라서 이 QR은 이 컴퓨터 안에서만 돼요.</div>' : ""}</div>`;
+  ${DEMO ? '<div style="font-size:14px;background:#fff;color:var(--red);padding:6px 8px;margin-top:6px">시연 모드 · 이 컴퓨터에서만</div>' : ""}</div>`;
 const checkBox = () => `<div class="card" style="margin-top:14px"><h3>자신감 자가평가 (4점 척도)</h3>
   <p class="dim" style="margin:0 0 8px">응답 ${Object.keys(E.S.check.ans).length}명</p>
   <div class="ctrl">${["시작 전", "중간", "끝"].map((w) => `<button class="${E.S.check.on && E.S.check.when === w ? "primary" : ""}" data-check="${w}">${w}</button>`).join("")}<button class="ghost" data-check="">끄기</button></div></div>`;
