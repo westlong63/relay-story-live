@@ -213,7 +213,7 @@ const R = {
     const ch = V.chance || { got: 0, steps: [] }, done = runState().laps >= 1;
     return `<div class="card" style="padding:12px 16px"><b>핵심 표현 달리기</b></div>
       <div id="runRoot"></div>
-      ${done ? `<div class="card"><h2>오늘의 표현</h2>${V.exprs.map((x) => `<button data-say="${esc(x.en)}" class="learn" style="text-align:left"><b>${esc(x.en)}</b> <span class="dim">${esc(x.ko)}</span></button>`).join("")}</div>` : ""}`;
+      <div class="card"><h2>오늘의 표현</h2>${V.exprs.map((x) => `<button data-say="${esc(x.en)}" class="learn" style="text-align:left">🔊 <b>${esc(x.en)}</b> <span class="dim">${esc(x.ko)}</span></button>`).join("")}</div>`;
   },
   /* ---------- 더빙 ---------- */
   watch() {
@@ -364,7 +364,7 @@ function lineList() {
     if (l.seg !== seg) { if (seg >= 0) out += "</div>"; seg = l.seg; out += `<div class="seg"><div class="sn">토막 ${seg + 1}</div>`; }
     const me = l.ch === V.role;
     out += l.blank && !l.filled ? `<div class="${me ? "mine" : "other"} learn" style="${me ? "font-size:19px;" : ""}background:#fff3c4;border-radius:4px;padding:2px 6px"><b>${esc(l.ch)}:</b><span class="dim" style="font-size:14px">빈칸</span></div>`
-      : `<div class="${me ? "mine" : "other"} learn" ${me ? 'style="font-size:19px"' : ""}><button class="mini" data-say="${esc(l.text)}">듣기</button> <b>${esc(l.ch)}:</b> ${esc(l.text)}</div>`;
+      : `<div class="${me ? "mine" : "other"} learn" ${me ? 'style="font-size:19px"' : ""}><button class="mini" data-say="${esc(l.text)}">🔊</button> <b>${esc(l.ch)}:</b> ${esc(l.text)}</div>`;
   }
   return out + (seg >= 0 ? "</div>" : "");
 }

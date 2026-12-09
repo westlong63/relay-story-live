@@ -248,7 +248,7 @@ const words = () => {
   return `${G(KIND === "dub" ? "듣고 따라 읽기 → 디벗에서 단어 달리기" : "듣고 따라 읽기 → 디벗에서 뜻 맞히기 게임", KIND === "dub" ? '"오늘 장면에 쓸 표현 6개예요. 같이 듣고 따라 읽은 다음, 디벗에서 단어 달리기를 해요. 점수가 높으면 대사 카드를 한 번 더 뽑는 찬스 카드를 받아요."' : '"여행지를 소개하고 흥정할 때 쓰는 표현이에요. 함께 듣고 따라 읽은 다음, 디벗에서 뜻 맞히기를 해요."')}
   <div class="row"><div class="card grow" style="text-align:center"><div class="dim">표현 ${S.wordIndex + 1} / ${S.cfg.exprs.length}</div>
     <div class="expr learn">${esc(x.en)}</div><div class="exko">${esc(x.ko)}</div>
-    <div class="ctrl" style="justify-content:center"><button data-w="-1">◀ 이전</button><button class="primary" id="sayBtn">듣기</button><button data-w="1">다음 ▶</button><button class="ghost" id="sayAll">전체 듣기</button></div></div>
+    <div class="ctrl" style="justify-content:center"><button data-w="-1">◀ 이전</button><button class="primary" id="sayBtn">🔊 듣기</button><button data-w="1">다음 ▶</button><button class="ghost" id="sayAll">전체 듣기</button></div></div>
   ${KIND === "dub" ? (() => { const rr = E.runRank(), mx = Math.max(1, ...rr.map((r) => r.avg)); return `<div class="card" style="min-width:360px"><h3>모둠별 단어 달리기 (1인 평균 ⭐)</h3><div class="rank">${rr.map((r) => `<div><b style="color:${r.color}">${esc(r.name)}</b><div class="bar2" style="--c:${r.color};height:18px"><i style="width:${Math.round((100 * r.avg) / mx)}%"></i></div><span>${r.avg}</span></div>`).join("") || '<p class="dim">아직 달린 학생이 없어요.</p>'}</div></div>`; })()
   : `<div class="card" style="min-width:360px"><h3>모둠별 뜻 맞히기 (한 번에 맞힌 비율)</h3><div class="rank">${rk.map((r) => `<div><b style="color:${r.color}">${esc(r.name)}</b><div class="bar2" style="--c:${r.color};height:18px"><i style="width:${r.acc}%"></i></div><span>${r.acc}%</span></div>`).join("") || '<p class="dim">아직 푼 학생이 없어요.</p>'}</div></div>`}</div>`;
 };
@@ -285,7 +285,7 @@ const R = {
   script() {
     const S = E.S, L = E.scriptLines();
     let body = "";
-    for (let s = 0; s < S.cfg.segs; s++) { const ls = L.filter((l) => l.seg === s); body += `<div class="seg"><span class="sn">토막 ${s + 1}</span>${ls.map((l) => l.blank ? `<div class="learn" style="font-size:20px;margin:3px 0;background:#fff3c4;border-radius:4px;padding:2px 8px"><b>${esc(l.ch)}:</b><span class="dim">빈칸 · 모둠이 만들어요</span></div>` : `<div class="learn" style="font-size:20px;margin:3px 0"><button class="ghost" style="padding:2px 10px;font-size:16px;margin-right:4px" data-say2="${esc(l.text)}">듣기</button> <b>${esc(l.ch)}:</b> ${esc(l.text)}</div>`).join("") || '<div class="dim">(대사 없음, 몸짓만)</div>'}</div>`; }
+    for (let s = 0; s < S.cfg.segs; s++) { const ls = L.filter((l) => l.seg === s); body += `<div class="seg"><span class="sn">토막 ${s + 1}</span>${ls.map((l) => l.blank ? `<div class="learn" style="font-size:20px;margin:3px 0;background:#fff3c4;border-radius:4px;padding:2px 8px"><b>${esc(l.ch)}:</b><span class="dim">빈칸 · 모둠이 만들어요</span></div>` : `<div class="learn" style="font-size:20px;margin:3px 0"><button class="ghost" style="padding:2px 10px;font-size:16px;margin-right:4px" data-say2="${esc(l.text)}">🔊</button> <b>${esc(l.ch)}:</b> ${esc(l.text)}</div>`).join("") || '<div class="dim">(대사 없음, 몸짓만)</div>'}</div>`; }
     const nb = L.filter((l) => l.blank).length;
     return `${G(`대본 같이 읽기 → 디벗에서 역할 나누기 · 빈칸 ${nb}줄은 다음 단계에서`, '"영어 대본이에요. 같이 듣고 따라 읽어요. 노란 칸은 빈칸이에요. 모둠에서 역할을 나눠요."')}
     <div class="row"><div class="card grow"><h2>영어 대본</h2>${L.length ? body : '<p class="dim">대본 없음</p>'}</div>
