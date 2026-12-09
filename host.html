@@ -349,7 +349,7 @@ const USED_K = "rsl-used-topics";
 function usedTopics() { try { return JSON.parse(store.get(USED_K) || "{}"); } catch (e) { return {}; } }
 function markUsed(id) { const u = usedTopics(); if (!u[id]) { u[id] = Date.now(); store.set(USED_K, JSON.stringify(u)); } }
 /* 👑 왕과 사는 남자 인물로 쓰기 (기본 켜짐): 🎲는 그 상황들 가운데서만 골라요 */
-const KING_K = "rsl-king", kingOn = () => store.get(KING_K) !== "0";
+const KING_K = "rsl-king", kingOn = () => true; /* 2026-12-09: 왕과 사는 남자로 고정 */
 const KING_KO = { Danjong: "단종", Heungdo: "엄흥도", Myeonghoe: "한명회" };
 /* 원래 주제에 붙일 주인공 (왕과 사는 남자 인물 가운데 하나) */
 const pickHero = () => (kingOn() ? Object.keys(KING_KO)[Math.floor(Math.random() * 3)] : null);
@@ -396,9 +396,7 @@ function rTopic() {
       <div style="margin-top:14px;font-size:19px">${T.scene ? "장면 속 단어" : "오늘의 단어"} ${T.words.map((w) => `<span class="chip" style="font-size:17px">${esc(w.emoji || "")} ${esc(w.word)} <span class="dim">${esc(w.ko.split(",")[0])}</span></span>`).join("")}</div>
       <div class="settings">
         <button id="btnRec">🎲 ${kingOn() ? "다른 상황" : "다른 주제"}</button>
-        <button id="btnKing" class="${kingOn() ? "primary" : ""}">👑 왕과 사는 남자 인물로 ${kingOn() ? "✓" : "끔"}</button>
         <button id="btnList">📚 주제 ${window.RSL_CONTENT.topics.length}개</button>
-        <button id="btnNewTopic">🎬 장면으로 시작</button>
         ${used ? `<span class="dim" style="font-size:14px">${new Date(used).toLocaleDateString("ko-KR")}에 한 주제</span>` : ""}
       </div>
       ${TeacherUI.guide(T.king || T.hero ? "3분 요약 보기 → <b>🎲 다른 상황</b>으로 이야기 상황 정하기 · QR로 입장 → <b>다음 ▶</b>" : "장면 보기 → 결말 뒤 <b>'이랬다면?'</b> 상황 정하기 · QR로 입장 → <b>다음 ▶</b>", T.king || T.hero ? `"영화 '왕과 사는 남자' 3분 요약을 함께 봐요. 단종, 엄흥도, 한명회만 나오는 새 이야기를 써요. 주사위로 상황을 정하고, 모둠 친구들과 한 명씩 영어로 이어 써요."` : T.scene ? `"먼저 장면을 함께 봐요. 결말 뒤에 '이랬다면?' 어떤 일이 생길지 같이 정해요. 장면 속 표현을 게임으로 익히고, 모둠 친구들과 한 명씩 이 장면 <b>바로 다음 이야기</b>를 영어로 이어 써요."` : cs ? `"오늘은 '${esc(cs.ko)}' 사건을 모둠 친구들과 영어로 한 명씩 이어 쓰고, 영상으로 보면서 다른 모둠의 범인을 맞혀요. QR을 찍거나 코드를 넣고 별명으로 들어오세요."` : `"오늘은 이 주제로 모둠 친구들과 영어 이야기를 한 명씩 이어 쓰고, 마지막에 영상으로 다 같이 봐요. QR을 찍거나 코드를 넣고 별명으로 들어오세요."`)}
@@ -426,7 +424,7 @@ function rTopic() {
     ${V.players.filter((p) => p.team === t.id).map((p) => `<span class="chip" data-kick="${p.id}" title="눌러서 내보내기">${esc(p.name)}</span>`).join("") || '<span class="dim">아직 없음</span>'}</div>`).join("")}
   </div>`;
   $("#btnRec").onclick = () => pickTopic(recommend(T.id).id);
-  $("#btnKing").onclick = () => { store.set(KING_K, kingOn() ? "0" : "1"); pickTopic(recommend(T.id).id); render(); };
+  if ($("#btnKing")) $("#btnKing").onclick = () => { store.set(KING_K, kingOn() ? "0" : "1"); pickTopic(recommend(T.id).id); render(); };
   $("#btnList").onclick = topicListModal;
   $("#selTeams").onchange = (e) => { e.target.blur(); act({ action: "teams", n: e.target.value }); };
   $("#selRounds").onchange = (e) => { e.target.blur(); act({ action: "rounds", n: e.target.value }); };
@@ -434,7 +432,7 @@ function rTopic() {
   $("#btnSafety").onclick = safetyModal;
   const sb = document.querySelector("details.setbox"); if (sb) sb.ontoggle = () => { setOpen = sb.open; };
   if ($("#btnCards")) $("#btnCards").onclick = () => act({ action: "cards", on: !V.cards });
-  $("#btnNewTopic").onclick = () => topicModal();
+  if ($("#btnNewTopic")) $("#btnNewTopic").onclick = () => topicModal();
   if ($("#btnScene")) $("#btnScene").onclick = () => sceneModal(T);
   document.querySelectorAll("[data-kick]").forEach((c) => c.onclick = () => { if (confirm(`'${c.textContent}' 학생을 내보낼까요?`)) act({ action: "kick", pid: c.dataset.kick }); });
 }

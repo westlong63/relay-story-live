@@ -87,6 +87,7 @@
 <script src="js/content.js"></script>
 <script src="js/bus.js"></script>
 <script src="js/dubplay.js"></script>
+<script src="js/dubvoice.js"></script>
 <script src="js/tripboard.js"></script>
 <script>TripBoard.injectCss();</script>
 <script src="js/pixelfish.js"></script>
@@ -140,7 +141,7 @@ function tick() {
   const left = Math.max(0, Math.round((endsAt - Date.now()) / 1000));
   el.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`; el.classList.toggle("low", left <= 30);
 }
-function say(t) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(t).replace(/_+/g, " blank ")); u.lang = "en-US"; u.rate = 0.85; speechSynthesis.speak(u); } catch (e) {} }
+function say(t) { DubVoice.say(t); }
 async function send(type, body, msgEl) {
   const r = await link.send(type, body);
   const el = msgEl && $(msgEl);
