@@ -190,7 +190,7 @@ function rJoin() {
 }
 function rCheck() {
   const sel = rCheck.sel || (rCheck.sel = []);
-  return `<div class="card" style="box-shadow:0 0 0 3px #ffd23f"><h2>자신감 체크 (${esc(V.check.when)})</h2><p class="dim" style="margin:0">정답은 없어요. 지금 내 마음과 가까운 것을 골라요.</p>
+  return `<div class="card" style="box-shadow:0 0 0 3px #ffd23f"><h2>자신감 체크 (${esc(V.check.when)})</h2>
     ${V.check.items.map((q, i) => `<label style="color:var(--ink);font-size:15px">${i + 1}. ${esc(q)}</label><div class="scale">${["전혀 아니다", "아니다", "그렇다", "매우 그렇다"].map((t, k) => `<button class="${sel[i] === k + 1 ? "on" : ""}" data-sc="${i}" data-v="${k + 1}">${t}</button>`).join("")}</div>`).join("")}
     <button class="primary" id="ckSend">보내기</button><div class="msg" id="ckm"></div></div>`;
 }
@@ -206,37 +206,35 @@ function opts(qi) {
 }
 const R = {
   setup() {
-    return `<div class="card"><h2>곧 시작해요!</h2><p>${esc(V.title)} <span class="dim">${esc(V.titleKo || "")}</span></p><div class="dim">우리 모둠</div>${V.team.members.map((m) => `<span class="chip">${esc(m)}</span>`).join("")}
-      <p class="dim">선생님 화면을 봐 주세요.</p></div>`;
+    return `<div class="card"><h2>곧 시작해요!</h2><p>${esc(V.title)} <span class="dim">${esc(V.titleKo || "")}</span></p><div class="dim">우리 모둠</div>${V.team.members.map((m) => `<span class="chip">${esc(m)}</span>`).join("")}</div>`;
   },
   /* 🏃 핵심 표현 달리기: 릴레이 소설과 같은 단어 달리기 (2026-12-09) */
   words() {
     const ch = V.chance || { got: 0, steps: [] }, done = runState().laps >= 1;
-    return `<div class="card" style="padding:12px 16px"><b>🏃 핵심 표현 달리기</b> <span class="dim">뜻·빈칸 줄로 달려요 · ⭐ ${ch.steps.join(" · ")}점마다 🎁 찬스 카드 (대사 카드 다시 뽑기 +1)</span></div>
+    return `<div class="card" style="padding:12px 16px"><b>🏃 핵심 표현 달리기</b></div>
       <div id="runRoot"></div>
       ${done ? `<div class="card"><h2>오늘의 표현</h2>${V.exprs.map((x) => `<button data-say="${esc(x.en)}" class="learn" style="text-align:left">🔊 <b>${esc(x.en)}</b> <span class="dim">${esc(x.ko)}</span></button>`).join("")}</div>` : ""}`;
   },
   /* ---------- 더빙 ---------- */
   watch() {
-    return `<div class="card" style="text-align:center"><h2>🎬 장면 보기</h2><p class="learn" style="font-size:20px;margin:6px 0">${esc(V.title)}</p><p class="dim">${esc(V.titleKo || "")}</p>
-      <p>선생님 화면을 봐요.<br>누가 나와요? 어떤 기분이에요?</p><div class="dim">등장인물</div>${(V.chars || []).map((c) => `<span class="chip learn">${esc(c)}</span>`).join("")}</div>`;
+    return `<div class="card" style="text-align:center"><h2>🎬 장면 보기</h2><p class="learn" style="font-size:20px;margin:6px 0">${esc(V.title)}</p><p class="dim">${esc(V.titleKo || "")}</p><div class="dim">등장인물</div>${(V.chars || []).map((c) => `<span class="chip learn">${esc(c)}</span>`).join("")}</div>`;
   },
   script() {
     if (!V.role) return pickRole();
-    return `<div class="card"><h2>📜 영어 대본</h2><p class="dim" style="margin:0">나는 <b>${esc(V.role)}</b>. 노란 줄이 내 대사, ✏️는 다음 단계에 만들 빈칸이에요.</p>
+    return `<div class="card"><h2>📜 영어 대본</h2><p class="dim" style="margin:0">나는 <b>${esc(V.role)}</b></p>
       <button class="mini" id="reRole">역할 바꾸기</button></div><div class="card">${V.lines ? lineList() : '<p class="dim">선생님이 대본을 아직 넣지 않았어요.</p>'}</div>`;
   },
   vote() {
     const ts = V.voteTeams || [];
-    return `<div class="card"><h2>🗳️ 조별 순위 투표</h2><p class="dim" style="margin:0">가장 실감 나게 더빙한 모둠 하나를 골라요. 우리 모둠은 빼요. 다시 누르면 바꿀 수 있어요.</p>
+    return `<div class="card"><h2>🗳️ 조별 순위 투표</h2>
       ${ts.map((t) => `<button class="opt ${V.myBest === t.id ? "ok" : ""}" data-best="${t.id}" style="text-align:left"><b style="color:${t.color}">●</b> ${esc(t.name)}</button>`).join("") || '<p class="dim">투표할 다른 모둠이 없어요.</p>'}
       <div class="msg" id="bm2">${V.myBest >= 0 ? "투표했어요 ✓ 결과는 시상식에서!" : ""}</div></div>`;
   },
   awards() {
     if (V.shown) return `<div class="card" style="text-align:center"><h2>🏆 부문별 시상</h2>${(V.results || []).map((r) => `<div style="display:flex;justify-content:space-between;gap:8px;padding:9px 4px;border-bottom:1px dashed var(--frame);${r.win.some((w) => w.id === V.me.team) ? "background:#fff7d6" : ""}"><b>${r.e} ${esc(r.ko)}</b><span>${r.win.map((w) => `<b style="color:${w.color}">${esc(w.name)}</b>`).join(", ") || "-"}</span></div>`).join("")}<p style="margin-top:10px">모두 수고했어요 👏</p></div>
-      <div class="card"><h2>우리 반 영상관</h2><p class="dim" style="margin:0 0 8px">릴레이 소설 영상도 여기서 다시 봐요. 더빙은 전자칠판에서 다시 틀어요.</p><a href="watch.html?r=${encodeURIComponent(room)}${DEMO ? "&demo=1" : ""}" target="_blank"><button>영상관 열기 ↗</button></a></div>`;
+      <div class="card"><h2>우리 반 영상관</h2><a href="watch.html?r=${encodeURIComponent(room)}${DEMO ? "&demo=1" : ""}" target="_blank"><button>영상관 열기 ↗</button></a></div>`;
     const ts = V.avTeams || [];
-    return `<div class="card"><h2>🗳️ 부문별 투표</h2><p class="dim" style="margin:0">부문마다 한 모둠씩 골라요. 우리 모둠은 빼요.</p>
+    return `<div class="card"><h2>🗳️ 부문별 투표</h2>
       ${(V.awards || []).map((a) => `<label style="color:var(--ink);font-size:17px;margin-top:14px"><b>${a.e} ${esc(a.ko)}</b></label>${ts.map((t) => `<button class="opt ${V.myAv[a.k] === t.id ? "ok" : ""}" data-av="${a.k}:${t.id}" style="text-align:left;margin-top:6px"><b style="color:${t.color}">●</b> ${esc(t.name)}</button>`).join("") || '<p class="dim">다른 모둠이 없어요.</p>'}`).join("")}
       <div class="msg" id="avm"></div></div>`;
   },
@@ -246,12 +244,12 @@ const R = {
       const c = V.cards || {}, re = c.re || {};
       const card = (k, x, name) => x ? `<div class="mine" style="font-size:22px">${x.e} ${esc(x.ko)}${k === "emo" ? ` <span class="dim learn" style="font-size:15px">${esc(x.en)}</span>` : ""}</div>${!re[k] ? `<button class="mini" data-draw="${k}">↺ 다시 뽑기 (한 번)</button>` : (V.chance || {}).have > 0 ? `<button class="mini" data-draw="${k}">🎁 찬스로 다시 뽑기 (${V.chance.have}장)</button>` : ""}` : `<button data-draw="${k}">🎴 ${name} 뽑기</button>`;
       const blanks = V.lines.filter((l) => l.blank);
-      return `<div class="card"><h2>✏️ 대사 만들기</h2><p class="dim" style="margin:0">핵심 표현으로 빈칸 대사를 만들어요. 쓰고 다른 곳을 누르면 저장돼요.</p></div>
-        <div class="card"><div class="dim">핵심 표현 (누르면 들어가요)</div>${exChips()}</div>
+      return `<div class="card"><h2>✏️ 대사 만들기</h2></div>
+        <div class="card"><div class="dim">핵심 표현</div>${exChips()}</div>
         <div class="card">${blanks.map((l) => { const prev = V.lines.filter((x) => x.i < l.i).slice(-1)[0];
           return `<div class="seg now"><div class="sn">토막 ${l.seg + 1}</div>${prev ? `<div class="other learn"><b>${esc(prev.ch)}:</b> ${esc(prev.text)}</div>` : ""}<label style="margin-top:4px;color:var(--ink)"><b>${esc(l.ch)}</b>의 대사${l.filled && !l.can ? ` · ${esc(l.by)}` : ""}</label>
             ${l.can ? `<textarea class="learn" data-fill="${l.i}" maxlength="160" placeholder="영어로 한두 문장">${esc(l.filled ? l.text : "")}</textarea><div class="msg" id="fm${l.i}"></div>` : `<div class="${l.filled ? "mine" : "other dim"} learn" style="font-size:18px">${l.filled ? esc(l.text) : `${esc(l.ch)} 역할 친구가 써요`}</div>`}</div>`; }).join("") || '<p class="dim">빈칸이 없어요. 대본을 연습해요.</p>'}</div>
-        <div class="card"><h2>🎴 더 웃기게! (모둠 비밀)</h2><p class="dim" style="margin:0">카드대로 연기하면, 감상 때 다른 모둠이 맞혀요.</p>
+        <div class="card"><h2>🎴 더 웃기게! (모둠 비밀)</h2>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px"><div><div class="dim">감정 카드</div>${card("emo", c.emo, "감정 카드")}</div><div><div class="dim">미션 카드</div>${card("mis", c.mis, "미션 카드")}</div></div><div class="msg" id="cm"></div></div>
         <button class="mini" id="reRole">역할 바꾸기</button>`;
     }
@@ -260,9 +258,9 @@ const R = {
       const row = V.script[s] || {}, others = V.chars.filter((c) => c !== V.role && row[c]).map((c) => `<div class="other learn"><b>${esc(c)}:</b> ${esc(row[c])}</div>`).join("");
       segs += `<div class="seg"><div class="sn">토막 ${s + 1}</div>${others}<label style="margin-top:4px">${esc(V.role)}의 대사</label><textarea class="learn" data-seg="${s}" maxlength="160" placeholder="${esc(V.role)}: (영어로, 없으면 비워 둬요)">${esc(row[V.role] || draft(s))}</textarea><div class="msg" id="lm${s}"></div></div>`;
     }
-    return `<div class="card"><h2>${esc(V.title)} · 대사 쓰기</h2><p class="dim" style="margin:0">나는 <b>${esc(V.role)}</b> 역할이에요. 장면 토막마다 표정과 몸짓을 보고 대사를 써요. 한 칸을 다 쓰면 자동 저장돼요.</p>
+    return `<div class="card"><h2>${esc(V.title)} · 대사 쓰기</h2>
       <button class="mini" id="reRole">역할 바꾸기</button></div>
-      <div class="card"><div class="dim">오늘의 표현 (누르면 지금 쓰는 칸에 들어가요)</div>${exChips()}</div>
+      <div class="card"><div class="dim">오늘의 표현</div>${exChips()}</div>
       <div class="card">${segs}</div>`;
   },
   record() {
@@ -280,19 +278,19 @@ const R = {
         ${mates ? `<div class="dim" style="font-size:13px;margin-top:4px">모둠 친구 녹음 ✓ ${mates}</div>` : ""}</div>`;
     }
     const cd = V.cards || {}, cardLine = cd.emo || cd.mis ? `<div class="frame">🎴 우리 카드: ${cd.emo ? `${cd.emo.e} ${esc(cd.emo.ko)}` : ""} ${cd.mis ? `${cd.mis.e} ${esc(cd.mis.ko)}` : ""} <span class="dim">(비밀!)</span></div>` : "";
-    return `<div class="card"><h2>🎙️ 모둠 더빙 · ${esc(V.role)}</h2>${cardLine}<p class="dim" style="margin:0">토막마다 <b>● 녹음하기</b>를 누르면 3초 뒤 장면이 소리 없이 나와요. 내 인물이 말할 때 대사를 또박또박 말해요. 토막이 끝나면 저절로 멈춰요.</p>
+    return `<div class="card"><h2>🎙️ 모둠 더빙 · ${esc(V.role)}</h2>${cardLine}
       <div class="wallet"><span>내 녹음</span><b>${done} / ${need}</b></div>
       <button class="mini" id="reRole">역할 바꾸기</button></div><div class="card">${segs || '<p class="dim">스크립트가 없어요. 선생님 화면을 봐 주세요.</p>'}</div>`;
   },
   stage() {
     const st = V.stage || { team: -1 };
-    if (st.team < 0) return `<div class="card"><h2>🍿 더빙 감상</h2><p>선생님이 첫 모둠을 고르면 시작해요.</p></div>${myLines(-1)}`;
-    if (st.team === V.me.team) return `<div class="card" style="box-shadow:0 0 0 3px #ffd23f"><h2>🎬 우리 모둠 차례!</h2><p class="dim" style="margin:0">녹음이 없는 토막은 내 대사를 크게 말해요.</p>${myLines(st.seg)}</div>`;
+    if (st.team < 0) return `<div class="card"><h2>🍿 더빙 감상</h2></div>${myLines(-1)}`;
+    if (st.team === V.me.team) return `<div class="card" style="box-shadow:0 0 0 3px #ffd23f"><h2>🎬 우리 모둠 차례!</h2>${myLines(st.seg)}</div>`;
     const g = V.myGuess || { emo: -1, mis: -1 }, ans = V.answer, has = V.has || {};
     const grid = (k, L, pick, right) => `<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${L.map((x, i) => `<button class="opt ${ans ? (i === right ? "ok" : i === pick ? "no" : "") : pick === i ? "ok" : ""}" data-gs="${k}:${i}" style="margin:0;text-align:left;font-size:15px" ${ans ? "disabled" : ""}>${x.e} ${esc(x.ko)}</button>`).join("")}</div>`;
     const res = (k, pick, right) => (ans && right >= 0 ? `<span class="st ${pick === right ? "yes" : "no"}">${pick === right ? "맞혔어요!" : "아쉬워요"}</span>` : "");
-    return `<div class="card" style="text-align:center"><h2>🍿 지금 감상: ${esc(st.teamName)}</h2><p class="dim" style="margin:0">어떤 감정, 어떤 미션이었을까요? 공개 전까지 바꿀 수 있어요.</p><div class="wallet"><span>🕵️ 내 맞히기 점수</span><b>${V.score || 0}</b></div></div>
-      ${!has.emo && !has.mis ? '<div class="card"><p class="dim" style="margin:0">이 모둠은 카드를 뽑지 않았어요. 감상만 해요.</p></div>' : ""}
+    return `<div class="card" style="text-align:center"><h2>🍿 지금 감상: ${esc(st.teamName)}</h2><div class="wallet"><span>🕵️ 내 맞히기 점수</span><b>${V.score || 0}</b></div></div>
+      ${!has.emo && !has.mis ? '<div class="card"><p class="dim" style="margin:0">카드 없음</p></div>' : ""}
       ${has.emo ? `<div class="card"><h2>감정 ${res("emo", g.emo, ans && ans.emo)}</h2>${grid("emo", V.emoOpts, g.emo, ans && ans.emo)}</div>` : ""}
       ${has.mis ? `<div class="card"><h2>미션 ${res("mis", g.mis, ans && ans.mis)}</h2>${grid("mis", V.misOpts, g.mis, ans && ans.mis)}</div>` : ""}<div class="msg" id="gm"></div>`;
   },
@@ -387,7 +385,7 @@ const nextRole = () => { const r = V.round === 1 ? (V.baseRole === "seller" ? "b
 const GEN = () => (V && V.gen ? "-g" + V.gen : ""); /* 선생님이 초기화하면 초안도 새로 */
 function draft(s) { return store.get(`rsl-dub-${room}${GEN()}-${s}`) || ""; }
 function pickRole() {
-  return `<div class="card"><h2>역할 고르기</h2><p class="dim" style="margin:0">모둠 안에서 인물을 하나씩 나눠요. 인물이 모둠 인원보다 적으면 한 인물을 둘이 나눠 맡아요.</p>
+  return `<div class="card"><h2>역할 고르기</h2>
     ${V.chars.map((c) => `<button data-char="${esc(c)}" style="text-align:left"><b>${esc(c)}</b> <span class="dim">${(V.takenBy[c] || []).map(esc).join(", ")}</span></button>`).join("")}</div>`;
 }
 function myLines(seg) {
@@ -452,7 +450,7 @@ async function openRec(seg) {
   catch (e) { rStat("마이크를 쓸 수 없어요. 주소창 옆 🔒를 눌러 마이크를 '허용'으로 바꾼 뒤 다시 눌러 주세요.", true); return rBtns('<button class="primary" id="rRetry">다시 시도</button>'); }
   rStat("장면을 불러오는 중…");
   await ensurePlayer();
-  rStat(REC.kind === "clock" ? REC.note : "준비됐어요. 누르면 3초 뒤에 장면이 시작돼요.");
+  rStat(REC.kind === "clock" ? REC.note : "준비 완료");
   rBtns('<button class="primary" id="rGo">● 녹음 시작</button>');
 }
 async function ensurePlayer() {
@@ -465,7 +463,7 @@ async function ensurePlayer() {
   if (!REC.player) {
     el.innerHTML = '<div class="none">전자칠판의 장면을 보며 녹음해요.</div>';
     REC.player = DubPlay.freeClock(0); REC.kind = "clock";
-    REC.note += "디벗에서 장면이 안 나와요. 전자칠판을 보면서 녹음해요. 막대가 다 차면 멈춰요.";
+    REC.note += "전자칠판 장면 보며 녹음";
   }
   return REC.player;
 }
@@ -485,7 +483,7 @@ async function startRec() {
   const off = Math.max(0, P.time() - r.a), t0 = performance.now(), L = r.b - r.a;
   let stop = false; REC.stop = () => (stop = true);
   $("#rVid").insertAdjacentHTML("beforeend", '<span class="rec" id="rRec">● REC</span>');
-  rStat("녹음 중이에요. 내 인물이 말할 때 대사를 말해요.");
+  rStat("녹음 중");
   rBtns('<button class="stop" id="rStop">■ 멈추기</button>');
   while (!stop && P.time() < r.b - 0.05 && performance.now() - t0 < (L + 8) * 1000) { rProg((P.time() - r.a) / L); await sleep(50); }
   P.pause(); rProg(1);
@@ -497,7 +495,7 @@ async function startRec() {
 }
 function afterRec() {
   const t = REC.take;
-  rStat(`녹음했어요 (${t.dur.toFixed(1)}초). 들어 보고 마음에 들면 보내요.`);
+  rStat(`녹음 완료 (${t.dur.toFixed(1)}초)`);
   rBtns('<button id="rHear">▶ 장면과 같이 들어보기</button><button class="primary" id="rSend">✓ 보내기</button><button id="rGo">↺ 다시 녹음</button>');
 }
 async function preview(t, after) {
@@ -531,7 +529,7 @@ async function sendTake() {
   REC.busy = false;
   if (fail) { rStat(fail + " 다시 보내 주세요.", true); return afterRec(); }
   takes[t.seg] = t; DubPlay.db.put(takeKey(t.seg), t);
-  rStat("보냈어요 ✓ 전자칠판에서 우리 모둠 더빙으로 틀 수 있어요.");
+  rStat("보내기 완료 ✓");
   rBtns('<button class="primary" id="rClose2">닫기</button>');
   REC.take = null;
   const tok = (REC.tok = {});
