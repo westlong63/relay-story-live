@@ -13,12 +13,12 @@
   };
   const TUI = {};
 
-  /* 안내 한 줄. script를 주면 오른쪽에 "🗣 안내 멘트"가 붙고 누르면 펼쳐져요 */
+  /* 안내 한 줄. script를 주면 오른쪽에 "안내 멘트"가 붙고 누르면 펼쳐져요 */
   /* 화면을 다시 그려도 펼친 안내 멘트는 펼친 채로 */
   const sayOpen = new Set(), hkey = (t) => { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return "k" + (h >>> 0).toString(36); };
   document.addEventListener("toggle", (e) => { const d = e.target; if (d && d.matches && d.matches("details.say[data-k]")) d.open ? sayOpen.add(d.dataset.k) : sayOpen.delete(d.dataset.k); }, true);
   TUI.guide = (line, script) => { const k = script ? hkey(script) : "";
-    return `<div class="guide g1"><span class="gl">${line}</span>${script ? `<details class="say" data-k="${k}"${sayOpen.has(k) ? " open" : ""}><summary>🗣 안내 멘트</summary><div class="sayq">${script}</div></details>` : ""}</div>`; };
+    return `<div class="guide g1"><span class="gl">${line}</span>${script ? `<details class="say" data-k="${k}"${sayOpen.has(k) ? " open" : ""}><summary>안내 멘트</summary><div class="sayq">${script}</div></details>` : ""}</div>`; };
 
   /* 아래 이동 막대. spec = { prev:{label,fn}|null, next:{label,fn,disabled,note}|null, steps:[이름], at:번호, late:{code,svg,url}|null } */
   TUI.nav = (spec) => {

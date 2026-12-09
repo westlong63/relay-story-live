@@ -33,7 +33,7 @@
 </head>
 <body class="scene">
 <canvas id="bgScene" aria-hidden="true"></canvas>
-<header class="gnb"><div>Relay Story Live<span style="flex:1"></span><a class="homeBtn" href="index.html">🏠 처음 화면</a></div></header>
+<header class="gnb"><div>Relay Story Live<span style="flex:1"></span><a class="homeBtn" href="index.html">처음 화면</a></div></header>
 <main id="main">불러오는 중…</main>
 <div class="credit" id="credit"></div>
 <script src="js/pxart.js"></script>
@@ -58,14 +58,14 @@ try { works = JSON.parse(RSLBus.store.get("rsl-dub-works") || "[]").reverse(); }
   try { films = room ? await RSLBus.readFilms(room) : null; } catch (e) { err = RSLBus.explain(e); }
   const list = films ? Object.values(films) : [];
   if (!list.length && works.length) tab = "dub";
-  const tabs = `<div class="tabs2"><button data-tab="relay" class="${tab === "relay" ? "on" : ""}">📖 릴레이 소설 <span>${list.length}</span></button><button data-tab="dub" class="${tab === "dub" ? "on" : ""}">🎬 더빙 <span>${works.length}</span></button></div>`;
-  const relayHtml = () => !list.length ? `<div class="card"><h2>릴레이 영상이 없어요</h2><p class="dim">${err ? esc(err) : "선생님이 AI 영상을 만든 뒤에 볼 수 있어요."}</p></div>` : `<div class="dim">${esc(list[0].topic)} · 이야기 ${list.length}편 · 우리 반에만 공유해 주세요</div>
+  const tabs = `<div class="tabs2"><button data-tab="relay" class="${tab === "relay" ? "on" : ""}">릴레이 소설 <span>${list.length}</span></button><button data-tab="dub" class="${tab === "dub" ? "on" : ""}">더빙 <span>${works.length}</span></button></div>`;
+  const relayHtml = () => !list.length ? `<div class="card"><h2>릴레이 영상이 없어요</h2><p class="dim">${err ? esc(err) : ""}</p></div>` : `<div class="dim">${esc(list[0].topic)} · 이야기 ${list.length}편</div>
     <div class="stage" id="stage" style="margin-top:12px"><canvas id="cv"></canvas></div>
     <div class="ctrl"><button class="primary" id="play">▶ 재생</button><button id="pause">⏸</button><button id="skip">⏭ 장면 넘기기</button>
-      <label class="inline"><input type="checkbox" id="vOn" checked> 🔊 음성</label><label class="inline"><input type="checkbox" id="kOn" checked> 우리말 자막</label><label class="inline"><input type="checkbox" id="fOn"> 빠르게</label><button id="fs">⛶ 크게</button><span class="dim" id="now"></span></div>
+      <label class="inline"><input type="checkbox" id="vOn" checked> 음성</label><label class="inline"><input type="checkbox" id="kOn" checked> 우리말 자막</label><label class="inline"><input type="checkbox" id="fOn"> 빠르게</label><button id="fs">⛶ 크게</button><span class="dim" id="now"></span></div>
     <div class="list">${list.map((f) => `<div class="film" data-id="${f.id}" style="--c:${f.teamColor}"><b>${esc(f.title)}</b><span class="dim">${esc(f.team)} · by ${esc(f.writers.join(", "))}</span></div>`).join("")}</div>`;
   const day = (t) => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()}`; };
-  const dubHtml = () => !works.length ? `<div class="card"><h2>더빙 작품이 없어요</h2><p class="dim">더빙은 녹음을 받은 컴퓨터(전자칠판)에서 다시 볼 수 있어요.</p></div>` : `<div class="dim">이 컴퓨터에 남은 더빙 ${works.length}편</div>
+  const dubHtml = () => !works.length ? `<div class="card"><h2>더빙 작품이 없어요</h2></div>` : `<div class="dim">이 컴퓨터에 남은 더빙 ${works.length}편</div>
     <div class="stage dubv" id="dstage" style="margin-top:12px"><div class="v" id="dvid"></div></div>
     <div class="ctrl"><button class="primary" id="dplay">▶ 재생</button><button id="dstop">■ 멈추기</button><span class="dim" id="dnow"></span></div>
     <div id="dlines" class="dlines learn"></div>
@@ -97,7 +97,7 @@ try { works = JSON.parse(RSLBus.store.get("rsl-dub-works") || "[]").reverse(); }
   function bindDub() {
     if (!works.length) return;
     const pick = (id) => { stopDub(); sel = works.find((w) => w.id === id); document.querySelectorAll("[data-w]").forEach((x) => x.classList.toggle("on", x.dataset.w === id));
-      $("#dnow").textContent = sel ? sel.team : ""; $("#dvid").innerHTML = `<div class="none">${sel && DubPlay.ytId(sel.url) ? "▶ 재생을 누르면 장면이 소리 없이 나오고 모둠 목소리가 함께 나와요" : "영상 없이 목소리만 틀어요"}</div>`;
+      $("#dnow").textContent = sel ? sel.team : ""; $("#dvid").innerHTML = `<div class="none">${sel && DubPlay.ytId(sel.url) ? "" : ""}</div>`;
       $("#dlines").innerHTML = sel ? (sel.lines || []).map((l) => `<div data-seg="${l.seg}"><b>${esc(l.ch)}</b> ${esc(l.text)}</div>`).join("") : ""; };
     document.querySelectorAll("[data-w]").forEach((el) => (el.onclick = () => pick(el.dataset.w)));
     $("#dplay").onclick = () => sel && playWork(sel);
