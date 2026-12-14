@@ -25,7 +25,7 @@
   const genderOf = (n) => (/^(mr|dr|captain|capt|officer|uncle|grandpa|grandfather|king|prince|sir|pilot|coach)\b/i.test(n) ? "m" : /^(ms|mrs|miss|aunt|grandma|grandmother|queen|princess|madam)\b/i.test(n) ? "f" : "?");
   const sentences = (t) => (String(t).match(/[^.!?]+[.!?]+/g) || (String(t).trim() ? [t] : [])).length;
   /* 한 사람이 한 차례에 쓰는 양: 최대 4문장. 줄마다 문장 끝(. ! ?)을 세고, 끝 표시가 없는 줄도 한 문장 */
-  const MAX_SENT = 4;
+  const MAX_SENT = 4, MIN_SENT = 2; /* 한 사람 2~4문장 (2026-12-14 피드백: 참여 편차 줄이기) */
   const sentCount = (t) => String(t || "").split(/\n+/).map((l) => l.trim().replace(/\b(Mr|Mrs|Ms|Dr|St)\./g, "$1")).filter(Boolean)
     .reduce((n, l) => n + Math.max(1, (l.match(/[.!?]+["”']?(?=\s|$)/g) || []).length), 0);
 
@@ -452,6 +452,7 @@
         if (!scenes.length) return { ok: false, msg: "이야기를 써 주세요" };
         const nS = sentCount(scenes[0].text); /* 시간이 끝나 자동 저장될 때는 그대로 받아요 */
         if (nS > MAX_SENT && !b.auto) return { ok: false, msg: `${MAX_SENT}문장까지 (지금 ${nS}문장)` };
+        if (nS < MIN_SENT && !b.auto) return { ok: false, msg: `${MIN_SENT}문장 이상 써 주세요 (지금 ${nS}문장)` };
         const title = clean(b.title, 50);
         /* 마지막 화에는 갈림길을 남기지 않아요 */
         const next = round + 1 < w.rounds && b.next && b.next.question && b.next.a && b.next.b ? { question: clean(b.next.question, 80), a: clean(b.next.a, 40), b: clean(b.next.b, 40) } : null;
@@ -748,6 +749,6 @@
     /* 미끼: 한 번에 맞히면 2개, 다시 해서 맞히면 1개, 3연속 정답마다 1개 더 */
     bait: (first, combo) => (first ? 2 : 1) + (first && combo > 0 && combo % 3 === 0 ? 1 : 0),
   };
-  Engine.ITEMS = ITEMS; Engine.MAX_SENT = MAX_SENT; Engine.sentCount = sentCount; Engine.wordRe = wordRe; Engine.freshState = freshState; Engine.clean = clean;
+  Engine.ITEMS = ITEMS; Engine.MAX_SENT = MAX_SENT; Engine.MIN_SENT = MIN_SENT; Engine.sentCount = sentCount; Engine.wordRe = wordRe; Engine.freshState = freshState; Engine.clean = clean;
   if (typeof module !== "undefined") module.exports = Engine; else global.RSLEngine = Engine;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -293,7 +293,7 @@ const R = {
   },
   vote() {
     const S = E.S, n = Object.keys(S.best || {}).length, all = Object.keys(S.players).length;
-    return `${TeacherUI.guide("디벗에서 가장 잘한 모둠 하나에 투표 (우리 모둠 빼고) → 다 모이면 <b>시상식 ▶</b>", '"우리 모둠을 빼고, 가장 실감 나게 더빙한 모둠 하나에 투표해요. 결과는 시상식에서 공개해요."')}
+    return `${TeacherUI.guide("디벗에서 가장 잘한 모둠 하나에 투표 (우리 모둠 빼고) → 다 모이면 <b>칭찬 ▶</b>", '"우리 모둠을 빼고, 가장 실감 나게 더빙한 모둠 하나에 투표해요. 결과는 마지막에 공개해요."')}
     <div class="row"><div class="card grow" style="text-align:center"><div style="font-size:22px">투표 중</div><div class="timer">${n}<span style="font-size:30px"> / ${all}</span></div><div class="dim">결과는 시상식에서 공개해요</div></div></div>
     <h2 style="margin-top:18px">모둠</h2><div class="ctrl">${E.activeTeams().map((t) => `<span class="pill" style="border-color:${t.color}"><b style="color:${t.color}">●</b> ${esc(t.name)} · 녹음 ${E.voiceCount(t.id)}개</span>`).join("")}</div>`;
   },
@@ -303,9 +303,11 @@ const R = {
       <div class="row"><div class="card grow" style="text-align:center"><div style="font-size:22px">투표 중</div><div class="timer">${n}<span style="font-size:30px"> / ${all}</span></div></div>
       <div class="card grow">${ST.AWARDS.map(([k, e, ko]) => `<div style="font-size:24px;padding:6px 0">${e} <b>${ko}</b></div>`).join("")}<div style="font-size:24px;padding:6px 0"><b>명탐정상</b> <span class="dim" style="font-size:16px">맞히기 점수</span></div></div></div>`;
     const rs = E.awardResults();
-    return `${G("부문별 시상 → 박수 → ⚙ 메뉴에서 결과 내려받기", '"부문별로 상을 줄게요! 모든 모둠 수고했어요."')}
+    return `${G("부문별 시상 → 박수 → ⚙ 메뉴에서 결과 내려받기", '"모든 모둠이 칭찬 하나씩 받아요. 수고했어요!"')}
     <div class="grid">${rs.map((r) => `<div class="card ${r.k === "act" ? "navy" : ""}" style="text-align:center"><div style="font-size:54px">${r.e}</div><div style="font-size:22px;font-weight:800">${r.ko}</div>
-      <div class="bigcode" style="letter-spacing:0;font-size:34px;${r.k === "act" ? "" : "color:var(--navy)"}">${r.win.length ? r.win.map((id) => `<span style="${r.k === "act" ? "" : `color:${tn(id).color}`}">${esc(tn(id).name)}</span>`).join("<br>") : "-"}</div><div class="dim" style="${r.k === "act" ? "color:#c9dbff" : ""}">${r.score ? r.score + r.unit : ""}</div></div>`).join("")}</div>`;
+      <div class="bigcode" style="letter-spacing:0;font-size:34px;${r.k === "act" ? "" : "color:var(--navy)"}">${r.win.length ? r.win.map((id) => `<span style="${r.k === "act" ? "" : `color:${tn(id).color}`}">${esc(tn(id).name)}</span>`).join("<br>") : "-"}</div><div class="dim" style="${r.k === "act" ? "color:#c9dbff" : ""}">${r.score ? r.score + r.unit : ""}</div></div>`).join("")}</div>
+    ${(() => { /* 모둠마다 칭찬 한 가지 (2026-12-14 피드백) */ const won = new Set(rs.flatMap((r) => r.win)), rest = E.activeTeams().filter((t) => !won.has(t.id));
+      return rest.length ? `<div class="card" style="text-align:center;font-size:24px;margin-top:12px">👏 <b>함께 완성상</b> · ${rest.map((t) => `<b style="color:${t.color}">${esc(t.name)}</b>`).join(", ")} <span class="dim" style="font-size:16px">모두 한 줄씩 녹음</span></div>` : ""; })()}`;
   },
   write() {
     const S = E.S, L = E.scriptLines(), blanks = L.filter((l) => l.blank);
