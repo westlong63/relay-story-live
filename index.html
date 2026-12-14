@@ -35,6 +35,9 @@
   .start { display:flex; flex-direction:column; align-items:stretch; gap:6px; background:rgba(255,255,255,.1); border-radius:8px; padding:12px; }
   .start .when { color:#ffe066; font-weight:800; font-size:15px; letter-spacing:.04em; }
   .start .btn.big { font-size:22px; padding:16px 12px; text-decoration:none; text-align:center; }
+  .films { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+  .films button { font-size:17px; padding:10px 16px; min-height:48px; border-radius:6px; border:0; cursor:pointer; background:rgba(255,255,255,.15); color:#fff; box-shadow:0 0 0 2px rgba(255,255,255,.35) inset; font-family:var(--font); font-weight:700; }
+  .films button.on { background:#ffe066; color:#163c94; box-shadow:none; }
   .start .demo { color:#cfe0ff; font-size:15px; }
   @media (max-width:560px) { .starts { grid-template-columns:1fr; } }
   .cta { display:flex; gap:14px; flex-wrap:wrap; justify-content:center; }
@@ -137,9 +140,10 @@
   <div class="eyebrow">중앙대학교 영어교육과 × 신서중학교</div>
   <h1>Relay Story <span>Live</span></h1>
   <div class="panel">
+    <div class="films" id="films"></div>
     <div class="starts">
-      <div class="start"><span class="when">1~2차시</span><a class="btn primary big" data-host href="studio.html?m=dub">더빙 시작하기</a></div>
-      <div class="start"><span class="when">3~4차시</span><a class="btn primary big" id="host" href="host.html">릴레이 소설 시작하기</a></div>
+      <div class="start"><span class="when">1·3차시</span><a class="btn primary big" data-host href="studio.html?m=dub">더빙 시작하기</a></div>
+      <div class="start"><span class="when">2·4차시</span><a class="btn primary big" id="host" href="host.html">릴레이 소설 시작하기</a></div>
     </div>
     <div id="hostNote"></div>
   </div>
@@ -156,7 +160,7 @@
       <li><span class="tag">STEP 2</span><span><b>핵심 표현 및 단어 학습</b></span></li>
       <li><span class="tag">STEP 3</span><span><b>더빙 또는 릴레이소설</b></span></li>
       <li><span class="tag">STEP 4</span><span><b>AI 영상</b></span></li>
-      <li><span class="tag">STEP 5</span><span><b>감상·시상</b></span></li>
+      <li><span class="tag">STEP 5</span><span><b>감상·칭찬</b></span></li>
     </ol>
   </div>
   <div class="navyblk">
@@ -171,9 +175,9 @@
 <section class="prog" id="program"><div class="in">
   <h2>프로그램</h2>
   <div class="mods">
-    <div class="mod"><span class="when">1~2차시</span><h3>더빙 스튜디오</h3><span class="en">Dub Studio</span>
+    <div class="mod"><span class="when">1·3차시</span><h3>더빙 스튜디오</h3><span class="en">Dub Studio</span>
       <div class="go2"><a class="btn primary" data-host href="studio.html?m=dub">▶ 수업 시작</a><a class="btn" href="demo.html?m=dub">시연</a></div></div>
-    <div class="mod"><span class="when">3~4차시</span><h3>릴레이 소설</h3><span class="en">Relay Story</span>
+    <div class="mod"><span class="when">2·4차시</span><h3>릴레이 소설</h3><span class="en">Relay Story</span>
       <div class="go2"><a class="btn primary" data-host href="host.html">▶ 수업 시작</a><a class="btn" href="demo.html">시연</a></div></div>
   </div>
 </div></section>
@@ -191,6 +195,7 @@
 <div class="credit" id="credit"></div>
 <script src="js/config.js"></script>
 <script src="js/pxart.js"></script>
+<script src="js/films.js"></script>
 <script>
   const C = window.RSL_CONFIG || {};
   /* 첫 화면 그림: 고해상도 픽셀 풍경 (js/pxart.js). 움직임 줄이기 설정이면 멈춘 그림 */
@@ -199,6 +204,10 @@
     PXA.backdrop(document.getElementById("bgScene"));
   }
   document.getElementById("credit").textContent = C.credit || "";
+  /* 모듈 영화 고르기 (2026-12-14): 더빙과 릴레이 소설이 같은 영화를 써요 */
+  const films = () => { document.getElementById("films").innerHTML = RSL_FILMS.list.map((f) => `<button data-f="${f.id}" class="${f.id === RSL_FILMS.cur().id ? "on" : ""}">모듈 ${f.module} · ${f.titleKo}</button>`).join("");
+    document.querySelectorAll("[data-f]").forEach((b) => (b.onclick = () => { RSL_FILMS.set(b.dataset.f); films(); })); };
+  films();
   if (!C.firebase) {
     document.getElementById("host").href = "host.html?demo=1";
     document.querySelectorAll("[data-host]").forEach((a) => (a.href += (a.href.includes("?") ? "&" : "?") + "demo=1"));

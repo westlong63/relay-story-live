@@ -88,8 +88,8 @@
   };
   P.steps = function () { return (this.api.steps && this.api.steps()) || []; };
   P.chances = function () { const st = this.steps(), e = this.st.earned || 0, got = st.filter((x) => e >= x).length; return { got, next: st[got] || null, prev: got ? st[got - 1] : 0, max: st.length }; };
-  /* 정문까지 가는 동안 점점 빨라져요: 출발 60 → 정문 앞 160 (4분의 1마다 SPEED UP) */
-  P.speed = function () { return (60 + Math.min(1, this.cam / LAP) * 100) * (this.fever > 0 ? 1.25 : 1); };
+  /* 정문까지 가는 동안 점점 빨라져요: 출발 50 → 정문 앞 115 (2026-12-14 피드백: 너무 빠름) (4분의 1마다 SPEED UP) */
+  P.speed = function () { return (50 + Math.min(1, this.cam / LAP) * 65) * (this.fever > 0 ? 1.25 : 1); };
   P.alt = function () { return this.jumpT >= 0 ? Math.sin((this.jumpT / JUMP_T) * Math.PI) * 20 : 0; }; /* 점프 높이 (게임 칸) */
   P.add = function (pts, label, lane) {
     const v = Math.round(pts * (this.fever > 0 ? 2 : 1));
@@ -180,7 +180,7 @@
     }
     /* 빨라질 때마다 알려 줘요 */
     const q0 = Math.floor((prev % LAP) / (LAP / 4)), q1 = Math.floor((this.cam % LAP) / (LAP / 4));
-    if (q1 > q0) { this.pop(`SPEED UP! ×${(this.speed() / 60).toFixed(1)}`, 0, "big"); this.api.sfx("tick"); }
+    if (q1 > q0) { this.pop(`SPEED UP! ×${(this.speed() / 50).toFixed(1)}`, 0, "big"); this.api.sfx("tick"); }
     /* 중간 지점 */
     if (!this.halfDone && this.cam % LAP >= HALF && prev % LAP < HALF) { this.halfDone = true; this.api.sfx("catch"); this.add(20, "중간 지점!", 0); this.burst(PX0 * K + 30, 40, CONF, 18, 110); }
     const W = this.LW || 260, ahead = this.cam + W + 40;

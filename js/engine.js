@@ -25,7 +25,7 @@
   const genderOf = (n) => (/^(mr|dr|captain|capt|officer|uncle|grandpa|grandfather|king|prince|sir|pilot|coach)\b/i.test(n) ? "m" : /^(ms|mrs|miss|aunt|grandma|grandmother|queen|princess|madam)\b/i.test(n) ? "f" : "?");
   const sentences = (t) => (String(t).match(/[^.!?]+[.!?]+/g) || (String(t).trim() ? [t] : [])).length;
   /* 한 사람이 한 차례에 쓰는 양: 최대 4문장. 줄마다 문장 끝(. ! ?)을 세고, 끝 표시가 없는 줄도 한 문장 */
-  const MAX_SENT = 4;
+  const MAX_SENT = 4, MIN_SENT = 2; /* 한 사람 2~4문장 (2026-12-14 피드백: 참여 편차 줄이기) */
   const sentCount = (t) => String(t || "").split(/\n+/).map((l) => l.trim().replace(/\b(Mr|Mrs|Ms|Dr|St)\./g, "$1")).filter(Boolean)
     .reduce((n, l) => n + Math.max(1, (l.match(/[.!?]+["”']?(?=\s|$)/g) || []).length), 0);
 
@@ -67,7 +67,8 @@
       const T = this.C.topics.find((t) => t.id === this.S.topicId) || this.C.topics[0], h = this.S.hero;
       if (!h || T.king || !this.C.kingChars) return T;
       /* 👑 왕과 사는 남자 인물로: 원래 주제에 '만약 ○○가 …라면?' 한 줄 + 인물 바꾸기 (content.js heroTopic) */
-      if (this._tk !== T.id + "|" + h) { this._tt = (global.RSL_CONTENT && global.RSL_CONTENT.heroTopic ? global.RSL_CONTENT.heroTopic(T, h) : T); this._tk = T.id + "|" + h; }
+      const fk = T.id + "|" + h + "|" + (this.S.film || "");
+      if (this._tk !== fk) { this._tt = (global.RSL_CONTENT && global.RSL_CONTENT.heroTopic ? global.RSL_CONTENT.heroTopic(T, h, this.S.film) : T); this._tk = fk; }
       return this._tt;
     }
     members(teamId) { return Object.values(this.S.players).filter((p) => p.team === teamId).sort((a, b) => a.joined - b.joined); }
@@ -290,7 +291,10 @@
           /* 주제가 바뀌면 쓰던 이야기도 새로 시작해요 */
           S.write.started = false; S.write.done = false; S.stories = []; S.roster = {}; S.tw = {}; S.turn = {}; S.live = {}; S.filmsMade = false; S.guess = null;
         } break;
-        case "hero": S.hero = b.name && this.C.kingChars && this.C.kingChars[b.name] ? b.name : null; break;
+        case "hero": { /* 모듈 영화 인물 (js/films.js) */
+          if (b.film) S.film = String(b.film).slice(0, 20);
+          const RC = global.RSL_CONTENT && global.RSL_CONTENT.filmChars ? global.RSL_CONTENT : this.C, ch = RC.filmChars ? RC.filmChars(S.film) : this.C.kingChars;
+          S.hero = b.name && ch && ch[b.name] ? b.name : null; break; }
         case "teams": {
           const n = Math.max(2, Math.min(8, parseInt(b.n, 10) || 6));
           S.teamCount = n; S.teams = makeTeams(n);
@@ -452,6 +456,7 @@
         if (!scenes.length) return { ok: false, msg: "이야기를 써 주세요" };
         const nS = sentCount(scenes[0].text); /* 시간이 끝나 자동 저장될 때는 그대로 받아요 */
         if (nS > MAX_SENT && !b.auto) return { ok: false, msg: `${MAX_SENT}문장까지 (지금 ${nS}문장)` };
+        if (nS < MIN_SENT && !b.auto) return { ok: false, msg: `${MIN_SENT}문장 이상 써 주세요 (지금 ${nS}문장)` };
         const title = clean(b.title, 50);
         /* 마지막 화에는 갈림길을 남기지 않아요 */
         const next = round + 1 < w.rounds && b.next && b.next.question && b.next.a && b.next.b ? { question: clean(b.next.question, 80), a: clean(b.next.a, 40), b: clean(b.next.b, 40) } : null;
@@ -525,14 +530,14 @@
       return { rows, total: Object.keys(S.votes).length };
     }
     /* ---------- 화면에 보낼 정보 ---------- */
-    publicTopic() { const T = this.topic(); return { id: T.id, title: T.title, ko: T.ko || "", seed: T.seed, seedKo: T.seedKo || "", words: T.words, screens: T.screens || [], characters: Object.keys(T.characters).filter((n) => n !== "Narrator"), custom: !!T.custom, scene: T.scene || null, whatIf: T.whatIf || "", whatIfKo: T.whatIfKo || "", king: !!(T.king || T.hero) }; }
+    publicTopic() { const T = this.topic(); return { id: T.id, title: T.title, ko: T.ko || "", seed: T.seed, seedKo: T.seedKo || "", words: T.words, screens: T.screens || [], characters: Object.keys(T.characters).filter((n) => n !== "Narrator"), custom: !!T.custom, scene: T.scene || null, whatIf: T.whatIf || "", whatIfKo: T.whatIfKo || "", king: !!(T.king || T.hero), film: T.film || null }; }
     /* 학생 화면에는 주제 번호만 보내요 (단어·예문·사건 카드는 디벗이 이미 갖고 있음). 선생님이 직접 만든 주제만 통째로 보내요.
        쓰기 진행(몇 화, 남은 시간)은 모둠마다 달라서 그 학생 모둠의 것을 넣어요 */
     common(full, teamId) {
       const S = this.S, w = S.write, T = this.topic(), tw = teamId != null ? S.tw[teamId] : null;
       const wr = { started: w.started, round: 0, rounds: w.started ? w.rounds : this.autoRounds(), roundSec: w.roundSec, done: w.done, closing: false, endsAt: null };
       if (tw) { wr.round = Math.min(tw.round, wr.rounds - 1); wr.done = !!tw.done; wr.closing = !!tw.closingAt; wr.endsAt = tw.done ? null : tw.endsAt || null; }
-      return { room: S.room, phase: S.phase, topic: full || T.custom ? this.publicTopic() : { id: T.id, title: T.title, hero: S.hero || null }, wordIndex: S.wordIndex, quiz: S.quiz,
+      return { room: S.room, phase: S.phase, topic: full || T.custom ? this.publicTopic() : { id: T.id, title: T.title, hero: S.hero || null, film: S.film || null }, wordIndex: S.wordIndex, quiz: S.quiz,
         write: wr, clue: !!this.caseOf(), filmsMade: S.filmsMade, quizEnd: S.quiz === "open" ? S.quizEndsAt || null : null, quizGame: "run", gen: S.gen || 0 };
     }
     storyBrief(s, withText) {
@@ -748,6 +753,6 @@
     /* 미끼: 한 번에 맞히면 2개, 다시 해서 맞히면 1개, 3연속 정답마다 1개 더 */
     bait: (first, combo) => (first ? 2 : 1) + (first && combo > 0 && combo % 3 === 0 ? 1 : 0),
   };
-  Engine.ITEMS = ITEMS; Engine.MAX_SENT = MAX_SENT; Engine.sentCount = sentCount; Engine.wordRe = wordRe; Engine.freshState = freshState; Engine.clean = clean;
+  Engine.ITEMS = ITEMS; Engine.MAX_SENT = MAX_SENT; Engine.MIN_SENT = MIN_SENT; Engine.sentCount = sentCount; Engine.wordRe = wordRe; Engine.freshState = freshState; Engine.clean = clean;
   if (typeof module !== "undefined") module.exports = Engine; else global.RSLEngine = Engine;
 })(typeof window !== "undefined" ? window : globalThis);
