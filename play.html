@@ -234,6 +234,7 @@
 <div class="credit" id="credit"></div>
 <script src="js/config.js"></script>
 <script>if (window.RSL_CONFIG.firebase && !new URLSearchParams(location.search).has("demo")) document.write('<link rel="preconnect" href="https://identitytoolkit.googleapis.com"><link rel="preconnect" href="' + (window.RSL_CONFIG.firebase.databaseURL || "").replace(/[^\w:/.-]/g, "") + '"><script src="vendor/firebase-app-compat.js"><\/script><script src="vendor/firebase-auth-compat.js"><\/script><script src="vendor/firebase-database-compat.js"><\/script>');</script>
+<script src="js/films.js"></script>
 <script src="js/content.js"></script>
 <script src="js/cases.js"></script>
 <script src="js/clue.js"></script>
@@ -289,7 +290,7 @@ function topicOf(t) {
   t = t || {};
   if (t.words) return t;
   let l = window.RSL_CONTENT.topics.find((x) => x.id === t.id);
-  if (l && t.hero && window.RSL_CONTENT.heroTopic) l = Object.assign(RSL_CONTENT.heroTopic(l, t.hero), { king: true });
+  if (l && t.hero && window.RSL_CONTENT.heroTopic) l = Object.assign(RSL_CONTENT.heroTopic(l, t.hero, t.film), { king: true });
   else if (l && l.king) l = Object.assign({}, l);
   return l ? Object.assign({}, l, { characters: Object.keys(l.characters).filter((n) => n !== "Narrator") }) : null;
 }
@@ -393,7 +394,7 @@ const CS = () => (V && V.clue ? CS0() : null); /* 지금 수업이 사건 구조
 function rTopic() {
   const T = V.topic, cs = CS();
   return `<div class="card"><div class="dim">오늘의 주제</div><h1>${esc(T.title)}</h1>${T.ko ? `<div style="font-weight:600;color:var(--blue);font-size:14px">${esc(T.ko)}</div>` : ""}
-    ${T.king ? `<div class="flow" style="margin:8px 0"><b>영화 '왕과 사는 남자' 인물로 새 이야기</b></div>` : T.scene ? `<div class="flow" style="margin:8px 0"><b>장면에서 시작</b>${T.scene.kind === "novel" && T.scene.text ? `<div class="learn" style="margin-top:8px;white-space:pre-wrap;font-size:16px">${esc(T.scene.text)}</div>` : ""}</div><div class="dim">장면이 끝나는 순간</div>` : ""}
+    ${T.king ? `<div class="flow" style="margin:8px 0"><b>영화 '${esc(((window.RSL_FILMS && RSL_FILMS.get(T.film)) || { titleKo: "왕과 사는 남자" }).titleKo)}' 인물로 새 이야기</b></div>` : T.scene ? `<div class="flow" style="margin:8px 0"><b>장면에서 시작</b>${T.scene.kind === "novel" && T.scene.text ? `<div class="learn" style="margin-top:8px;white-space:pre-wrap;font-size:16px">${esc(T.scene.text)}</div>` : ""}</div><div class="dim">장면이 끝나는 순간</div>` : ""}
     ${T.whatIf ? `<p style="font-size:21px;font-weight:700;color:var(--navy);margin-bottom:0">${esc(T.whatIf)}</p><p class="dim" style="font-size:14px;margin-top:2px">${esc(T.whatIfKo)}</p>` : ""}
     <p style="font-size:19px">${esc(T.seed)}</p>${T.seedKo ? `<p class="dim" style="font-size:14px">${esc(T.seedKo)}</p>` : ""}
     <div>등장인물: ${T.characters.map((c) => `<span class="chip">${esc(c)}</span>`).join("")} + 새 인물도 OK</div></div>

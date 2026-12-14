@@ -157,6 +157,7 @@
 
 <script src="js/config.js"></script>
 <script>if (window.RSL_CONFIG.firebase && !new URLSearchParams(location.search).has("demo")) document.write('<link rel="preconnect" href="https://identitytoolkit.googleapis.com"><link rel="preconnect" href="' + (window.RSL_CONFIG.firebase.databaseURL || "").replace(/[^\w:/.-]/g, "") + '"><script src="vendor/firebase-app-compat.js"><\/script><script src="vendor/firebase-auth-compat.js"><\/script><script src="vendor/firebase-database-compat.js"><\/script>');</script>
+<script src="js/films.js"></script>
 <script src="js/content.js"></script>
 <script src="js/qrcode.js"></script>
 <script src="js/cases.js"></script>
@@ -209,7 +210,8 @@ async function boot() {
   E.S.room = room;
   /* 더빙에 들어왔던 학생은 다시 입장하지 않아도 돼요 (같은 수업 코드) */
   if (E.S.phase === "topic") for (const r of link.roster()) if (!E.S.players[r.id] && r.team >= 0 && r.team < E.S.teams.length) E.S.players[r.id] = { id: r.id, name: r.name, team: r.team, joined: Date.now(), answers: {} };
-  if (!saved) { E.hostAction({ action: "topic", topic: recommend().id }); E.hostAction({ action: "hero", name: pickHero() }); } /* 새 수업이면 주제를 자동으로 골라 둠 */
+  if (!saved) { E.hostAction({ action: "topic", topic: recommend().id }); E.hostAction({ action: "hero", name: pickHero(), film: FILM().id }); } /* 새 수업이면 주제를 자동으로 골라 둠 */
+  else if (E.S.phase === "topic" && (E.S.film !== FILM().id || E.topic().king)) { if (E.topic().king) E.hostAction({ action: "topic", topic: recommend().id }); E.hostAction({ action: "hero", name: pickHero(), film: FILM().id }); } /* 첫 화면에서 고른 모듈 영화로 */
   $("#mode").textContent = DEMO ? "시연 모드" : "수업 모드";
   $("#mode").className = "badge" + (DEMO ? " demo" : "");
   changed();
@@ -231,7 +233,7 @@ function act(b) {
   const before = E.S.phase;
   if (b.action === "phase" && b.phase !== "topic") markUsed(E.S.topicId);
   if (!E.hostAction(b)) return;
-  if (b.action === "reset" && !b.keep) { E.hostAction({ action: "topic", topic: recommend(E.S.topicId).id }); E.hostAction({ action: "hero", name: pickHero() }); }
+  if (b.action === "reset" && !b.keep) { E.hostAction({ action: "topic", topic: recommend(E.S.topicId).id }); E.hostAction({ action: "hero", name: pickHero(), film: FILM().id }); }
   changed(E.S.phase !== before || b.action === "reset" || b.action === "quiz");
 }
 let pubTimer = null, pubSlow = false, renderPending = false;
@@ -354,12 +356,13 @@ const USED_K = "rsl-used-topics";
 function usedTopics() { try { return JSON.parse(store.get(USED_K) || "{}"); } catch (e) { return {}; } }
 function markUsed(id) { const u = usedTopics(); if (!u[id]) { u[id] = Date.now(); store.set(USED_K, JSON.stringify(u)); } }
 /* 왕과 사는 남자 인물로 쓰기 (기본 켜짐): 는 그 상황들 가운데서만 골라요 */
-const KING_K = "rsl-king", kingOn = () => true; /* 2026-12-09: 왕과 사는 남자로 고정 */
-const KING_KO = { Danjong: "단종", Heungdo: "엄흥도", Myeonghoe: "한명회" };
+const KING_K = "rsl-king", kingOn = () => true; /* 영화 인물로 쓰기 (항상) */
+/* 2026-12-14: 모듈 영화 = 겨울왕국 2 · 주먹왕 랄프 (js/films.js). 고른 영화는 더빙과 같이 써요 */
+const FILM = () => RSL_FILMS.cur(), FILM_KO = () => FILM().ko;
 /* 원래 주제에 붙일 주인공 (왕과 사는 남자 인물 가운데 하나) */
-const pickHero = () => (kingOn() ? Object.keys(KING_KO)[Math.floor(Math.random() * 3)] : null);
+const pickHero = () => { const k = Object.keys(FILM_KO()); return k[Math.floor(Math.random() * k.length)]; };
 function recommend(notId) {
-  const m = new Date().getMonth() + 1, used = usedTopics(), all = window.RSL_CONTENT.topics.filter((t) => kingOn() || !t.king);
+  const m = new Date().getMonth() + 1, used = usedTopics(), all = window.RSL_CONTENT.topics.filter((t) => !t.king);
   let pool = all.filter((t) => !used[t.id] && t.id !== notId);
   if (!pool.length) pool = all.filter((t) => t.id !== notId).sort((a, b) => (used[a.id] || 0) - (used[b.id] || 0)).slice(0, 10);
   const season = pool.filter((t) => (t.months || []).includes(m)), free = pool.filter((t) => !(t.months || []).length);
@@ -396,15 +399,16 @@ function rTopic() {
       ${T.whatIf ? `<div class="seed" style="font-weight:700;color:var(--navy)">${esc(T.whatIf)}</div><div class="dim" style="font-size:16px;margin:2px 0 10px">${esc(T.whatIfKo)}</div>` : ""}
       <div class="seed">${esc(T.seed)}</div>
       ${T.seedKo ? `<div class="dim" style="font-size:16px;margin-top:4px">${esc(T.seedKo)}</div>` : ""}
-      ${T.king || T.hero ? `<div style="margin-top:10px;font-size:18px">등장인물 ${Object.keys(T.characters).filter((n) => n !== "Narrator").map((n) => `<span class="chip" style="font-size:17px"><b class="learn">${esc(n)}</b> <span class="dim">${esc(KING_KO[n] || "")}</span></span>`).join("")}</div>` : ""}
+      ${T.king || T.hero ? `<div style="margin-top:10px;font-size:18px">등장인물 ${Object.keys(T.characters).filter((n) => n !== "Narrator").map((n) => `<span class="chip" style="font-size:17px"><b class="learn">${esc(n)}</b> <span class="dim">${esc(FILM_KO()[n] || "")}</span></span>`).join("")}</div>` : ""}
+      <div class="settings" style="margin-top:10px">모듈 영화 ${RSL_FILMS.list.map((f) => `<button data-film="${f.id}" class="${f.id === FILM().id ? "primary" : ""}">${f.module}. ${esc(f.titleKo)}</button>`).join("")}</div>
       ${sceneBox(T)}
       <div style="margin-top:14px;font-size:19px">${T.scene ? "장면 속 단어" : "오늘의 단어"} ${T.words.map((w) => `<span class="chip" style="font-size:17px">${esc(w.emoji || "")} ${esc(w.word)} <span class="dim">${esc(w.ko.split(",")[0])}</span></span>`).join("")}</div>
       <div class="settings">
         <button id="btnRec">${kingOn() ? "다른 상황" : "다른 주제"}</button>
-        <button id="btnList">주제 ${window.RSL_CONTENT.topics.length}개</button>
+        <button id="btnList">주제 ${window.RSL_CONTENT.topics.filter((t) => !t.king).length}개</button>
         ${used ? `<span class="dim" style="font-size:14px">${new Date(used).toLocaleDateString("ko-KR")}에 한 주제</span>` : ""}
       </div>
-      ${TeacherUI.guide(T.king || T.hero ? "3분 요약 보기 → <b>다른 상황</b>으로 이야기 상황 정하기 · QR로 입장 → <b>다음 ▶</b>" : "장면 보기 → 결말 뒤 <b>'이랬다면?'</b> 상황 정하기 · QR로 입장 → <b>다음 ▶</b>", T.king || T.hero ? `"영화 '왕과 사는 남자' 3분 요약을 함께 봐요. 단종, 엄흥도, 한명회만 나오는 새 이야기를 써요. 주사위로 상황을 정하고, 모둠 친구들과 한 명씩 영어로 이어 써요."` : T.scene ? `"먼저 장면을 함께 봐요. 결말 뒤에 '이랬다면?' 어떤 일이 생길지 같이 정해요. 장면 속 표현을 게임으로 익히고, 모둠 친구들과 한 명씩 이 장면 <b>바로 다음 이야기</b>를 영어로 이어 써요."` : cs ? `"오늘은 '${esc(cs.ko)}' 사건을 모둠 친구들과 영어로 한 명씩 이어 쓰고, 영상으로 보면서 다른 모둠의 범인을 맞혀요. QR을 찍거나 코드를 넣고 별명으로 들어오세요."` : `"오늘은 이 주제로 모둠 친구들과 영어 이야기를 한 명씩 이어 쓰고, 마지막에 영상으로 다 같이 봐요. QR을 찍거나 코드를 넣고 별명으로 들어오세요."`)}
+      ${TeacherUI.guide(T.king || T.hero ? "영화 영상 다시 보기 → <b>다른 상황</b>으로 이야기 상황 정하기 · QR로 입장 → <b>다음 ▶</b>" : "장면 보기 → 결말 뒤 <b>'이랬다면?'</b> 상황 정하기 · QR로 입장 → <b>다음 ▶</b>", T.king || T.hero ? `"더빙했던 영화 '${esc(FILM().titleKo)}' 영상을 다시 봐요. ${Object.values(FILM_KO()).join(", ")}가 나오는 새 이야기를 써요. 모둠 친구들과 한 명씩 영어로 이어 써요."` : T.scene ? `"먼저 장면을 함께 봐요. 결말 뒤에 '이랬다면?' 어떤 일이 생길지 같이 정해요. 장면 속 표현을 게임으로 익히고, 모둠 친구들과 한 명씩 이 장면 <b>바로 다음 이야기</b>를 영어로 이어 써요."` : cs ? `"오늘은 '${esc(cs.ko)}' 사건을 모둠 친구들과 영어로 한 명씩 이어 쓰고, 영상으로 보면서 다른 모둠의 범인을 맞혀요. QR을 찍거나 코드를 넣고 별명으로 들어오세요."` : `"오늘은 이 주제로 모둠 친구들과 영어 이야기를 한 명씩 이어 쓰고, 마지막에 영상으로 다 같이 봐요. QR을 찍거나 코드를 넣고 별명으로 들어오세요."`)}
       <details class="setbox"${setOpen ? " open" : ""}><summary>⚙ 수업 설정 <span class="dim">모둠 ${V.teamCount}개 · ${V.roundsSet ? V.roundsSet + "화까지" : "차례 자동"} · 한 차례 ${V.write.roundSec / 60}분${V.cards ? " · 사건 카드" : ""}</span></summary>
         <div class="settings" style="margin-top:0">
           모둠 수 <select id="selTeams">${[2, 3, 4, 5, 6, 7, 8].map((n) => `<option ${n === V.teamCount ? "selected" : ""}>${n}</option>`).join("")}</select>
@@ -431,6 +435,7 @@ function rTopic() {
   $("#btnRec").onclick = () => pickTopic(recommend(T.id).id);
   if ($("#btnKing")) $("#btnKing").onclick = () => { store.set(KING_K, kingOn() ? "0" : "1"); pickTopic(recommend(T.id).id); render(); };
   $("#btnList").onclick = topicListModal;
+  document.querySelectorAll("[data-film]").forEach((b) => (b.onclick = () => { RSL_FILMS.set(b.dataset.film); act({ action: "hero", name: pickHero(), film: FILM().id }); render(); }));
   $("#selTeams").onchange = (e) => { e.target.blur(); act({ action: "teams", n: e.target.value }); };
   $("#selRounds").onchange = (e) => { e.target.blur(); act({ action: "rounds", n: e.target.value }); };
   $("#selSec").onchange = (e) => { e.target.blur(); act({ action: "roundSec", n: e.target.value }); };
@@ -444,11 +449,11 @@ function rTopic() {
 /* 이야기·게임 점수가 있으면 주제를 바꾸기 전에 한 번 물어봐요 (주제가 바뀌면 둘 다 지워져요) */
 function pickTopic(id) {
   if ((E.S.stories.length || E.S.quiz !== "closed") && id !== E.S.topicId && !confirm("주제를 바꾸면 단어 점수와 쓴 이야기가 지워져요. 바꿀까요?")) return;
-  act({ action: "topic", topic: id }); act({ action: "hero", name: pickHero() });
+  act({ action: "topic", topic: id }); act({ action: "hero", name: pickHero(), film: FILM().id });
 }
 function topicListModal() {
   const used = usedTopics(), m = new Date().getMonth() + 1, cur = E.S.topicId;
-  const list = E.C.topics.slice().sort((a, b) => (!!used[a.id] - !!used[b.id]) || (((b.months || []).includes(m)) - ((a.months || []).includes(m))));
+  const list = E.C.topics.filter((t) => !t.king).sort((a, b) => (!!used[a.id] - !!used[b.id]) || (((b.months || []).includes(m)) - ((a.months || []).includes(m))));
   $("#modal").innerHTML = `<div class="modal"><div class="card" style="width:min(1180px,100%)">
     <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">주제 고르기</h2><button id="mClose">닫기 ✕</button></div>
     
@@ -879,7 +884,7 @@ function ytEmbed(url, start, end) {
 function sceneBox(T) {
   const sc = T.scene; if (!sc) return "";
   if (sc.kind === "novel") return `<div class="scenebox"><div class="eyebrow">오늘의 장면 · 영어 소설</div><div class="learn" style="font-size:22px;line-height:1.6;white-space:pre-wrap">${esc(sc.text)}</div></div>`;
-  return `<div class="scenebox"><div class="eyebrow">${T.king || T.hero ? "영화 '왕과 사는 남자' · 3분 요약" : `오늘의 장면 · ${sc.kind === "drama" ? "드라마" : "영화"}`}</div><button class="primary" id="btnScene" style="font-size:20px">▶ 장면 크게 보기 (소리 켜고)</button>
+  return `<div class="scenebox"><div class="eyebrow">${T.king || T.hero ? `영화 '${esc(FILM().titleKo)}' 다시 보기` : `오늘의 장면 · ${sc.kind === "drama" ? "드라마" : "영화"}`}</div><button class="primary" id="btnScene" style="font-size:20px">▶ 장면 크게 보기 (소리 켜고)</button>
     <span class="dim" style="margin-left:8px">${sc.start || sc.end ? `${fmtSec(sc.start)} ~ ${fmtSec(sc.end)}` : ""}</span></div>`;
 }
 const fmtSec = (s) => { s = Math.max(0, +s || 0); return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`; };
