@@ -258,6 +258,7 @@ const words = () => {
   ${KIND === "dub" ? (() => { const rr = E.runRank(), mx = Math.max(1, ...rr.map((r) => r.avg)); return `<div class="card" style="min-width:360px"><h3>모둠별 단어 달리기 (1인 평균 ⭐)</h3><div class="rank">${rr.map((r) => `<div><b style="color:${r.color}">${esc(r.name)}</b><div class="bar2" style="--c:${r.color};height:18px"><i style="width:${Math.round((100 * r.avg) / mx)}%"></i></div><span>${r.avg}</span></div>`).join("") || '<p class="dim">아직 달린 학생이 없어요.</p>'}</div></div>`; })()
   : `<div class="card" style="min-width:360px"><h3>모둠별 뜻 맞히기 (한 번에 맞힌 비율)</h3><div class="rank">${rk.map((r) => `<div><b style="color:${r.color}">${esc(r.name)}</b><div class="bar2" style="--c:${r.color};height:18px"><i style="width:${r.acc}%"></i></div><span>${r.acc}%</span></div>`).join("") || '<p class="dim">아직 푼 학생이 없어요.</p>'}</div></div>`}</div>`;
 };
+const mmss = (x) => `${Math.floor(+x / 60)}:${String(Math.floor(+x % 60)).padStart(2, "0")}`;
 function scriptPreview(t) {
   return `<div class="spv learn">${String(t || "").split(/\n\s*\n/).map((seg) => seg.split("\n").filter((l) => l.trim()).map((l) => { const m = l.match(/^([^:]+):\s*(.*)$/); return m ? `<b>${esc(m[1])}:</b> ${/___/.test(m[2]) ? '<span class="bl">빈칸</span>' : esc(m[2])}` : esc(l); }).join("<br>")).join("<hr>")}</div>`;
 }
@@ -270,7 +271,7 @@ const R = {
     <div class="row"><div class="card grow form">
       <h2>${dub ? "① 영화 고르기" : "박람회 규칙"}</h2>
       ${dub ? `<div class="scn">${RSL_FILMS.list.map((f) => `<button data-film="${f.id}" class="${f.id === c.preset ? "on" : ""}">${esc(f.titleKo)}<small>${f.dub.chars.map(esc).join(" · ")}</small></button>`).join("")}</div>
-        <div class="dim" style="margin:14px 0 6px">대본 미리보기 · 보기만 하면 돼요 (빈칸은 학생이 채워요)</div>${scriptPreview(c.script)}
+        <div class="dim" style="margin:14px 0 6px">대본 미리보기 · 보기만 하면 돼요 (빈칸은 학생이 채워요)${+c.end > +c.start ? ` · 더빙 구간 ${mmss(c.start)}~${mmss(c.end)}, 앞뒤는 원래 소리` : ""}</div>${scriptPreview(c.script)}
         <details class="edit"><summary>대본·영상·표현 고치기 <span class="dim">필요할 때만</span></summary>` : ""}
       <div class="two" ${dub ? "hidden" : ""}><div><label>제목 (영어)</label><input id="f_title" value="${esc(c.title)}"></div><div><label>제목 (우리말)</label><input id="f_titleKo" value="${esc(c.titleKo)}"></div></div>
       ${dub ? `<div><label>유튜브 주소 (선택) · 전자칠판에서 소리를 끈 채로 틀어요</label><input id="f_url" value="${esc(c.url)}" placeholder="https://www.youtube.com/watch?v=...">
@@ -467,6 +468,7 @@ function stopDub() {
   dub = null;
 }
 /* 모둠이 녹음한 목소리를 소리 없는 장면에 맞춰 틀어요. 영상이 없으면 녹음만 순서대로 */
+const CTX = 30; /* 더빙 구간 앞뒤로 원래 소리를 들려줄 초 */
 async function playDub(team) {
   stopDub(); dubMsg = "";
   const c = E.S.cfg, vo = E.S.voices[team] || {};
@@ -486,13 +488,15 @@ async function playDub(team) {
   if (dub !== me) return;
   if (!ok) { dubMsg = miss ? "이 컴퓨터에 녹음 파일이 없어요. 녹음을 받은 컴퓨터에서 틀어 주세요." : "녹음이 없어요."; stopDub(); render(); return; }
   dubMsg = miss ? `녹음 ${miss}개는 이 컴퓨터에 없어서 빼고 틀어요.` : "";
-  clock.setMuted(true); clock.seek(T[0].a); clock.play(); mixer.start();
-  const end = T[T.length - 1].b;
+  const a0 = T[0].a, end = T[T.length - 1].b, ctx = useVideo && +c.end > +c.start ? CTX : 0, from = Math.max(0, a0 - ctx), to = end + ctx;
+  clock.setMuted(ctx > 0 && from < a0 - 0.2 ? false : true); clock.seek(from); clock.play(); mixer.start();
+  let muted = null;
   me.timer = setInterval(() => {
     if (dub !== me) return;
-    const t = clock.time(), s = T.findIndex((x) => t >= x.a - 0.05 && t < x.b);
+    const t = clock.time(), s = T.findIndex((x) => t >= x.a - 0.05 && t < x.b), m = t >= a0 - 0.05 && t < end;
+    if (m !== muted) { muted = m; clock.setMuted(m); }
     if (E.S.phase === "stage" && s >= 0 && (E.S.stage.team !== team || E.S.stage.seg !== s)) act({ action: "stage", team, seg: s });
-    if (t >= end - 0.1) { stopDub(); render(); }
+    if (t >= to - 0.1 || (ctx && t > end + 1 && clock.playing && !clock.playing())) { stopDub(); render(); }
   }, 200);
   render();
 }
@@ -563,7 +567,9 @@ function dock() {
   d.hidden = !on; d.classList.toggle("small", ph === "script" || ph === "record" || ph === "setup");
   if (!on) { if (d.dataset.key) { stopDub(); if (dockP) dockP.destroy(); dockP = null; d.innerHTML = ""; d.dataset.key = ""; } return; }
   /* 장면 보기는 따로 넣은 요약 영상이 있으면 그것으로 (더빙은 짧은 장면으로) */
-  const sum = ph === "watch" && c.watchUrl && !localVideo, vUrl = sum ? c.watchUrl : c.url, st = sum ? 0 : c.start, en = sum ? 0 : c.end;
+  /* 감상(stage)에서는 더빙 구간 앞뒤 30초도 원래 소리로 틀어요 (2026-12-18: 1분 30초 영상의 가운데 30초만 더빙) */
+  const ctxS = ph === "stage" && +c.end > +c.start, sum = ph === "watch" && c.watchUrl && !localVideo, vUrl = sum ? c.watchUrl : c.url,
+    st = sum ? 0 : ctxS ? Math.max(0, +c.start - CTX) : c.start, en = sum ? 0 : ctxS ? +c.end + CTX : c.end;
   const mute = !(ph === "watch" || ph === "script" || ph === "setup"), id = DubPlay.ytId(vUrl), key = [localVideo || id, st, en, mute].join("|");
   if (d.dataset.key === key) return;
   stopDub(); if (dockP) dockP.destroy(); dockP = null;

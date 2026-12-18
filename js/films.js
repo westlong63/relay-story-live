@@ -5,7 +5,8 @@
 (function (global) {
   "use strict";
   const yt = (id) => "https://www.youtube.com/watch?v=" + id;
-  /* 2026-12-18 교사 피드백·팀: 하나는 어벤져스(학생들이 본 영화), 하나는 디즈니(주토피아). 영상 1분 30초 안팎 */
+  /* 2026-12-18 교사 피드백·팀: 하나는 어벤져스(학생들이 본 영화), 하나는 디즈니(주토피아). 전투 없는 대화 장면.
+     영상 1분 30초 = 앞 30초(원래 소리) · 가운데 30초(더빙, start~end) · 뒤 30초(원래 소리) */
   const FILMS = {
     avengers: {
       id: "avengers", module: 1, title: "The Avengers", titleKo: "어벤져스", watchUrl: yt("d6ASh6vVj0k"),
@@ -18,7 +19,7 @@
       },
       ko: { Tony: "토니", Loki: "로키", Steve: "스티브", Thor: "토르" },
       dub: {
-        url: yt("d6ASh6vVj0k"), start: 0, end: 0, segs: 3, chars: ["Tony", "Loki"],
+        url: yt("d6ASh6vVj0k"), start: 30, end: 60, segs: 3, chars: ["Tony", "Loki"],
         exprs: [
           { en: "You can't stop me.", ko: "너는 나를 막을 수 없어." }, { en: "I won't give up.", ko: "나는 포기하지 않아." },
           { en: "We are a team.", ko: "우리는 한 팀이야." }, { en: "Give it back!", ko: "그거 돌려줘!" },
@@ -39,7 +40,7 @@
       },
       ko: { Judy: "주디", Nick: "닉", Flash: "플래시", Bogo: "보고" },
       dub: {
-        url: yt("5APdoP4DEgU"), start: 0, end: 0, segs: 3, chars: ["Judy", "Nick"],
+        url: yt("5APdoP4DEgU"), start: 30, end: 60, segs: 3, chars: ["Judy", "Nick"],
         exprs: [
           { en: "I'm a real police officer.", ko: "나는 진짜 경찰이야." }, { en: "Trust me.", ko: "나를 믿어." },
           { en: "You can be anything.", ko: "너는 뭐든 될 수 있어." }, { en: "That's not fair!", ko: "그건 불공평해!" },
