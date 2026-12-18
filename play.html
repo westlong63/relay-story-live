@@ -108,6 +108,7 @@
   .frml { display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 10px; padding:5px 0; border-top:1px dashed var(--tint-line); font-size:16px; }
   .frml u { text-decoration:none; border-bottom:2px solid var(--blue); display:inline-block; min-width:48px; }
   .frml small { color:var(--dim); font-size:13px; }
+  details.more > summary { cursor:pointer; font-weight:700; padding:4px 0; } details.more .card { box-shadow:none; padding:10px 0 0; }
   /* 쉬운 쓰기: 문장 블록 */
   .modes { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
   .modes button { margin:0 !important; text-align:left; padding:12px 14px; font-size:16px; font-weight:800; line-height:1.35; }
@@ -686,12 +687,13 @@ function rWriter() {
     ${h.twist ? `<div class="twist"><b>Twist 카드</b>: ${esc(h.twist)}${(window.RSL_CONTENT.twistsKo || {})[h.twist] ? `<div class="dim" style="font-size:14px">${esc(window.RSL_CONTENT.twistsKo[h.twist])}</div>` : ""}</div>` : ""}
     ${box}
     ${chanceCard()}
-    ${flow}
+    ${cs ? "" : `<details class="more card"><summary>제목·갈림길 남기기 <span class="dim">(선택)</span></summary>`}
     ${cs ? "" : `<div class="card"><label style="margin-top:0">이번 화 제목 (선택)</label><input data-f="title" value="${esc(d.title || "")}" placeholder="${w.round ? "The Secret Door" : "A Strange Night"}"></div>`}
     ${cs ? "" : w.round + 1 < w.rounds ? `<div class="card"><h2>다음 사람에게 갈림길 남기기 <span class="dim" style="font-size:14px">(선택)</span></h2>
       <input data-f="nq" value="${esc(d.nq || "")}" placeholder="What should Jun do?">
       <input data-f="na" value="${esc(d.na || "")}" placeholder="A) Open the door">
       <input data-f="nb" value="${esc(d.nb || "")}" placeholder="B) Call for help"></div>` : `<div class="card dim">마지막 화예요. 이야기를 멋지게 끝내 주세요!</div>`}
+    ${cs ? "" : "</details>"}
     <div id="check" class="card"></div>
     ${DEMO ? `<button id="sample" class="ghost">(시연용) 예시로 채우기</button>` : ""}
     <button class="hintBtn" id="hintBtn">힌트</button>
@@ -862,8 +864,8 @@ function bindWrite() {
   document.querySelectorAll("[data-conn]").forEach((b) => { b.onmousedown = (e) => e.preventDefault(); b.onclick = () => insertText(b.dataset.conn); });
   $("#hintBtn").onclick = () => { if ($("#sheet").hidden && easyOn()) hintTab = "blk"; hintSheet($("#sheet").hidden); };
   if ($("#hintBtn2")) $("#hintBtn2").onclick = () => $("#hintBtn").onclick();
-  $("#mEasy").onclick = () => { store.set("rsl-easy", "1"); $("#mEasy").classList.add("on"); $("#mFree").classList.remove("on"); hintTab = "blk"; hintSheet(true); };
-  $("#mFree").onclick = () => { store.set("rsl-easy", "0"); $("#mFree").classList.add("on"); $("#mEasy").classList.remove("on"); if (hintTab === "blk") hintSheet(false); const f = document.querySelector('[data-f="text0"]'); if (f) f.focus(); };
+  if ($("#mEasy")) $("#mEasy").onclick = () => { store.set("rsl-easy", "1"); $("#mEasy").classList.add("on"); $("#mFree").classList.remove("on"); hintTab = "blk"; hintSheet(true); };
+  if ($("#mFree")) $("#mFree").onclick = () => { store.set("rsl-easy", "0"); $("#mFree").classList.add("on"); $("#mEasy").classList.remove("on"); if (hintTab === "blk") hintSheet(false); const f = document.querySelector('[data-f="text0"]'); if (f) f.focus(); };
   if ($("#envOpen")) $("#envOpen").onclick = () => { const d = draft(); d.env = 1; saveDraft(d); render(); };
   RSLGrammar.load().then(gramAll);
   gramAll(true);

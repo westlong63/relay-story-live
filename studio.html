@@ -81,7 +81,10 @@
   .pill.sell { background:#fff3d6; box-shadow:0 0 0 2px #f0d38a; }
   .dockcap { text-align:center; color:#c9d9f6; font-size:14px; margin-top:6px; }
   .dockcap b { color:#ffd23f; }
-  .scn { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:0 0 10px; } .scn button { min-height:56px; font-size:18px; }
+  .scn { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:0 0 10px; } .scn button { min-height:84px; font-size:24px; border-radius:14px; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .scn button small { font-size:14px; font-weight:600; opacity:.75; } .scn button.on { background:#ffe291; }
+  .spv { background:#f6f8fb; border-radius:12px; padding:10px 14px; font-size:17px; line-height:1.7; } .spv .bl { background:#ffe291; border-radius:6px; padding:0 8px; font-weight:700; } .spv hr { border:0; border-top:1px dashed #c8d6e8; margin:4px 0; }
+  details.edit { margin-top:14px; } details.edit > summary { cursor:pointer; font-weight:700; padding:10px 0; }
   .presets { background:#fff; border-radius:6px; box-shadow:0 0 0 2px var(--frame); padding:10px 14px; margin:4px 0 12px; }
   .presets summary { cursor:pointer; font-size:17px; padding:4px 0; }
   .pgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:10px; margin-top:10px; }
@@ -255,15 +258,20 @@ const words = () => {
   ${KIND === "dub" ? (() => { const rr = E.runRank(), mx = Math.max(1, ...rr.map((r) => r.avg)); return `<div class="card" style="min-width:360px"><h3>모둠별 단어 달리기 (1인 평균 ⭐)</h3><div class="rank">${rr.map((r) => `<div><b style="color:${r.color}">${esc(r.name)}</b><div class="bar2" style="--c:${r.color};height:18px"><i style="width:${Math.round((100 * r.avg) / mx)}%"></i></div><span>${r.avg}</span></div>`).join("") || '<p class="dim">아직 달린 학생이 없어요.</p>'}</div></div>`; })()
   : `<div class="card" style="min-width:360px"><h3>모둠별 뜻 맞히기 (한 번에 맞힌 비율)</h3><div class="rank">${rk.map((r) => `<div><b style="color:${r.color}">${esc(r.name)}</b><div class="bar2" style="--c:${r.color};height:18px"><i style="width:${r.acc}%"></i></div><span>${r.acc}%</span></div>`).join("") || '<p class="dim">아직 푼 학생이 없어요.</p>'}</div></div>`}</div>`;
 };
+function scriptPreview(t) {
+  return `<div class="spv learn">${String(t || "").split(/\n\s*\n/).map((seg) => seg.split("\n").filter((l) => l.trim()).map((l) => { const m = l.match(/^([^:]+):\s*(.*)$/); return m ? `<b>${esc(m[1])}:</b> ${/___/.test(m[2]) ? '<span class="bl">빈칸</span>' : esc(m[2])}` : esc(l); }).join("<br>")).join("<hr>")}</div>`;
+}
 function useFilm(id) { RSL_FILMS.set(id); localVideo = ""; E.hostAction({ action: "cfg", cfg: Object.assign(RSL_FILMS.dubCfg(id), { dur: 0, link: null }) }); store.set(CFG_KEY, JSON.stringify(E.S.cfg)); }
 const R = {
   setup() {
     const S = E.S, c = S.cfg, dub = KIND === "dub";
     const ex = c.exprs.map((x, i) => `<div class="exrow"><input data-ex="${i}" data-f="en" value="${esc(x.en)}" placeholder="English"><input data-ex="${i}" data-f="ko" value="${esc(x.ko)}" placeholder="우리말 뜻"></div>`).join("");
-    return `${TeacherUI.guide(dub ? "영어 대본·핵심 표현 확인 → 아래 <b>다음 ▶</b> (자동 저장)" : "숫자 확인 → 아래 <b>다음 ▶</b> (자동 저장)", dub ? '"오늘은 영화 한 장면을 영어로 더빙해요. 빈칸 대사는 우리가 직접 만들어요. QR로 들어오세요."' : '"오늘은 모둠마다 여행사가 되어 여행 상품을 만들고, 판매원과 손님이 되어 흥정하고 사요. QR로 들어오세요."')}
+    return `${TeacherUI.guide(dub ? "① 영화 고르기 → ② 학생이 QR로 입장 → 아래 <b>다음 ▶</b>" : "숫자 확인 → 아래 <b>다음 ▶</b> (자동 저장)", dub ? '"오늘은 영화 한 장면을 영어로 더빙해요. 빈칸 대사는 우리가 직접 만들어요. QR로 들어오세요."' : '"오늘은 모둠마다 여행사가 되어 여행 상품을 만들고, 판매원과 손님이 되어 흥정하고 사요. QR로 들어오세요."')}
     <div class="row"><div class="card grow form">
-      <h2>${dub ? "오늘의 장면" : "박람회 규칙"}</h2>
-      ${dub ? `<div class="ctrl" style="margin:0 0 8px">모듈 영화 ${RSL_FILMS.list.map((f) => `<button data-film="${f.id}" class="${f.id === c.preset ? "primary" : ""}">${f.module}. ${esc(f.titleKo)}</button>`).join("")}</div>` : ""}
+      <h2>${dub ? "① 영화 고르기" : "박람회 규칙"}</h2>
+      ${dub ? `<div class="scn">${RSL_FILMS.list.map((f) => `<button data-film="${f.id}" class="${f.id === c.preset ? "on" : ""}">${esc(f.titleKo)}<small>${f.dub.chars.map(esc).join(" · ")}</small></button>`).join("")}</div>
+        <div class="dim" style="margin:14px 0 6px">대본 미리보기 · 보기만 하면 돼요 (빈칸은 학생이 채워요)</div>${scriptPreview(c.script)}
+        <details class="edit"><summary>대본·영상·표현 고치기 <span class="dim">필요할 때만</span></summary>` : ""}
       <div class="two" ${dub ? "hidden" : ""}><div><label>제목 (영어)</label><input id="f_title" value="${esc(c.title)}"></div><div><label>제목 (우리말)</label><input id="f_titleKo" value="${esc(c.titleKo)}"></div></div>
       ${dub ? `<div><label>유튜브 주소 (선택) · 전자칠판에서 소리를 끈 채로 틀어요</label><input id="f_url" value="${esc(c.url)}" placeholder="https://www.youtube.com/watch?v=...">
         <div class="three"><div><label>시작 (초)</label><input id="f_start" type="number" min="0" value="${+c.start || 0}"></div><div><label>끝 (초)</label><input id="f_end" type="number" min="0" value="${+c.end || 0}"></div><div><label>장면 토막 수</label><select id="f_segs">${[2, 3, 4, 5, 6].map((n) => `<option ${n === c.segs ? "selected" : ""}>${n}</option>`).join("")}</select></div></div>
@@ -275,7 +283,7 @@ const R = {
         <p class="dim" style="font-size:14px;margin:8px 0 0">가격이 지갑보다 비싸게 시작해서, 손님은 흥정해야 살 수 있어요. 라운드마다 모둠 절반은 판매원, 절반은 손님이고 2라운드에서 역할을 바꿔요.</p>
         ${boardEditor(c.board)}`}
       <label>${dub ? "핵심 표현 6개" : "여행지를 소개하고 흥정할 때 쓰는 표현 6개 (뜻 맞히기 게임과 문장 도우미에 나와요)"}</label>${ex}
-      <div class="ctrl"><button id="save">저장</button><span id="saved" class="ok"></span>${dub ? '<span class="dim">1~2분 장면 · 인물 2~4명 · 다음 반에도 그대로</span>' : ""}</div>
+      <div class="ctrl"><button id="save">저장</button><span id="saved" class="ok"></span></div>${dub ? "</details>" : ""}
     </div>${joinCard()}</div>
     <h2 style="margin-top:20px">들어온 학생</h2>${teamsHtml((t) => E.members(t.id).map((m) => `<span class="pill">${esc(m.name)}</span>`).join(""))}`;
   },

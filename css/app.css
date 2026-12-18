@@ -258,3 +258,7 @@ html body:not(.home) .credit { background:none; color:#8a97a8; }
 /* 목표 한 줄 */
 html body #goal { box-shadow:0 0 0 2px var(--nv); border-radius:14px; }
 html body .tov .tbox, html body .tmenu { border-radius:16px; }
+/* 교사 화면: 목표 줄을 본문 폭에 맞춰 크게 (전자칠판에서 학생이 읽어요) */
+html body.tui #goal { max-width:none; margin:14px 28px 0; font-size:22px; padding:12px 18px; }
+html body.tui #goal b { font-size:16px; }
+html body header .badge.demo { display:none; }

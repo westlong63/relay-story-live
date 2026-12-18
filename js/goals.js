@@ -18,13 +18,17 @@
       watch: "친구들의 이야기를 보고 칭찬할 수 있어요",
     },
   };
+  const N = {
+    dub: { watch: "장면 보기", words: "핵심 표현", script: "대본 받기", write: "대사 만들기", record: "모둠 더빙", stage: "감상·맞히기", awards: "시상" },
+    relay: { topic: "장면 보기", words: "단어 게임", write: "이어 쓰기", video: "AI 영상", watch: "감상·칭찬" },
+  };
   g.RSLGoal = {
     text: (kind, phase) => (G[kind] || {})[phase] || "",
-    html(kind, phase) { const t = this.text(kind, phase); return t ? `<div id="goal" class="in"><b>오늘의 목표</b><span>${t}</span></div>` : ""; },
+    html(kind, phase) { const t = this.text(kind, phase); return t ? `<div id="goal" class="in"><b>${(N[kind] || {})[phase] || "목표"}</b><span>${t}</span></div>` : ""; },
     show(kind, phase) {
       let el = document.getElementById("goal");
       if (!el) { const m = document.getElementById("main"); if (!m) return; el = document.createElement("div"); el.id = "goal"; m.parentNode.insertBefore(el, m); }
-      const t = this.text(kind, phase); el.hidden = !t; el.innerHTML = t ? `<b>오늘의 목표</b><span>${t}</span>` : "";
+      const t = this.text(kind, phase); el.hidden = !t; el.innerHTML = t ? `<b>${(N[kind] || {})[phase] || "목표"}</b><span>${t}</span>` : "";
     },
   };
 })(window);
