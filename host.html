@@ -161,6 +161,7 @@
 <script src="js/pixelart.js"></script>
 <script src="js/theater.js"></script>
 <script src="js/bus.js"></script>
+<script src="js/goals.js"></script>
 <script src="js/pixelfish.js"></script>
 <script src="js/pxart.js"></script>
 <script src="js/teacherui.js"></script>
@@ -331,7 +332,7 @@ function render() {
   const a = document.activeElement;
   const typing = a && ((a.tagName === "INPUT" && a.type !== "checkbox") || a.tagName === "TEXTAREA" || a.tagName === "SELECT") && !a.closest("#modal");
   if (typing && V && V.phase === E.S.phase) { clearTimeout(render.retry); render.retry = setTimeout(changed, 800); return; }
-  V = E.hostView();
+  V = E.hostView(); RSLGoal.show("relay", V.phase);
   if (V.phase !== "watch" && $("#watchInfo")) $("#watchInfo").remove();
   document.querySelectorAll(".step").forEach((b) => b.classList.toggle("on", b.dataset.p === V.phase));
   $("#count").textContent = `참여 ${V.players.length}명`;

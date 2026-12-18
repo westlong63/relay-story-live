@@ -11,8 +11,8 @@
 <style>
   body { font-size:17px; }
   /* 하얀 시트: 픽셀 풍경 위에 글 읽기 편한 판 */
-  main { max-width:640px; margin:10px auto 14px; padding:4px 16px 26px; background:rgba(246,250,255,.93); border-radius:8px; box-shadow:0 0 0 2px rgba(255,255,255,.55), 0 16px 36px rgba(8,30,90,.25); }
-  .top { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:14px; color:#dfe9fb; padding:10px 14px; margin:0 -16px 6px; background:var(--glass); border-radius:8px 8px 0 0; }
+  main { max-width:640px; margin:10px auto 14px; padding:4px 16px 26px; background:#f6f8fb; border-radius:18px; box-shadow:0 10px 30px rgba(20,40,80,.12); }
+  .top { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:14px; color:#dfe9fb; padding:12px 16px; margin:-4px -16px 8px; background:#14315e; }
   .top b { font-weight:700; filter:brightness(1.6) saturate(.8); }
   .card { margin:12px 0; padding:18px; }
   h1 { font-size:26px; margin:18px 0 8px; }
@@ -245,6 +245,7 @@
 <script src="js/clue.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/bus.js"></script>
+<script src="js/goals.js"></script>
 <script src="js/grammar.js"></script>
 <script src="js/pixelfish.js"></script>
 <script src="js/pxart.js"></script>
@@ -350,7 +351,7 @@ function render() {
   const head = `<div class="top"><span style="display:flex;align-items:center;gap:8px;min-width:0">${FRAMED ? "" : `<a class="homeBtn" id="homeBtn" href="index.html" aria-label="처음 화면으로">처음</a>`}<span>${esc(V.me.name)} · <b style="color:${t.color}">${esc(t.name)}</b></span></span><span>${esc(V.topic.title)}</span></div>`;
   const sf0 = $("#sofar"), sfKeep = sf0 && !sfReset && sf0.scrollTop + sf0.clientHeight < sf0.scrollHeight - 6 ? sf0.scrollTop : null;
   sfReset = false;
-  $("#main").innerHTML = head + (V.check && !V.check.done ? rCheck() : "") + ({ topic: rTopic, words: rWords, write: rWrite, video: rVideo, watch: rWatch, reflect: rJournal }[V.phase])();
+  $("#main").innerHTML = head + RSLGoal.html("relay", V.phase) + (V.check && !V.check.done ? rCheck() : "") + ({ topic: rTopic, words: rWords, write: rWrite, video: rVideo, watch: rWatch, reflect: rJournal }[V.phase])();
   document.body.classList.toggle("fishing", !!$("#runRoot"));
   document.body.classList.toggle("writing", !!$(".wgrid"));
   const sf = $("#sofar");

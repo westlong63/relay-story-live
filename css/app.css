@@ -216,3 +216,45 @@ header .step, header #steps { display:none !important; }
 body.scene::before { display:none; }
 body:not(.home) { background:#edf1f5; }
 body:not(.home) .credit { background:none; color:var(--light); box-shadow:none; border:0; }
+/* 화면마다 목표 한 줄 (js/goals.js) */
+#goal { display:flex; align-items:center; gap:10px; max-width:1200px; margin:10px auto 0; padding:10px 16px; background:#fff; border-radius:10px; box-shadow:0 0 0 2px #14315e; font-size:18px; font-weight:700; color:#14315e; }
+#goal b { flex:none; background:#ffe291; color:#14315e; padding:3px 10px; border-radius:999px; font-size:14px; }
+@media (max-width:760px) { #goal { margin:8px 10px 0; font-size:16px; padding:8px 12px; } }
+
+/* ===== 2026-12-18 새 모양 (slbcareer.com 참고): 큰 둥근 타일 · 진한 남색 테두리 · 파스텔 · 그라데이션·그림자 글자 없음 =====
+   남색 #14315e(테두리·글자), 노랑 #ffe291(주된 할 일), 하늘 #a9ddff, 옅은 하늘 #e8f5ff, 파랑 #2865a5(버튼), 바탕 #edf1f5 */
+:root { --nv:#14315e; --yel:#ffe291; --sky:#a9ddff; --pale:#e8f5ff; --mid:#2865a5; }
+html body:not(.home) { background:#edf1f5; }
+html body button, html body a.btn { border-radius:10px; background:#fff; color:var(--nv); text-shadow:none; box-shadow:0 0 0 2px var(--nv), 0 3px 0 2px var(--nv); }
+html body button:active:not(:disabled), html body a.btn:active { transform:translateY(2px); box-shadow:0 0 0 2px var(--nv), 0 1px 0 2px var(--nv); }
+html body button.primary, html body a.btn.primary { background:var(--mid); color:#fff; text-shadow:none; box-shadow:0 0 0 2px var(--nv), 0 3px 0 2px var(--nv); }
+html body button.primary:active:not(:disabled), html body a.btn.primary:active { box-shadow:0 0 0 2px var(--nv), 0 1px 0 2px var(--nv); }
+html body button.ghost { background:transparent; box-shadow:0 0 0 2px #9db3cf; color:var(--mid); }
+html body button.mini { border-radius:8px; box-shadow:0 0 0 2px var(--nv), 0 2px 0 2px var(--nv); }
+html body .card { background:#fff; border-radius:16px; box-shadow:0 2px 10px rgba(20,49,94,.08); }
+html body input, html body textarea, html body select { border-radius:10px; border:2px solid #c8d6e8; }
+html body input:focus, html body textarea:focus { border-color:var(--mid); box-shadow:0 0 0 3px rgba(40,101,165,.18); }
+/* 교사 화면 위 띠: 단색 남색 */
+html body header { background:var(--nv) !important; box-shadow:none !important; height:64px; }
+html body header button.hbtn, html body header a.homeBtn { background:rgba(255,255,255,.14); color:#fff; box-shadow:none; border-radius:9px; }
+html body header button.hbtn.reset { background:rgba(255,255,255,.14); color:#ffb4ac; box-shadow:none; }
+html body header .badge { background:rgba(255,255,255,.14); color:#fff; border:0; }
+html body header .code { background:var(--yel); color:var(--nv); border-radius:9px; }
+/* 안내 띠 = 노란 타일 (지금 할 일) */
+html body .guide { background:var(--yel); color:var(--nv); border-radius:14px; box-shadow:0 0 0 2px var(--nv), 0 3px 0 2px var(--nv); padding:12px 18px; font-weight:700; }
+html body .guide b { color:var(--nv); }
+html body .guide details.say summary { background:#fff; color:var(--nv); border-radius:999px; box-shadow:0 0 0 2px var(--nv); }
+html body .guide .sayq { font-weight:500; }
+/* 아래 막대: 남색 + 다음 버튼은 노란 타일 */
+html body .tnav { background:var(--nv); box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; height:76px; }
+html body .tnav button.tprev { background:rgba(255,255,255,.12); color:#fff; box-shadow:none; border-radius:12px; }
+html body .tnav button.tnext { background:var(--yel); color:var(--nv); box-shadow:0 0 0 2px #0b1f40, 0 3px 0 2px #0b1f40; border-radius:12px; }
+html body .tnav .tdots i.on { background:var(--yel); box-shadow:none; }
+html body .tnav .tlate { border-radius:10px; box-shadow:none; }
+/* 학생 화면: 위 띠 남색, 흰 바탕 한 장 */
+html body main .top { background:var(--nv); color:#fff; border-radius:0; }
+html body .top a.homeBtn { background:rgba(255,255,255,.16); color:#fff; box-shadow:none; border-radius:9px; }
+html body:not(.home) .credit { background:none; color:#8a97a8; }
+/* 목표 한 줄 */
+html body #goal { box-shadow:0 0 0 2px var(--nv); border-radius:14px; }
+html body .tov .tbox, html body .tmenu { border-radius:16px; }

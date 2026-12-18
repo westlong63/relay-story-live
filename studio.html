@@ -125,6 +125,7 @@
 <script src="js/dubplay.js"></script>
 <script src="js/dubvoice.js"></script>
 <script src="js/bus.js"></script>
+<script src="js/goals.js"></script>
 <script src="js/pxart.js"></script>
 <script src="js/teacherui.js"></script>
 <script src="js/ledger.js"></script>
@@ -229,7 +230,7 @@ function render() {
   const S = E.S;
   document.querySelectorAll(".step").forEach((b) => b.classList.toggle("on", b.dataset.p === S.phase));
   $("#count").textContent = `참여 ${Object.keys(S.players).length}명`;
-  $("#codeTop").textContent = S.room; clsBtn();
+  $("#codeTop").textContent = S.room; clsBtn(); if (KIND === "dub") RSLGoal.show("dub", S.phase);
   studioNav();
   if (S.phase !== lastPhase) window.scrollTo(0, 0);
   lastPhase = S.phase;
