@@ -36,7 +36,23 @@
     ],
     real: "",
     script: "Myeonghoe: You are not a king anymore, Nosan-gun.\nDanjong: ___\n\nMyeonghoe: Eat your food and stay quiet.\nDanjong: I'm not afraid of you.\nMyeonghoe: ___\n\nDanjong: ___\nMyeonghoe: We will see.",
+    /* 빈칸 대사용 문장 틀: 눌러서 넣고 ___ 만 바꿔요 */
+    frames: ["I'm not afraid of ___.", "Leave ___ alone.", "I will protect ___.", "How dare you ___!", "You are not ___ anymore.", "We will ___."],
   };
+  /* 2026-12-18 민석(교사 피드백): 학생들이 최근 본 어벤져스로도. 대사는 연습용으로 새로 쓴 문장 (영화 실제 대사 아님) */
+  const AVG_CFG = {
+    preset: "avengers", title: "Avengers: Endgame", titleKo: "어벤져스: 엔드게임", url: "https://www.youtube.com/watch?v=Gde-EKrePhE", watchUrl: "",
+    start: 0, end: 0, segs: 3, chars: ["Tony", "Thanos"],
+    exprs: [
+      { en: "You can't stop me.", ko: "너는 나를 막을 수 없어." }, { en: "I won't give up.", ko: "나는 포기하지 않아." },
+      { en: "Give it back!", ko: "그거 돌려줘!" }, { en: "I can do this.", ko: "나는 할 수 있어." },
+      { en: "We will win.", ko: "우리가 이길 거야." }, { en: "This is the end.", ko: "이제 끝이야." },
+    ],
+    real: "",
+    script: "Thanos: You can't stop me.\nTony: ___\n\nThanos: Give it back!\nTony: I won't give up.\nThanos: ___\n\nTony: ___\nThanos: No... this is the end.",
+    frames: ["I won't ___.", "You can't ___!", "I can ___.", "We will ___.", "Give ___ back!", "This is ___."],
+  };
+  const DUB_SET = { king: DUB_CFG, avengers: AVG_CFG };
   /* 대사 만들기에서 모둠이 뽑는 카드. 감상할 때 다른 모둠이 맞혀요 */
   const EMO = [
     { e: "😡", ko: "화난", en: "angry" }, { e: "😭", ko: "슬픈", en: "sad" }, { e: "🤩", ko: "신난", en: "excited" }, { e: "😱", ko: "겁먹은", en: "scared" },
@@ -480,7 +496,7 @@
       v.journal = S.journal[pid] || null;
       v.check = S.check.on ? { when: S.check.when, items: CHECK_ITEMS, done: !!(S.check.ans[pid] && S.check.ans[pid].when === S.check.when) } : null;
       if (this.kind === "dub") {
-        v.chars = S.cfg.chars; v.segs = S.cfg.segs; v.role = S.roles[pid] || ""; v.script = this.teamScript(p.team); v.given = !!this.given();
+        v.chars = S.cfg.chars; v.segs = S.cfg.segs; v.frames = S.cfg.frames || (DUB_SET[S.cfg.preset] || {}).frames || []; v.role = S.roles[pid] || ""; v.script = this.teamScript(p.team); v.given = !!this.given();
         v.takenBy = {}; for (const m of this.members(p.team)) if (S.roles[m.id]) (v.takenBy[S.roles[m.id]] = v.takenBy[S.roles[m.id]] || []).push(m.name);
         if (this.given()) v.lines = this.teamLines(p.team).map((l) => ({ i: l.i, seg: l.seg, ch: l.ch, text: l.text, blank: l.blank, filled: !!l.filled, by: l.by || "", can: l.blank && this.canFill(p, l) }));
         if (["script", "write", "record", "stage", "awards", "reflect"].includes(S.phase)) { const c = this.cardOf(p.team); v.cards = { emo: c.emo, mis: c.mis, re: (S.cards[p.team] || {}).re || {} }; }
@@ -582,7 +598,7 @@
       return "﻿" + rows.join("\r\n");
     }
   }
-  Studio.parseScript = parseScript; Studio.MODS = MODS; Studio.DUB_CFG = DUB_CFG; Studio.TRIP_CFG = TRIP_CFG; Studio.CHECK_ITEMS = CHECK_ITEMS; Studio.TRIP_Q = TRIP_Q; Studio.EMO = EMO; Studio.MISSION = MISSION; Studio.AWARDS = AWARDS; Studio.sents = sents;
+  Studio.parseScript = parseScript; Studio.MODS = MODS; Studio.DUB_CFG = DUB_CFG; Studio.DUB_SET = DUB_SET; Studio.TRIP_CFG = TRIP_CFG; Studio.CHECK_ITEMS = CHECK_ITEMS; Studio.TRIP_Q = TRIP_Q; Studio.EMO = EMO; Studio.MISSION = MISSION; Studio.AWARDS = AWARDS; Studio.sents = sents;
   /* 유튜브 주소 → 소리 끈 채로 넣을 수 있는 주소 */
   Studio.ytEmbed = (url, start, end, mute) => {
     const m = String(url || "").match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/);

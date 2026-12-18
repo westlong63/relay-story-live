@@ -209,3 +209,10 @@ table.ledger tr.avg td { background:#f1f6ff; font-weight:800; color:var(--navy);
 .tclsadd input { flex:1; font-size:18px; min-height:48px; }
 .tclsadd button { min-height:48px; padding:0 20px; }
 #btnClass[hidden] { display:none; }
+/* 2026-12-18 단순하게: 위쪽 단계 탭은 아래 막대(◀ ▶)와 겹쳐서 숨김 */
+header .step, header #steps { display:none !important; }
+/* 2026-12-18 단순하게: 수업 화면 뒤 픽셀 풍경을 빼고 옅은 회청색 한 가지로 (첫 화면과 단어 달리기에만 그림) */
+#bgScene { display:none !important; }
+body.scene::before { display:none; }
+body:not(.home) { background:#edf1f5; }
+body:not(.home) .credit { background:none; color:var(--light); box-shadow:none; border:0; }

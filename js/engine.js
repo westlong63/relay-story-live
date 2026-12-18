@@ -449,6 +449,11 @@
         if (!story) return { ok: false, msg: "지금은 다른 친구가 쓰는 차례예요" };
         const team = pl.team;
         const scenes = (b.scenes || []).slice(0, 1).map((s) => ({ screen: clean(s.screen, 160), text: clean(s.text, 600), ko: clean(s.ko, 400) })).filter((s) => s.text);
+        /* 빈칸 틀(___)이 남은 줄: 직접 낼 때는 채우라고, 시간이 끝나 자동 저장될 때는 그 줄만 빼요 */
+        if (scenes[0] && /___/.test(scenes[0].text)) {
+          if (!b.auto) return { ok: false, msg: "빈칸(___)을 채워 주세요" };
+          scenes[0].text = scenes[0].text.split("\n").filter((l) => !/___/.test(l)).join("\n").trim(); if (!scenes[0].text) scenes.length = 0;
+        }
         if (!scenes.length) return { ok: false, msg: "이야기를 써 주세요" };
         const nS = sentCount(scenes[0].text); /* 시간이 끝나 자동 저장될 때는 그대로 받아요 */
         if (nS > MAX_SENT && !b.auto) return { ok: false, msg: `${MAX_SENT}문장까지 (지금 ${nS}문장)` };

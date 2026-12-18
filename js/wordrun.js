@@ -70,11 +70,8 @@
   };
   P.showStart = function () {
     this.mode = "start";
-    this.el.over.innerHTML = `<div class="rbox"><div class="pxt" style="font-size:24px;color:var(--navy)">WORD RUN</div><div class="dim" style="margin:-2px 0 8px">단어 달리기 · 중앙대 → 신서중 정문</div>
-      <div class="rhow"><div><b class="pxt">▲ ▼</b> 줄 바꾸기 <span class="dim">(화면을 위아래로 밀기)</span></div><div><b class="pxt">JUMP</b> 장애물·굴러오는 공 넘기 <span class="dim">(화면 톡)</span></div>
-      <div><b class="pxt">WORD GATE</b> 답이 적힌 줄로 통과</div><div><b class="pxt">FEVER</b> 철자 순서대로 모으기 · 점수 2배</div>
-      <div><b class="pxt">ITEM</b> 🧲 자석 · ❤ 하트 · 🛡 방패 · 공중 동전은 점프로</div>
-      ${this.steps().length ? `<div class="rgift"><b class="pxt">🎁</b> ⭐ ${this.steps().map((x) => x.toLocaleString()).join(" · ")} → 찬스 카드 <span class="dim">(${this.api.useWhen || "이야기 쓸 때"})</span></div>` : ""}</div>
+    this.el.over.innerHTML = `<div class="rbox"><div class="pxt" style="font-size:24px;color:var(--navy)">WORD RUN</div><div class="rhow"><div><b class="pxt">▲ ▼</b> 줄 바꾸기</div><div><b class="pxt">JUMP</b> 장애물 넘기</div><div><b class="pxt">GATE</b> 답이 적힌 줄로</div>
+      ${this.steps().length ? `<div class="rgift">⭐ ${this.steps().map((x) => x.toLocaleString()).join(" · ")} → 찬스 카드</div>` : ""}</div>
       ${this.st.best ? `<div class="dim" style="margin-bottom:6px">내 최고 기록 <b class="pxt">${this.st.best}m</b></div>` : ""}
       <button class="go pxt" data-go="1">▶ 달리기 시작</button></div>`;
     this.el.over.querySelector("[data-go]").onclick = () => { this.el.over.innerHTML = ""; this.api.sfx("cast"); this.mode = "run"; this.last = 0; };

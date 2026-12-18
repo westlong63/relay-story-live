@@ -84,6 +84,8 @@
   .conn { margin-right:4px !important; } .conn small { font-size:11px; }
   .flow b { color:var(--navy); } .flow li { margin:3px 0; }
   .gram { margin-top:6px; font-size:14px; }
+  .gmark { background:#fff; border:1px solid var(--line); border-radius:6px; padding:8px 10px; font-size:17px; line-height:1.6; margin-bottom:4px; }
+  .gmark .gx { background:none; color:var(--bad); font-weight:800; text-decoration:underline wavy var(--bad); text-underline-offset:4px; }
   .gram .gi { background:#FFF7E0; border-left:3px solid #E0A400; padding:7px 10px; margin-top:5px; line-height:1.5; }
   .gram .gi code { background:#fff; padding:0 4px; font-family:inherit; font-weight:700; color:var(--bad); }
   .gram .gi button { width:auto; display:inline-block; margin:4px 6px 0 0; padding:5px 10px; font-size:14px; }
@@ -101,6 +103,11 @@
   #sheet .ins.w { display:inline-block; width:auto; margin:4px 6px 0 0; }
   #sheet input { width:100%; font-size:17px; padding:10px; }
   #sheet .close { position:absolute; right:8px; top:-46px; width:auto; padding:8px 12px; background:#fff; }
+  .frm4 { background:var(--tint); border:1px solid var(--tint-line); border-radius:6px; padding:10px 12px; margin:4px 0 10px; }
+  .frmh { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+  .frml { display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 10px; padding:5px 0; border-top:1px dashed var(--tint-line); font-size:16px; }
+  .frml u { text-decoration:none; border-bottom:2px solid var(--blue); display:inline-block; min-width:48px; }
+  .frml small { color:var(--dim); font-size:13px; }
   /* 쉬운 쓰기: 문장 블록 */
   .modes { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
   .modes button { margin:0 !important; text-align:left; padding:12px 14px; font-size:16px; font-weight:800; line-height:1.35; }
@@ -631,6 +638,18 @@ function structHtml(r, n) {
 function connHtml(r, n) {
   return `<div style="margin-top:8px;font-size:13px;color:var(--dim)">이어 주는 말</div><div>${CONN[stageOf(r, n)].map(([en, ko]) => `<button class="mini learn conn" data-conn="${esc(en)}">${esc(en)} <small class="dim">${esc(ko)}</small></button>`).join("")}</div>`;
 }
+/* 빈칸 문장 틀 (활동지처럼): 이야기 위치마다 네 줄, ___ 를 내 말로 바꿔요 */
+const FRAMES = [
+  [["One day, ___ was at ___.", "어느 날, 누가 어디에 있었다"], ["___ saw ___.", "누가 무엇을 봤다"], ["___: \"___!\"", "대사"], ["So ___ decided to ___.", "그래서 누가 무엇을 하기로 했다"]],
+  [["Suddenly, ___.", "갑자기 무슨 일이"], ["___ was surprised because ___.", "누가 놀랐다, 왜냐하면"], ["___: \"___?\"", "대사"], ["Then ___.", "그다음"]],
+  [["But ___ had a big problem.", "그런데 큰 문제가 생겼다"], ["___ could not ___.", "누가 무엇을 할 수 없었다"], ["___: \"___!\"", "대사"], ["___ felt ___.", "누가 어떤 기분이었다"]],
+  [["Finally, ___.", "마침내"], ["___: \"___.\"", "대사"], ["In the end, ___.", "결국"], ["Now ___ is ___.", "이제 누가 어떻다"]],
+];
+function frameHtml(st, cs) {
+  if (cs) return "";
+  return `<div class="frm4"><div class="frmh"><b>빈칸 문장 틀</b><button class="mini" id="frmPut">틀 넣기</button></div>
+    ${FRAMES[st].map(([en, ko]) => `<div class="frml"><span>${esc(en).replace(/___/g, "<u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u>")}</span><small>${esc(ko)}</small></div>`).join("")}</div>`;
+}
 function rWriter() {
   const w = V.write, h = V.held, cs = CS(), part = h.clue, d = draft();
   /* 사건 구조: 그림이 되는 화면 묘사를 카드에 맞게 미리 넣어 둬요 (마지막 화는 봉투를 연 뒤에) */
@@ -638,6 +657,7 @@ function rWriter() {
   const nS = sentN(d.text0 || "");
   const box = `
     <div class="card"><h2>내 이야기 <span id="sCount" class="${nS > MAX_S ? "warn" : "dim"}" style="font-size:15px">${nS}/${MAX_S}문장</span></h2>
+      ${frameHtml(stageOf(w.round, w.rounds), cs)}
       <label>3~4문장</label>
       <textarea data-f="text0" placeholder="Suddenly, the door opened.&#10;Jun: What is that?">${esc(d.text0 || "")}</textarea>
       <div class="gram" data-g="text0"></div>
@@ -860,10 +880,13 @@ function bindWrite() {
     saveDraft(d); render();
   };
   check(); liveSoon();
+  if ($("#frmPut")) $("#frmPut").onclick = () => { const st = stageOf(V.write.round, V.write.rounds), el = document.querySelector('[data-f="text0"]'); if (!el) return;
+    el.value = (el.value.trim() ? el.value.replace(/\s+$/, "") + "\n" : "") + FRAMES[st].map((f) => f[0]).join("\n"); el.dispatchEvent(new Event("input")); el.focus(); const i = el.value.indexOf("___"); if (i >= 0) el.setSelectionRange(i, i + 3); };
   $("#submit").disabled = !!V.held.submitted;
   $("#submit").onclick = async () => {
     const c = collect();
     if (!c.scenes.length) return ($("#msg").textContent = "이야기를 써 주세요");
+    if (/___/.test(c.scenes[0].text)) return ($("#msg").textContent = "빈칸(___)을 채워 주세요");
     const n = sentN(c.scenes[0].text); if (n > MAX_S) return ($("#msg").textContent = `${MAX_S}문장까지 (지금 ${n}문장)`);
     if (V.held.choice && c.pick == null) return ($("#msg").textContent = "앞사람이 남긴 갈림길에서 A/B를 골라 주세요");
     $("#submit").disabled = true; const label = $("#submit").textContent; $("#submit").textContent = "보내는 중…";
@@ -1104,7 +1127,7 @@ function gramOne(box) {
   const v = f.value;
   const ctx = (x) => { let a = x.s, b = x.e; while (a > 0 && !/\s/.test(v[a - 1])) a--; while (b < v.length && !/\s/.test(v[b])) b++; return [a, b]; };
   const iss = (v.trim() ? RSLGrammar.check(v, { known: knownWords() }) : []).filter((x) => { const [a, b] = ctx(x); return !gramSkip.has(v.slice(a, b) + "|" + x.msg); }).slice(0, 4);
-  box.innerHTML = iss.length ? `<div class="dim">영어 도우미 · 고쳐 보면 좋은 곳 ${iss.length}개 <span style="font-size:12px">(안 고쳐도 제출돼요)</span></div>` + iss.map((x, n) => {
+  box.innerHTML = iss.length ? `<div class="gmark learn">${RSLGrammar.mark(v, iss)}</div><div class="dim">고칠 곳 ${iss.length}개</div>` + iss.map((x, n) => {
     const [a, b] = ctx(x), word = v.slice(a, b);
     return `<div class="gi"><code>${esc(word)}</code> ${esc(x.msg)}<br>${x.fixes.map((fx, j) => `<button data-fix="${n}" data-j="${j}">→ ${esc(v.slice(a, x.s) + fx + v.slice(x.e, b))}</button>`).join("")}<button data-skip="${n}" class="ghost">괜찮아요</button></div>`;
   }).join("") : "";

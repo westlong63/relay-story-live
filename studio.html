@@ -81,6 +81,7 @@
   .pill.sell { background:#fff3d6; box-shadow:0 0 0 2px #f0d38a; }
   .dockcap { text-align:center; color:#c9d9f6; font-size:14px; margin-top:6px; }
   .dockcap b { color:#ffd23f; }
+  .scn { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:0 0 10px; } .scn button { min-height:56px; font-size:18px; }
   .presets { background:#fff; border-radius:6px; box-shadow:0 0 0 2px var(--frame); padding:10px 14px; margin:4px 0 12px; }
   .presets summary { cursor:pointer; font-size:17px; padding:4px 0; }
   .pgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:10px; margin-top:10px; }
@@ -163,8 +164,8 @@ async function boot() {
   /* 릴레이 소설에 들어왔던 학생은 다시 입장하지 않아도 돼요 (같은 수업 코드) */
   if (E.S.phase === "setup") for (const r of link.roster()) if (!E.S.players[r.id] && E.S.teams[r.team]) E.S.players[r.id] = { id: r.id, name: r.name, team: r.team, joined: Date.now() };
   E.onVoice = saveVoice;
-  /* 지금은 왕과 사는 남자 한 장면으로만 (2026-12-09, 서경) */
-  if (KIND === "dub" && E.S.cfg.preset !== "king") { E.hostAction({ action: "cfg", cfg: JSON.parse(JSON.stringify(ST.DUB_CFG)) }); store.set(CFG_KEY, JSON.stringify(E.S.cfg)); }
+  /* 장면은 왕과 사는 남자 · 어벤져스 둘 중 하나 (2026-12-18) */
+  if (KIND === "dub" && !ST.DUB_SET[E.S.cfg.preset]) { E.hostAction({ action: "cfg", cfg: JSON.parse(JSON.stringify(ST.DUB_CFG)) }); store.set(CFG_KEY, JSON.stringify(E.S.cfg)); }
   $("#mode").textContent = DEMO ? "시연 모드" : "수업 모드"; $("#mode").className = "badge" + (DEMO ? " demo" : "");
   changed(true);
   setInterval(() => { if (E.tick()) changed(true); timer(); }, 1000);
@@ -259,9 +260,9 @@ const R = {
     return `${TeacherUI.guide(dub ? "영어 대본·핵심 표현 확인 → 아래 <b>다음 ▶</b> (자동 저장)" : "숫자 확인 → 아래 <b>다음 ▶</b> (자동 저장)", dub ? '"오늘은 영화 한 장면을 영어로 더빙해요. 빈칸 대사는 우리가 직접 만들어요. QR로 들어오세요."' : '"오늘은 모둠마다 여행사가 되어 여행 상품을 만들고, 판매원과 손님이 되어 흥정하고 사요. QR로 들어오세요."')}
     <div class="row"><div class="card grow form">
       <h2>${dub ? "오늘의 장면" : "박람회 규칙"}</h2>
-      ${dub ? `<div class="linkbox" style="margin:0 0 8px"><b>왕과 사는 남자</b> <span class="dim">The King's Warden · 3분 요약 + 숏츠 더빙</span></div>` : ""}
+      ${dub ? `<div class="scn">${Object.values(ST.DUB_SET).map((x) => `<button class="${c.preset === x.preset ? "primary" : ""}" data-scene="${x.preset}">${esc(x.titleKo)}</button>`).join("")}</div>` : ""}
       <div class="two" ${dub ? "hidden" : ""}><div><label>제목 (영어)</label><input id="f_title" value="${esc(c.title)}"></div><div><label>제목 (우리말)</label><input id="f_titleKo" value="${esc(c.titleKo)}"></div></div>
-      ${dub ? `<div hidden><label>유튜브 주소 (선택) · 전자칠판에서 소리를 끈 채로 틀어요</label><input id="f_url" value="${esc(c.url)}" placeholder="https://www.youtube.com/watch?v=...">
+      ${dub ? `<label>영상 주소</label><input id="f_url" value="${esc(c.url)}" placeholder="https://www.youtube.com/watch?v=..."><div hidden>
         <div class="three"><div><label>시작 (초)</label><input id="f_start" type="number" min="0" value="${+c.start || 0}"></div><div><label>끝 (초)</label><input id="f_end" type="number" min="0" value="${+c.end || 0}"></div><div><label>장면 토막 수</label><select id="f_segs">${[2, 3, 4, 5, 6].map((n) => `<option ${n === c.segs ? "selected" : ""}>${n}</option>`).join("")}</select></div></div>
         <label>유튜브가 막혀 있으면: 이 컴퓨터의 영상 파일 열기 (학생에게 올라가지 않아요)</label><input type="file" id="f_file" accept="video/*"></div>
         <label>영어 대본 · 한 줄에 "인물: 대사" · 빈 줄로 토막 나누기 · <b>학생이 만들 줄은 ___</b> (2~3줄)</label><textarea id="f_script" class="learn" rows="9" placeholder="Boss: Welcome! What can I get you?&#10;Customer: ___&#10;&#10;Boss: Our chicken is the best!">${esc(c.script || "")}</textarea>
@@ -589,6 +590,11 @@ function bind() {
     if (r === 2 && !confirm("2라운드를 시작할까요? 판매원과 손님 역할이 서로 바뀌어요.")) return;
     if (r === 1 && E.S.cfg.board) { const notyet = E.activeTeams().filter((t) => !E.boardStatus(t.id).ok).map((t) => t.name); if (notyet.length && !confirm(`아직 예산을 딱 맞추지 못한 모둠이 있어요: ${notyet.join(", ")}\n그래도 1라운드를 시작할까요?`)) return; }
     act({ action: "round", round: r });
+  }));
+  document.querySelectorAll("[data-scene]").forEach((b) => (b.onclick = () => {
+    const x = ST.DUB_SET[b.dataset.scene]; if (!x || x.preset === E.S.cfg.preset) return;
+    const S = E.S; if ((Object.keys(S.scripts || {}).length || Object.keys(S.voices || {}).length) && !confirm(`이미 녹음이 있어요. '${x.titleKo}'(으)로 바꿀까요?`)) return;
+    localVideo = ""; act({ action: "cfg", cfg: Object.assign(JSON.parse(JSON.stringify(x)), { link: null }) }); store.set(CFG_KEY, JSON.stringify(E.S.cfg)); render();
   }));
   document.querySelectorAll("[data-preset]").forEach((b) => (b.onclick = () => pickPreset(b.dataset.preset)));
   document.querySelectorAll("img[data-thumb]").forEach((im) => { const mark = () => { if (im.naturalWidth && im.naturalWidth <= 120) im.insertAdjacentHTML("afterend", '<span class="gone">영상을 찾을 수 없어요</span>'); }; if (im.complete) mark(); else im.onload = mark; });
