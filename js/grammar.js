@@ -90,6 +90,18 @@
       const s = text.indexOf(v, at - 1);
       addIssue(out, s, s + v.length, `${x[2]} 뒤의 현재형 동사에는 -s를 붙여요. 지난 일이면 과거형으로 써요.`, THIRD(v));
     });
+    /* 7-2. I/you/we/they + -s 동사 → 동사원형 (2026-12-18) */
+    rx(/\b(I|you|we|they|You|We|They)\s+([a-z]+)\b/g, (x) => {
+      const w = x[2], b = BASEOF[w]; if (!b || b === w || THIRD(b) !== w) return;
+      const s = x.index + x[0].length - w.length;
+      addIssue(out, s, s + w.length, `${x[1]} 뒤에는 -s를 붙이지 않아요. (${x[1]} ${b})`, b);
+    });
+    /* 7-3. he don't / I doesn't */
+    rx(/\b(he|she|it|He|She|It)\s+(don['’]?t)\b/g, (x) => { const s = x.index + x[0].length - x[2].length; addIssue(out, s, s + x[2].length, `${x[1]} 뒤에는 doesn't를 써요.`, "doesn't"); });
+    rx(/\b(I|you|we|they|You|We|They)\s+(doesn['’]?t)\b/g, (x) => { const s = x.index + x[0].length - x[2].length; addIssue(out, s, s + x[2].length, `${x[1]} 뒤에는 don't를 써요.`, "don't"); });
+    /* 7-4. 아포스트로피 빠짐: dont → don't */
+    const APO = { dont: "don't", doesnt: "doesn't", didnt: "didn't", cant: "can't", wont: "won't", isnt: "isn't", arent: "aren't", wasnt: "wasn't", im: "I'm", youre: "you're", lets: "let's", thats: "that's", its_: "" };
+    rx(/\b(dont|doesnt|didnt|cant|wont|isnt|arent|wasnt|Im|im|youre|thats)\b/gi, (x) => { const w = x[1].toLowerCase(), f = APO[w]; if (!f) return; const fx = /^[A-Z]/.test(x[1]) && w !== "im" ? f[0].toUpperCase() + f.slice(1) : f; addIssue(out, x.index, x.index + x[1].length, `작은따옴표(')가 빠졌어요. ${fx}`, fx); });
     /* 8. can/will/did/to + 과거형·-s → 동사원형 */
     rx(new RegExp("\\b(" + MODAL + "|not)\\s+([a-z]+)\\b", "gi"), (x) => {
       const w = x[2].toLowerCase(), b = BASEOF[w]; if (!b || b === w) return;
@@ -160,5 +172,12 @@
     return c.sort((a, b) => r(a) - r(b)).slice(0, 3);
   }
   function apply(text, issue, fix) { fix = fix == null ? issue.fix : fix; return fix == null ? text : text.slice(0, issue.s) + fix + text.slice(issue.e); }
-  global.RSLGrammar = { check, load, apply, suggest, ready: () => !!dict };
+  /* 틀린 곳 표시: 문장을 그대로 보여 주고 고칠 곳만 빨간 밑줄 (2026-12-18) */
+  function mark(text, issues) {
+    const e = (x) => String(x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    const iss = (issues || []).slice().sort((a, b) => a.s - b.s); let out = "", at = 0;
+    for (const x of iss) { if (x.s < at) continue; out += e(text.slice(at, x.s)) + `<mark class="gx">${e(text.slice(x.s, Math.max(x.e, x.s + 1)) || "␣")}</mark>`; at = Math.max(x.e, x.s + 1); }
+    return (out + e(text.slice(at))).replace(/\n/g, "<br>");
+  }
+  global.RSLGrammar = { check, load, apply, suggest, mark, ready: () => !!dict };
 })(window);

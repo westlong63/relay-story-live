@@ -9,9 +9,13 @@
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/run.css">
 <style>
+  .gram { margin-top:6px; font-size:14px; } .gram .gi { background:#FFF7E0; border-left:3px solid #E0A400; padding:6px 10px; margin-top:4px; }
+  .gmark { background:#fff; border:1px solid var(--line); border-radius:6px; padding:8px 10px; font-size:17px; line-height:1.6; }
+  .gmark .gx { background:none; color:var(--bad); font-weight:800; text-decoration:underline wavy var(--bad); text-underline-offset:4px; }
+  .frms { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 8px; } .frms button { font-size:15px; padding:6px 10px; } .frms u { text-decoration:none; border-bottom:2px solid var(--blue); display:inline-block; min-width:28px; }
   body { font-size:17px; }
-  main { max-width:640px; margin:10px auto 14px; padding:4px 16px 26px; background:rgba(246,250,255,.93); border-radius:8px; box-shadow:0 0 0 2px rgba(255,255,255,.55), 0 16px 36px rgba(8,30,90,.25); }
-  .top { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:14px; color:#dfe9fb; padding:10px 14px; margin:0 -16px 6px; background:var(--glass); border-radius:8px 8px 0 0; }
+  main { max-width:640px; margin:10px auto 14px; padding:4px 16px 26px; background:#f6f8fb; border-radius:18px; box-shadow:0 10px 30px rgba(20,40,80,.12); }
+  .top { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:14px; color:#dfe9fb; padding:12px 16px; margin:-4px -16px 8px; background:#14315e; }
   .top b { font-weight:700; filter:brightness(1.6) saturate(.8); }
   .card { margin:12px 0; padding:18px; }
   h1 { font-size:26px; margin:18px 0 8px; } h2 { font-size:20px; margin:0 0 10px; }
@@ -84,10 +88,13 @@
 <div class="credit" id="credit"></div>
 <script src="js/config.js"></script>
 <script>if (window.RSL_CONFIG.firebase && !new URLSearchParams(location.search).has("demo")) document.write('<script src="vendor/firebase-app-compat.js"><\/script><script src="vendor/firebase-auth-compat.js"><\/script><script src="vendor/firebase-database-compat.js"><\/script>');</script>
+<script src="js/films.js"></script>
 <script src="js/content.js"></script>
 <script src="js/bus.js"></script>
+<script src="js/goals.js"></script>
 <script src="js/dubplay.js"></script>
 <script src="js/dubvoice.js"></script>
+<script src="js/grammar.js"></script>
 <script src="js/tripboard.js"></script>
 <script>TripBoard.injectCss();</script>
 <script src="js/pixelfish.js"></script>
@@ -156,7 +163,7 @@ function render() {
   const head = `<div class="top"><span style="display:flex;align-items:center;gap:8px">${FRAMED ? "" : `<a class="homeBtn" href="index.html">처음</a>`}<span>${esc(V.me.name)} · <b style="color:${V.team.color}">${esc(V.team.name)}</b></span></span><span>${esc(V.mod)}</span></div>`;
   const check = V.check && !V.check.done ? rCheck() : "";
   const keepRun = $("#runRoot");
-  $("#main").innerHTML = head + check + ((R[V.phase] || R.setup)());
+  $("#main").innerHTML = head + (V.kind === "trip" ? "" : RSLGoal.html("dub", V.phase)) + check + ((R[V.phase] || R.setup)());
   const ph = $("#runRoot");
   if (ph && keepRun && keepRun._run) ph.replaceWith(keepRun); /* 달리는 중에 화면이 바뀌어도 게임은 그대로 */
   else if (ph) runMount(ph);
@@ -194,6 +201,8 @@ function rCheck() {
     ${V.check.items.map((q, i) => `<label style="color:var(--ink);font-size:15px">${i + 1}. ${esc(q)}</label><div class="scale">${["전혀 아니다", "아니다", "그렇다", "매우 그렇다"].map((t, k) => `<button class="${sel[i] === k + 1 ? "on" : ""}" data-sc="${i}" data-v="${k + 1}">${t}</button>`).join("")}</div>`).join("")}
     <button class="primary" id="ckSend">보내기</button><div class="msg" id="ckm"></div></div>`;
 }
+/* 문장 틀 (2026-12-14 피드백: 빈칸 대사 쓰기 도움) */
+const FRAMES = ["I will ___.", "Don't ___!", "You can't ___.", "I'm so ___!", "Why do you ___?", "I ___ because ___."];
 const exChips = (target) => `<div>${(V.exprs || []).map((x) => `<button class="mini learn" data-ins="${esc(x.en)}" data-to="${target || ""}">${esc(x.en)}</button>`).join("")}</div>`;
 
 /* 뜻 맞히기: 같은 학생에게는 같은 순서로 보기가 나와요 */
@@ -244,11 +253,10 @@ const R = {
       const c = V.cards || {}, re = c.re || {};
       const card = (k, x, name) => x ? `<div class="mine" style="font-size:22px">${x.e} ${esc(x.ko)}${k === "emo" ? ` <span class="dim learn" style="font-size:15px">${esc(x.en)}</span>` : ""}</div>${!re[k] ? `<button class="mini" data-draw="${k}">↺ 다시 뽑기 (한 번)</button>` : (V.chance || {}).have > 0 ? `<button class="mini" data-draw="${k}">찬스로 다시 뽑기 (${V.chance.have}장)</button>` : ""}` : `<button data-draw="${k}">${name} 뽑기</button>`;
       const blanks = V.lines.filter((l) => l.blank);
-      return `<div class="card"><h2>대사 만들기</h2></div>
-        <div class="card"><div class="dim">핵심 표현</div>${exChips()}</div>
+      return `
         <div class="card">${blanks.map((l) => { const prev = V.lines.filter((x) => x.i < l.i).slice(-1)[0];
           return `<div class="seg now"><div class="sn">토막 ${l.seg + 1}</div>${prev ? `<div class="other learn"><b>${esc(prev.ch)}:</b> ${esc(prev.text)}</div>` : ""}<label style="margin-top:4px;color:var(--ink)"><b>${esc(l.ch)}</b>의 대사${l.filled && !l.can ? ` · ${esc(l.by)}` : ""}</label>
-            ${l.can ? `<textarea class="learn" data-fill="${l.i}" maxlength="160" placeholder="영어로 한두 문장">${esc(l.filled ? l.text : "")}</textarea><div class="msg" id="fm${l.i}"></div>` : `<div class="${l.filled ? "mine" : "other dim"} learn" style="font-size:18px">${l.filled ? esc(l.text) : `${esc(l.ch)} 역할 친구가 써요`}</div>`}</div>`; }).join("") || '<p class="dim">빈칸이 없어요. 대본을 연습해요.</p>'}</div>
+            ${l.can ? `${(V.frames || []).length ? `<div class="frms">${V.frames.map((f) => `<button class="mini learn" data-frm="${l.i}" data-ft="${esc(f)}">${esc(f).replace(/___/g, "<u>&nbsp;&nbsp;&nbsp;&nbsp;</u>")}</button>`).join("")}</div>` : ""}<textarea class="learn" data-fill="${l.i}" maxlength="160" placeholder="문장 틀을 누르고 빈칸을 채워요">${esc(l.filled ? l.text : "")}</textarea><div class="gram" data-gf="${l.i}"></div><div class="msg" id="fm${l.i}"></div>` : `<div class="${l.filled ? "mine" : "other dim"} learn" style="font-size:18px">${l.filled ? esc(l.text) : `${esc(l.ch)} 역할 친구가 써요`}</div>`}</div>`; }).join("") || '<p class="dim">빈칸이 없어요. 대본을 연습해요.</p>'}</div>
         <div class="card"><h2>더 웃기게! (모둠 비밀)</h2>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px"><div><div class="dim">감정 카드</div>${card("emo", c.emo, "감정 카드")}</div><div><div class="dim">미션 카드</div>${card("mis", c.mis, "미션 카드")}</div></div><div class="msg" id="cm"></div></div>
         <button class="mini" id="reRole">역할 바꾸기</button>`;
@@ -284,7 +292,7 @@ const R = {
   },
   stage() {
     const st = V.stage || { team: -1 };
-    if (st.team < 0) return `<div class="card"><h2>더빙 감상</h2></div>${myLines(-1)}`;
+    if (st.team < 0) return `${myLines(-1)}`;
     if (st.team === V.me.team) return `<div class="card" style="box-shadow:0 0 0 3px #ffd23f"><h2>우리 모둠 차례!</h2>${myLines(st.seg)}</div>`;
     const g = V.myGuess || { emo: -1, mis: -1 }, ans = V.answer, has = V.has || {};
     const grid = (k, L, pick, right) => `<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${L.map((x, i) => `<button class="opt ${ans ? (i === right ? "ok" : i === pick ? "no" : "") : pick === i ? "ok" : ""}" data-gs="${k}:${i}" style="margin:0;text-align:left;font-size:15px" ${ans ? "disabled" : ""}>${x.e} ${esc(x.ko)}</button>`).join("")}</div>`;
@@ -384,6 +392,20 @@ function predictCard() {
 const nextRole = () => { const r = V.round === 1 ? (V.baseRole === "seller" ? "buyer" : "seller") : V.baseRole; return r === "seller" ? "판매원" : "손님"; };
 const GEN = () => (V && V.gen ? "-g" + V.gen : ""); /* 선생님이 초기화하면 초안도 새로 */
 function draft(s) { return store.get(`rsl-dub-${room}${GEN()}-${s}`) || ""; }
+/* 영어 도우미: 대사에서 틀린 곳을 빨간 밑줄로, 누르면 고쳐요 (제출은 막지 않아요) */
+let gramT = 0;
+const gramKnown = () => { const s = new Set(); [(V.chars || []).join(" "), ...(V.exprs || []).map((x) => x.en || x), ...(V.frames || [])].join(" ").toLowerCase().split(/[^a-z]+/).forEach((w) => w && s.add(w)); return s; };
+function gramSoon(t) { clearTimeout(gramT); gramT = setTimeout(() => gramFill(t), 500); }
+function gramFill(t) {
+  const box = document.querySelector(`[data-gf="${t.dataset.fill}"]`); if (!box || !window.RSLGrammar) return;
+  const v = t.value, iss = v.trim() && !/___/.test(v) ? RSLGrammar.check(v, { known: gramKnown() }).slice(0, 4) : [];
+  box.innerHTML = iss.length ? `<div class="gmark learn">${RSLGrammar.mark(v, iss)}</div>` + iss.map((x, n) => `<div class="gi">${esc(x.msg)} ${x.fixes.map((fx, j) => `<button class="mini" data-gx="${n}:${j}">→ ${esc(fx)}</button>`).join("")}</div>`).join("") : "";
+  box.querySelectorAll("[data-gx]").forEach((b) => { b.onmousedown = (e) => e.preventDefault(); b.onclick = () => {
+    const [n, j] = b.dataset.gx.split(":").map(Number), x = iss[n]; if (t.value !== v) return gramFill(t);
+    t.value = RSLGrammar.apply(v, x, x.fixes[j]); t.dispatchEvent(new Event("input")); t.dispatchEvent(new Event("change")); gramFill(t);
+  }; });
+}
+if (window.RSLGrammar) RSLGrammar.load("").then(() => document.querySelectorAll("textarea[data-fill]").forEach(gramFill));
 function pickRole() {
   return `<div class="card"><h2>역할 고르기</h2>
     ${V.chars.map((c) => `<button data-char="${esc(c)}" style="text-align:left"><b>${esc(c)}</b> <span class="dim">${(V.takenBy[c] || []).map(esc).join(", ")}</span></button>`).join("")}</div>`;
@@ -652,10 +674,15 @@ function bind() {
   }));
   document.querySelectorAll("textarea[data-fill]").forEach((t) => {
     const i = +t.dataset.fill;
-    t.oninput = () => store.set(`rsl-fill-${room}${GEN()}-${i}`, t.value);
+    t.oninput = () => { store.set(`rsl-fill-${room}${GEN()}-${i}`, t.value); gramSoon(t); };
+    setTimeout(() => gramFill(t), 0);
     t.onchange = () => send("fill", { i, text: t.value }, "#fm" + i);
     if (!t.value) t.value = store.get(`rsl-fill-${room}${GEN()}-${i}`) || "";
   });
+  document.querySelectorAll("[data-frm]").forEach((b) => (b.onclick = () => {
+    const t = document.querySelector(`textarea[data-fill="${b.dataset.frm}"]`); if (!t) return;
+    t.value = b.dataset.ft; t.dispatchEvent(new Event("input")); t.focus(); const i = t.value.indexOf("___"); if (i >= 0) t.setSelectionRange(i, i + 3);
+  }));
   document.querySelectorAll("[data-draw]").forEach((b) => (b.onclick = () => send("draw", { kind: b.dataset.draw }, "#cm")));
   document.querySelectorAll("[data-gs]").forEach((b) => (b.onclick = () => { const [k, i] = b.dataset.gs.split(":"); send("guess", { [k]: +i }, "#gm"); }));
   document.querySelectorAll("[data-av]").forEach((b) => (b.onclick = () => { const [cat, t] = b.dataset.av.split(":"); send("av", { cat, team: +t }, "#avm"); }));

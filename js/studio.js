@@ -14,9 +14,9 @@
 
   const MODS = {
     dub: {
-      name: "더빙 스튜디오", en: "Dub Studio", periods: "1~2차시",
-      phases: [["setup", "장면 준비"], ["watch", "장면 보기"], ["words", "핵심 표현"], ["script", "대본 받기"], ["write", "대사 만들기"], ["record", "모둠 더빙"], ["stage", "감상·맞히기"], ["awards", "시상"]], /* 성찰일지는 활동지로 (2026-12-08, 서경) */
-      nums: ["0", "1", "2", "3", "4", "5", "6", "6"], mins: [0, 5, 8, 7, 8, 8, 6, 6],
+      name: "더빙 스튜디오", en: "Dub Studio", periods: "1·3차시",
+      phases: [["setup", "장면 준비"], ["watch", "장면 보기"], ["words", "핵심 표현"], ["script", "대본 받기"], ["write", "대사 만들기"], ["record", "모둠 더빙"], ["stage", "감상·맞히기"], ["awards", "칭찬"]], /* 성찰일지는 활동지로 (2026-12-08, 서경) */
+      nums: ["0", "1", "2", "3", "4", "5", "6", "6"], mins: [0, 4, 7, 5, 8, 12, 6, 6],
     },
     trip: {
       name: "여행 박람회", en: "Travel Fair", periods: "4차시",
@@ -36,6 +36,8 @@
     ],
     real: "",
     script: "Myeonghoe: You are not a king anymore, Nosan-gun.\nDanjong: ___\n\nMyeonghoe: Eat your food and stay quiet.\nDanjong: I'm not afraid of you.\nMyeonghoe: ___\n\nDanjong: ___\nMyeonghoe: We will see.",
+    /* 빈칸 대사용 문장 틀: 눌러서 넣고 ___ 만 바꿔요 */
+    frames: ["I'm not afraid of ___.", "Leave ___ alone.", "I will protect ___.", "How dare you ___!", "You are not ___ anymore.", "We will ___."],
   };
   /* 대사 만들기에서 모둠이 뽑는 카드. 감상할 때 다른 모둠이 맞혀요 */
   const EMO = [
@@ -480,7 +482,7 @@
       v.journal = S.journal[pid] || null;
       v.check = S.check.on ? { when: S.check.when, items: CHECK_ITEMS, done: !!(S.check.ans[pid] && S.check.ans[pid].when === S.check.when) } : null;
       if (this.kind === "dub") {
-        v.chars = S.cfg.chars; v.segs = S.cfg.segs; v.role = S.roles[pid] || ""; v.script = this.teamScript(p.team); v.given = !!this.given();
+        v.chars = S.cfg.chars; v.segs = S.cfg.segs; v.frames = S.cfg.frames || []; v.role = S.roles[pid] || ""; v.script = this.teamScript(p.team); v.given = !!this.given();
         v.takenBy = {}; for (const m of this.members(p.team)) if (S.roles[m.id]) (v.takenBy[S.roles[m.id]] = v.takenBy[S.roles[m.id]] || []).push(m.name);
         if (this.given()) v.lines = this.teamLines(p.team).map((l) => ({ i: l.i, seg: l.seg, ch: l.ch, text: l.text, blank: l.blank, filled: !!l.filled, by: l.by || "", can: l.blank && this.canFill(p, l) }));
         if (["script", "write", "record", "stage", "awards", "reflect"].includes(S.phase)) { const c = this.cardOf(p.team); v.cards = { emo: c.emo, mis: c.mis, re: (S.cards[p.team] || {}).re || {} }; }

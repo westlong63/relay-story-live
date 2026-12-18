@@ -578,12 +578,16 @@ window.RSL_CONTENT = (function () {
   return {
     note: "단어는 2022 개정 영어과 교육과정 기본 어휘(중학교 권장) 목록에서 골랐습니다.",
     /* 👑 원래 주제에 '만약 ○○가 …라면?' 한 줄 + 왕과 사는 남자 인물 (교사·학생 화면이 같이 써요) */
-    heroTopic(T, h) {
-      if (!h || !T || T.king || !KING_CHARS[h]) return T;
-      const ko = { Danjong: "단종", Heungdo: "엄흥도", Myeonghoe: "한명회" }[h] || h, ga = (ko.charCodeAt(ko.length - 1) - 0xac00) % 28 ? "이" : "가";
-      return Object.assign({}, T, { characters: JSON.parse(JSON.stringify(KING_CHARS)), hero: h, scene: T.scene || { kind: "movie", url: KING_URL, start: 0, end: 0, text: "" },
+    /* 2026-12-14: 모듈 영화(겨울왕국 2 · 주먹왕 랄프, js/films.js) 인물로. 영화 정보가 없으면 왕과 사는 남자 */
+    heroTopic(T, h, filmId) {
+      const FL = typeof RSL_FILMS !== "undefined" ? RSL_FILMS : null, F = FL ? FL.get(filmId) || FL.cur() : null;
+      const chars = F ? F.chars : KING_CHARS, KO = F ? F.ko : { Danjong: "단종", Heungdo: "엄흥도", Myeonghoe: "한명회" }, url = F ? F.watchUrl : KING_URL;
+      if (!h || !T || T.king || !chars[h]) return T;
+      const ko = KO[h] || h, ga = (ko.charCodeAt(ko.length - 1) - 0xac00) % 28 ? "이" : "가";
+      return Object.assign({}, T, { characters: JSON.parse(JSON.stringify(chars)), hero: h, film: F ? F.id : "king", scene: T.scene || { kind: "movie", url, start: 0, end: 0, text: "" },
         whatIf: `What if ${h} were the main character of "${T.title}"?`, whatIfKo: `만약 ${ko}${ga} '${T.ko || T.title}'의 주인공이라면?` });
     },
+    filmChars(filmId) { const FL = typeof RSL_FILMS !== "undefined" ? RSL_FILMS : null, F = FL ? FL.get(filmId) || FL.cur() : null; return F ? F.chars : KING_CHARS; },
     topics, hints, kingChars: KING_CHARS, kingScene: { kind: "movie", url: KING_URL, start: 0, end: 0, text: "" }, kingKo: { Danjong: "단종", Heungdo: "엄흥도", Myeonghoe: "한명회" },
     twists: [
       "Suddenly, the lights go out.", "Someone finds an old photo.", "A cat follows the main character.", "It starts to snow, in the middle of the story.",
