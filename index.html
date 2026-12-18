@@ -29,6 +29,9 @@
   .join input { font-size:24px; font-weight:800; letter-spacing:.3em; text-align:center; text-transform:uppercase; border:2px solid #b9cde6; border-radius:8px; padding:10px; min-width:0; }
   .join button { min-height:52px; font-size:18px; border-radius:8px; }
   .demo { display:flex; align-items:center; justify-content:center; min-height:48px; border-radius:10px; background:#2865a5; color:#fff; font-weight:800; text-decoration:none; font-size:16px; box-shadow:0 0 0 2px #14315e, 0 3px 0 2px #14315e; }
+  .films { grid-column:1 / -1; display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .films button { min-height:46px; font-size:16px; border-radius:999px; background:rgba(20,49,94,.55); color:#fff; box-shadow:none; }
+  .films button.on { background:#fff; color:#14315e; box-shadow:0 0 0 2px #14315e; }
   #hostNote { grid-column:1 / -1; color:#fff; font-size:13px; text-align:center; text-shadow:0 1px 0 rgba(0,0,0,.4); }
   #hostNote:empty { display:none; }
   .stage > .credit { margin:0; padding:10px 16px 14px; font-size:11px; color:rgba(255,255,255,.85); background:rgba(8,26,82,.55); text-align:center; }
@@ -39,8 +42,9 @@
   <canvas id="heroCv" aria-hidden="true"></canvas>
   <div class="top"><h1>Relay Story <span>Live</span></h1><div class="sub">중앙대 × 신서중 영어</div></div>
   <div class="menu">
-    <a class="tile t1" data-host href="studio.html?m=dub"><small>1~2차시</small>더빙</a>
-    <a class="tile t2" id="host" href="host.html"><small>3~4차시</small>릴레이 소설</a>
+    <div class="films" id="films"></div>
+    <a class="tile t1" data-host href="studio.html?m=dub"><small>1·3차시</small>더빙</a>
+    <a class="tile t2" id="host" href="host.html"><small>2·4차시</small>릴레이 소설</a>
     <div class="join"><input id="code" maxlength="5" placeholder="코드" autocomplete="off" autocapitalize="characters" aria-label="수업 코드"><button id="go" class="primary">학생 입장</button></div>
     <a class="demo" href="demo.html?m=dub">더빙 시연</a>
     <a class="demo" href="demo.html">릴레이 시연</a>
@@ -50,12 +54,16 @@
 </div>
 <script src="js/config.js"></script>
 <script src="js/pxart.js"></script>
+<script src="js/films.js"></script>
 <script>
   const C = window.RSL_CONFIG || {};
   /* 첫 화면 그림: 고해상도 픽셀 풍경 (js/pxart.js). 움직임 줄이기 설정이면 멈춘 그림 */
   if (window.PXA) {
     PXA.live(document.getElementById("heroCv"), { run: true, school: true, still: matchMedia("(prefers-reduced-motion: reduce)").matches });
   }
+  const films = () => { document.getElementById("films").innerHTML = RSL_FILMS.list.map((f) => `<button data-f="${f.id}" class="${f.id === RSL_FILMS.cur().id ? "on" : ""}">${f.titleKo}</button>`).join("");
+    document.querySelectorAll("[data-f]").forEach((b) => (b.onclick = () => { RSL_FILMS.set(b.dataset.f); films(); })); };
+  films();
   document.getElementById("credit").textContent = C.credit || "";
   if (!C.firebase) {
     document.getElementById("host").href = "host.html?demo=1";

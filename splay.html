@@ -88,6 +88,7 @@
 <div class="credit" id="credit"></div>
 <script src="js/config.js"></script>
 <script>if (window.RSL_CONFIG.firebase && !new URLSearchParams(location.search).has("demo")) document.write('<script src="vendor/firebase-app-compat.js"><\/script><script src="vendor/firebase-auth-compat.js"><\/script><script src="vendor/firebase-database-compat.js"><\/script>');</script>
+<script src="js/films.js"></script>
 <script src="js/content.js"></script>
 <script src="js/bus.js"></script>
 <script src="js/goals.js"></script>
@@ -200,6 +201,8 @@ function rCheck() {
     ${V.check.items.map((q, i) => `<label style="color:var(--ink);font-size:15px">${i + 1}. ${esc(q)}</label><div class="scale">${["전혀 아니다", "아니다", "그렇다", "매우 그렇다"].map((t, k) => `<button class="${sel[i] === k + 1 ? "on" : ""}" data-sc="${i}" data-v="${k + 1}">${t}</button>`).join("")}</div>`).join("")}
     <button class="primary" id="ckSend">보내기</button><div class="msg" id="ckm"></div></div>`;
 }
+/* 문장 틀 (2026-12-14 피드백: 빈칸 대사 쓰기 도움) */
+const FRAMES = ["I will ___.", "Don't ___!", "You can't ___.", "I'm so ___!", "Why do you ___?", "I ___ because ___."];
 const exChips = (target) => `<div>${(V.exprs || []).map((x) => `<button class="mini learn" data-ins="${esc(x.en)}" data-to="${target || ""}">${esc(x.en)}</button>`).join("")}</div>`;
 
 /* 뜻 맞히기: 같은 학생에게는 같은 순서로 보기가 나와요 */
@@ -251,7 +254,8 @@ const R = {
       const card = (k, x, name) => x ? `<div class="mine" style="font-size:22px">${x.e} ${esc(x.ko)}${k === "emo" ? ` <span class="dim learn" style="font-size:15px">${esc(x.en)}</span>` : ""}</div>${!re[k] ? `<button class="mini" data-draw="${k}">↺ 다시 뽑기 (한 번)</button>` : (V.chance || {}).have > 0 ? `<button class="mini" data-draw="${k}">찬스로 다시 뽑기 (${V.chance.have}장)</button>` : ""}` : `<button data-draw="${k}">${name} 뽑기</button>`;
       const blanks = V.lines.filter((l) => l.blank);
       return `<div class="card"><h2>대사 만들기</h2></div>
-        <div class="card"><div class="dim">핵심 표현</div>${exChips()}</div>
+        <div class="card"><div class="dim">예시 고르기 · 누르면 빈칸에 들어가요</div>${exChips()}
+          <div class="dim" style="margin-top:8px">문장 틀 · 넣고 ___ 를 바꿔요</div><div>${FRAMES.map((f) => `<button class="mini learn" data-ins="${esc(f)}">${esc(f)}</button>`).join("")}</div></div>
         <div class="card">${blanks.map((l) => { const prev = V.lines.filter((x) => x.i < l.i).slice(-1)[0];
           return `<div class="seg now"><div class="sn">토막 ${l.seg + 1}</div>${prev ? `<div class="other learn"><b>${esc(prev.ch)}:</b> ${esc(prev.text)}</div>` : ""}<label style="margin-top:4px;color:var(--ink)"><b>${esc(l.ch)}</b>의 대사${l.filled && !l.can ? ` · ${esc(l.by)}` : ""}</label>
             ${l.can ? `${(V.frames || []).length ? `<div class="frms">${V.frames.map((f) => `<button class="mini learn" data-frm="${l.i}" data-ft="${esc(f)}">${esc(f).replace(/___/g, "<u>&nbsp;&nbsp;&nbsp;&nbsp;</u>")}</button>`).join("")}</div>` : ""}<textarea class="learn" data-fill="${l.i}" maxlength="160" placeholder="문장 틀을 누르고 빈칸을 채워요">${esc(l.filled ? l.text : "")}</textarea><div class="gram" data-gf="${l.i}"></div><div class="msg" id="fm${l.i}"></div>` : `<div class="${l.filled ? "mine" : "other dim"} learn" style="font-size:18px">${l.filled ? esc(l.text) : `${esc(l.ch)} 역할 친구가 써요`}</div>`}</div>`; }).join("") || '<p class="dim">빈칸이 없어요. 대본을 연습해요.</p>'}</div>
