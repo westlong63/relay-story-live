@@ -43,14 +43,13 @@
   <div class="top"><h1>Relay Story <span>Live</span></h1><div class="sub">중앙대 × 신서중 영어</div></div>
   <div class="menu">
     <div class="films" id="films"></div>
-    <a class="tile t1" data-host href="studio.html?m=dub"><small>1·3차시</small>더빙</a>
-    <a class="tile t2" id="host" href="host.html"><small>2·4차시</small>릴레이 소설</a>
+    <a class="tile t1" data-host href="studio.html?m=dub">더빙</a>
+    <a class="tile t2" id="host" href="host.html">릴레이 소설</a>
     <div class="join"><input id="code" maxlength="5" placeholder="코드" autocomplete="off" autocapitalize="characters" aria-label="수업 코드"><button id="go" class="primary">학생 입장</button></div>
     <a class="demo" href="demo.html?m=dub">더빙 시연</a>
     <a class="demo" href="demo.html">릴레이 시연</a>
     <div id="hostNote"></div>
   </div>
-  <div class="credit" id="credit"></div>
 </div>
 <script src="js/config.js"></script>
 <script src="js/pxart.js"></script>
@@ -64,7 +63,6 @@
   const films = () => { document.getElementById("films").innerHTML = RSL_FILMS.list.map((f) => `<button data-f="${f.id}" class="${f.id === RSL_FILMS.cur().id ? "on" : ""}">${f.titleKo}</button>`).join("");
     document.querySelectorAll("[data-f]").forEach((b) => (b.onclick = () => { RSL_FILMS.set(b.dataset.f); films(); })); };
   films();
-  document.getElementById("credit").textContent = C.credit || "";
   if (!C.firebase) {
     document.getElementById("host").href = "host.html?demo=1";
     document.querySelectorAll("[data-host]").forEach((a) => (a.href += (a.href.includes("?") ? "&" : "?") + "demo=1"));

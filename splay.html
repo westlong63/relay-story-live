@@ -85,7 +85,6 @@
 <div id="recOv" hidden><div class="rbox"><div class="rhead"><b id="rTitle"></b><button id="rClose">✕ 닫기</button></div>
   <div class="rvid" id="rVid"><div class="v"></div><div class="cd" id="rCd"></div></div><div class="rbar"><i id="rProg"></i></div>
   <div class="rlines learn" id="rLines"></div><div class="rstat" id="rStat"></div><div class="rbtns" id="rBtns"></div></div></div>
-<div class="credit" id="credit"></div>
 <script src="js/config.js"></script>
 <script>if (window.RSL_CONFIG.firebase && !new URLSearchParams(location.search).has("demo")) document.write('<script src="vendor/firebase-app-compat.js"><\/script><script src="vendor/firebase-auth-compat.js"><\/script><script src="vendor/firebase-database-compat.js"><\/script>');</script>
 <script src="js/films.js"></script>
@@ -106,7 +105,6 @@
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const P = RSLBus.params, DEMO = RSLBus.isDemo(), store = RSLBus.store;
-$("#credit").textContent = window.RSL_CONFIG.credit || "";
 const room = (P.get("r") || "").toUpperCase().trim();
 const JK = `rsl-join-${room}-${P.get("as") || ""}`;
 const FRAMED = window.top !== window;

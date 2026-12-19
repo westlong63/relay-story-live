@@ -239,7 +239,6 @@
 <canvas id="bgScene" aria-hidden="true"></canvas>
 <main id="main">연결 중…</main>
 <div id="sheet" hidden></div>
-<div class="credit" id="credit"></div>
 <script src="js/config.js"></script>
 <script>if (window.RSL_CONFIG.firebase && !new URLSearchParams(location.search).has("demo")) document.write('<link rel="preconnect" href="https://identitytoolkit.googleapis.com"><link rel="preconnect" href="' + (window.RSL_CONFIG.firebase.databaseURL || "").replace(/[^\w:/.-]/g, "") + '"><script src="vendor/firebase-app-compat.js"><\/script><script src="vendor/firebase-auth-compat.js"><\/script><script src="vendor/firebase-database-compat.js"><\/script>');</script>
 <script src="js/films.js"></script>
@@ -262,7 +261,6 @@ const ITEM_ICON = { bgm: "", voice_cast: "" };
 const EMO = { clap: "👏", laugh: "😂", wow: "😮", heart: "❤️" };
 const P = RSLBus.params, DEMO = RSLBus.isDemo(), store = RSLBus.store;
 const wordRe = RSLEngine.wordRe;
-$("#credit").textContent = window.RSL_CONFIG.credit || "";
 let link = null, V = null, flash = null, busy = false, endsAt = 0, lastKey = "", hardKey = "", pending = false, autoSent = {};
 const room = (P.get("r") || "").toUpperCase().trim();
 const JK = `rsl-join-${room}-${P.get("as") || ""}`;

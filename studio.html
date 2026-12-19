@@ -107,14 +107,13 @@
 <body class="scene">
 <canvas id="bgScene" aria-hidden="true"></canvas>
 <header>
-  <span class="brand"><span class="wordmark">Relay Story Live</span><small id="modName"></small></span>
+  <span class="brand"><a class="wordmark homeLogo" id="homeLogo" href="index.html" target="_top" title="처음 화면으로">Relay Story Live</a><small id="modName"></small></span>
   <span id="steps" style="display:flex"></span>
   <span class="sp"></span>
-  <span class="meta"><span id="count"></span><button class="hbtn" id="btnClass"></button><span class="code" id="codeTop"></span><span id="mode" class="badge"></span><a class="homeBtn" id="homeBtn" href="index.html">처음</a><button class="hbtn reset" id="btnResetTop">↺ 초기화</button><button class="hbtn" id="btnMenu">⚙ 메뉴</button></span>
+  <span class="meta"><span id="count"></span><button class="hbtn" id="btnClass"></button><span class="code" id="codeTop"></span><span id="mode" class="badge"></span><button class="hbtn" id="btnMenu">⚙ 메뉴</button></span>
 </header>
 <div id="dock" hidden></div>
 <main id="main">불러오는 중…</main>
-<div class="credit" id="credit"></div>
 <div class="demobar" id="demoBar" hidden></div>
 
 <script src="js/config.js"></script>
@@ -143,10 +142,9 @@ const KIND = P.get("m") === "trip" ? "trip" : "dub";
 const ST = RSLStudio, M = ST.MODS[KIND];
 let E = null, link = null, localVideo = "";
 document.title = `${M.name} · 교사 화면`;
-$("#credit").textContent = window.RSL_CONFIG.credit || "";
-$("#modName").textContent = `${M.periods} ${M.name}`;
-if (window.top !== window) $("#homeBtn").hidden = true;
-else $("#homeBtn").onclick = (e) => { if (!confirm("처음 화면으로 나갈까요?\n수업 내용은 저장돼 있어서 다시 들어오면 이어서 할 수 있어요.")) e.preventDefault(); };
+$("#modName").textContent = M.name;
+/* 로고를 누르면 처음 화면으로 (시연 화면 안에서는 시연 전체를 나가요) */
+$("#homeLogo").onclick = (e) => { if (!confirm(DEMO ? "처음 화면으로 나갈까요?\n시연 내용은 사라져요." : "처음 화면으로 나갈까요?\n수업 내용은 저장돼 있어서 다시 들어오면 이어서 할 수 있어요.")) e.preventDefault(); };
 $("#steps").innerHTML = M.phases.map(([p, n], i) => `<button class="step" data-p="${p}"><span class="n">${M.nums ? (M.nums[i] === "0" ? "" : M.nums[i]) : "0" + (i + 1)}</span>${n}</button>`).join("");
 /* 안내 줄 앞에 이 단계 시간(분) */
 const G = (line, say) => { const i = M.phases.findIndex((x) => x[0] === (E && E.S.phase)), m = M.mins && M.mins[i]; return TeacherUI.guide((m ? `<b>${M.nums[i]}단계 · ${m}분</b> · ` : "") + line, say); };
@@ -206,15 +204,16 @@ function download() {
 $("#btnMenu").onclick = (e) => TeacherUI.menu(e.currentTarget, [
   { label: "결과 내려받기 <span class='dim' style='font-size:13px'>학생 글·문장 수·자가평가</span>", fn: download },
   { label: "우리 반 영상관 <span class='dim' style='font-size:13px'>릴레이 영상 + 더빙</span>", fn: () => window.open(`watch.html?t=dub&r=${E.S.room}${DEMO ? "&demo=1" : ""}`, "_blank") },
-  { label: "누적 문장 수 <span class='dim' style='font-size:13px'>릴레이·더빙 4차시 한 표</span>", fn: () => RSLLedger.open() },
+  { label: "누적 문장 수 <span class='dim' style='font-size:13px'>릴레이·더빙 한 표</span>", fn: () => RSLLedger.open() },
   { seg: { label: `자신감 자가평가 (학생 디벗에 3문항 · 응답 ${Object.keys(E.S.check.ans).length}명)`, value: E.S.check.on ? E.S.check.when : "", options: [["", "끄기"], ["시작 전", "시작 전"], ["중간", "중간"], ["끝", "끝"]], fn: (v) => act({ action: "check", on: !!v, when: v }) } },
   { sep: true },
   { label: `${KIND === "dub" ? "장면" : "박람회"} 설정 바꾸기`, fn: () => act({ action: "phase", phase: "setup" }) },
+  { label: "↺ 초기화 <span class='dim' style='font-size:13px'>처음부터 · 새 수업</span>", fn: resetMenu },
 ]);
-$("#btnResetTop").onclick = () => TeacherUI.reset([
+function resetMenu() { TeacherUI.reset([
   { icon: "⏮", title: "처음부터 · 학생 그대로", sub: `${KIND === "dub" ? "빈칸 대사·카드·녹음 목록·투표" : "상품·거래·판매 기록"} 삭제 · 설정과 참여 학생 유지`, fn: () => { if (window.stopDub) try { stopDub(); } catch (e) {} act({ action: "reset", keep: true }); } },
   { icon: "", title: "새 수업 · 모두 지우기", sub: "학생도 다시 입장 · 설정은 유지", danger: true, fn: () => { if (window.stopDub) try { stopDub(); } catch (e) {} act({ action: "reset" }); } },
-]);
+]); }
 function studioNav() {
   const ph = M.phases.map((x) => x[0]), i = ph.indexOf(E.S.phase), pp = M.phases[i - 1], np = M.phases[i + 1];
   let next = np ? { label: np[1] + " ▶", fn: () => act({ action: "phase", phase: np[0] }) } : null;
@@ -267,7 +266,7 @@ const R = {
   setup() {
     const S = E.S, c = S.cfg, dub = KIND === "dub";
     const ex = c.exprs.map((x, i) => `<div class="exrow"><input data-ex="${i}" data-f="en" value="${esc(x.en)}" placeholder="English"><input data-ex="${i}" data-f="ko" value="${esc(x.ko)}" placeholder="우리말 뜻"></div>`).join("");
-    return `${TeacherUI.guide(dub ? "① 영화 고르기 → ② 학생이 QR로 입장 → 아래 <b>다음 ▶</b>" : "숫자 확인 → 아래 <b>다음 ▶</b> (자동 저장)", dub ? '"오늘은 영화 한 장면을 영어로 더빙해요. 빈칸 대사는 우리가 직접 만들어요. QR로 들어오세요."' : '"오늘은 모둠마다 여행사가 되어 여행 상품을 만들고, 판매원과 손님이 되어 흥정하고 사요. QR로 들어오세요."')}
+    return `${TeacherUI.guide(dub ? "① 영화 고르기 → ② 학생이 QR로 입장 → 아래 <b>다음 ▶</b>" : "숫자 확인 → 아래 <b>다음 ▶</b> (자동 저장)", dub ? undefined : '"오늘은 모둠마다 여행사가 되어 여행 상품을 만들고, 판매원과 손님이 되어 흥정하고 사요. QR로 들어오세요."')}
     <div class="row"><div class="card grow form">
       <h2>${dub ? "① 영화 고르기" : "박람회 규칙"}</h2>
       ${dub ? `<div class="scn">${RSL_FILMS.list.map((f) => `<button data-film="${f.id}" class="${f.id === c.preset ? "on" : ""}">${esc(f.titleKo)}<small>${f.dub.chars.map(esc).join(" · ")}</small></button>`).join("")}</div>
