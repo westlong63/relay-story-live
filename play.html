@@ -403,7 +403,7 @@ const CS = () => (V && V.clue ? CS0() : null); /* 지금 수업이 사건 구조
 function rTopic() {
   const T = V.topic, cs = CS();
   return `<div class="card"><div class="dim">오늘의 주제</div><h1>${esc(T.title)}</h1>${T.ko ? `<div style="font-weight:600;color:var(--blue);font-size:14px">${esc(T.ko)}</div>` : ""}
-    ${T.king ? `<div class="flow" style="margin:8px 0"><b>영화 '${esc(((window.RSL_FILMS && RSL_FILMS.get(T.film)) || { titleKo: "왕과 사는 남자" }).titleKo)}' 인물로 새 이야기</b></div>` : T.scene ? `<div class="flow" style="margin:8px 0"><b>장면에서 시작</b>${T.scene.kind === "novel" && T.scene.text ? `<div class="learn" style="margin-top:8px;white-space:pre-wrap;font-size:16px">${esc(T.scene.text)}</div>` : ""}</div><div class="dim">장면이 끝나는 순간</div>` : ""}
+    ${T.king ? `<div class="flow" style="margin:8px 0"><b>영화 '${esc(((window.RSL_FILMS && RSL_FILMS.get(T.film)) || (window.RSL_FILMS ? RSL_FILMS.cur() : { titleKo: "" })).titleKo)}' 인물로 새 이야기</b></div>` : T.scene ? `<div class="flow" style="margin:8px 0"><b>장면에서 시작</b>${T.scene.kind === "novel" && T.scene.text ? `<div class="learn" style="margin-top:8px;white-space:pre-wrap;font-size:16px">${esc(T.scene.text)}</div>` : ""}</div><div class="dim">장면이 끝나는 순간</div>` : ""}
     ${T.whatIf ? `<p style="font-size:21px;font-weight:700;color:var(--navy);margin-bottom:0">${esc(T.whatIf)}</p><p class="dim" style="font-size:14px;margin-top:2px">${esc(T.whatIfKo)}</p>` : ""}
     <p style="font-size:19px">${esc(T.seed)}</p>${T.seedKo ? `<p class="dim" style="font-size:14px">${esc(T.seedKo)}</p>` : ""}
     <div>등장인물: ${T.characters.map((c) => `<span class="chip">${esc(c)}</span>`).join("")} + 새 인물도 OK</div></div>
@@ -740,7 +740,7 @@ const MEMO = "rsl-memo";
 function waitRole() {
   const t = V.turn || {}, me = V.me.name;
   if (t.next === me) return `<div class="card wrole"><h2>다음 작가</h2><div class="dim">친구 글을 보며 이어 쓸 생각을 메모해요. 한국어도 괜찮아요.</div>
-    <textarea id="memo" rows="2" placeholder="예: Danjong finds a secret letter.">${esc(store.get(MEMO) || "")}</textarea></div>`;
+    <textarea id="memo" rows="2" placeholder="예: ${esc(((V.topic && V.topic.characters) || [])[0] || "Tony")} finds a secret letter.">${esc(store.get(MEMO) || "")}</textarea></div>`;
   const wait = (t.order || []).filter((o) => o.name !== t.writer && o.name !== t.next).map((o) => o.name), i = wait.indexOf(me);
   if (i < 0) return "";
   return i % 2 === 0
