@@ -255,8 +255,8 @@ const R = {
         <div class="card">${blanks.map((l) => { const prev = V.lines.filter((x) => x.i < l.i).slice(-1)[0];
           return `<div class="seg now"><div class="sn">토막 ${l.seg + 1}</div>${prev ? `<div class="other learn"><b>${esc(prev.ch)}:</b> ${esc(prev.text)}</div>` : ""}<label style="margin-top:4px;color:var(--ink)"><b>${esc(l.ch)}</b>의 대사${l.filled && !l.can ? ` · ${esc(l.by)}` : ""}</label>
             ${l.can ? `${(V.frames || []).length ? `<div class="frms">${V.frames.map((f) => `<button class="mini learn" data-frm="${l.i}" data-ft="${esc(f)}">${esc(f).replace(/___/g, "<u>&nbsp;&nbsp;&nbsp;&nbsp;</u>")}</button>`).join("")}</div>` : ""}<textarea class="learn" data-fill="${l.i}" maxlength="160" placeholder="문장 틀을 누르고 빈칸을 채워요">${esc(l.filled ? l.text : "")}</textarea><div class="gram" data-gf="${l.i}"></div><div class="msg" id="fm${l.i}"></div>` : `<div class="${l.filled ? "mine" : "other dim"} learn" style="font-size:18px">${l.filled ? esc(l.text) : `${esc(l.ch)} 역할 친구가 써요`}</div>`}</div>`; }).join("") || '<p class="dim">빈칸이 없어요. 대본을 연습해요.</p>'}</div>
-        <div class="card"><h2>더 웃기게! (모둠 비밀)</h2>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px"><div><div class="dim">감정 카드</div>${card("emo", c.emo, "감정 카드")}</div><div><div class="dim">미션 카드</div>${card("mis", c.mis, "미션 카드")}</div></div><div class="msg" id="cm"></div></div>
+        <div class="card"><h2>감정 카드 <span class="dim" style="font-size:14px">원하면</span></h2>
+          <div style="margin-top:6px">${card("emo", c.emo, "감정 카드")}</div><div class="msg" id="cm"></div></div>
         <button class="mini" id="reRole">역할 바꾸기</button>`;
     }
     let segs = "";
@@ -283,7 +283,7 @@ const R = {
         ${my ? `<div class="recbtns"><button class="${got ? "" : "primary"}" data-rec="${s}">${got ? "↺ 다시 녹음" : "● 녹음하기"}</button>${takes[s] ? `<button data-hear="${s}">▶ 들어보기</button>` : ""}</div>` : ""}
         ${mates ? `<div class="dim" style="font-size:13px;margin-top:4px">모둠 친구 녹음 ✓ ${mates}</div>` : ""}</div>`;
     }
-    const cd = V.cards || {}, cardLine = cd.emo || cd.mis ? `<div class="frame">우리 카드: ${cd.emo ? `${cd.emo.e} ${esc(cd.emo.ko)}` : ""} ${cd.mis ? `${cd.mis.e} ${esc(cd.mis.ko)}` : ""} <span class="dim">(비밀!)</span></div>` : "";
+    const cd = V.cards || {}, cardLine = cd.emo ? `<div class="frame">우리 감정: ${cd.emo.e} ${esc(cd.emo.ko)} <span class="learn">${esc(cd.emo.en)}</span></div>` : "";
     return `<div class="card"><h2>모둠 더빙 · ${esc(V.role)}</h2>${cardLine}
       <div class="wallet"><span>내 녹음</span><b>${done} / ${need}</b></div>
       <button class="mini" id="reRole">역할 바꾸기</button></div><div class="card">${segs || '<p class="dim">스크립트가 없어요. 선생님 화면을 봐 주세요.</p>'}</div>`;
@@ -292,13 +292,9 @@ const R = {
     const st = V.stage || { team: -1 };
     if (st.team < 0) return `${myLines(-1)}`;
     if (st.team === V.me.team) return `<div class="card" style="box-shadow:0 0 0 3px #ffd23f"><h2>우리 모둠 차례!</h2>${myLines(st.seg)}</div>`;
-    const g = V.myGuess || { emo: -1, mis: -1 }, ans = V.answer, has = V.has || {};
-    const grid = (k, L, pick, right) => `<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${L.map((x, i) => `<button class="opt ${ans ? (i === right ? "ok" : i === pick ? "no" : "") : pick === i ? "ok" : ""}" data-gs="${k}:${i}" style="margin:0;text-align:left;font-size:15px" ${ans ? "disabled" : ""}>${x.e} ${esc(x.ko)}</button>`).join("")}</div>`;
-    const res = (k, pick, right) => (ans && right >= 0 ? `<span class="st ${pick === right ? "yes" : "no"}">${pick === right ? "맞혔어요!" : "아쉬워요"}</span>` : "");
-    return `<div class="card" style="text-align:center"><h2>지금 감상: ${esc(st.teamName)}</h2><div class="wallet"><span>내 맞히기 점수</span><b>${V.score || 0}</b></div></div>
-      ${!has.emo && !has.mis ? '<div class="card"><p class="dim" style="margin:0">카드 없음</p></div>' : ""}
-      ${has.emo ? `<div class="card"><h2>감정 ${res("emo", g.emo, ans && ans.emo)}</h2>${grid("emo", V.emoOpts, g.emo, ans && ans.emo)}</div>` : ""}
-      ${has.mis ? `<div class="card"><h2>미션 ${res("mis", g.mis, ans && ans.mis)}</h2>${grid("mis", V.misOpts, g.mis, ans && ans.mis)}</div>` : ""}<div class="msg" id="gm"></div>`;
+    const L = V.feelOpts || [], my = V.myFeel == null ? -1 : V.myFeel, ec = V.stageCard;
+    return `<div class="card" style="text-align:center"><h2>지금 감상: ${esc(st.teamName)}</h2>${ec ? `<div style="font-size:20px">감정 카드 ${ec.e} ${esc(ec.ko)} <span class="learn">${esc(ec.en)}</span></div>` : ""}</div>
+      <div class="card"><h2>감정이 잘 살아 있었나요?</h2><div style="display:grid;gap:8px">${L.map((x, i) => `<button class="opt ${my === i ? "ok" : ""}" data-feel="${i}" style="margin:0;font-size:18px">${x.e} ${esc(x.ko)}</button>`).join("")}</div><div class="msg" id="gm"></div></div>`;
   },
   compare() {
     const m = V.myMatch || {}, real = V.real || [];
@@ -682,7 +678,7 @@ function bind() {
     t.value = b.dataset.ft; t.dispatchEvent(new Event("input")); t.focus(); const i = t.value.indexOf("___"); if (i >= 0) t.setSelectionRange(i, i + 3);
   }));
   document.querySelectorAll("[data-draw]").forEach((b) => (b.onclick = () => send("draw", { kind: b.dataset.draw }, "#cm")));
-  document.querySelectorAll("[data-gs]").forEach((b) => (b.onclick = () => { const [k, i] = b.dataset.gs.split(":"); send("guess", { [k]: +i }, "#gm"); }));
+  document.querySelectorAll("[data-feel]").forEach((b) => (b.onclick = () => send("feel", { v: +b.dataset.feel }, "#gm")));
   document.querySelectorAll("[data-av]").forEach((b) => (b.onclick = () => { const [cat, t] = b.dataset.av.split(":"); send("av", { cat, team: +t }, "#avm"); }));
   document.querySelectorAll("[data-jl]").forEach((b) => (b.onclick = () => { const el = $("#jLines"); el.value = (el.value.trim() ? el.value.replace(/\s+$/, "") + "\n" : "") + b.dataset.jl; el.dispatchEvent(new Event("input")); }));
   if ($("#jLines")) $("#jLines").oninput = () => { const n = reflectN(); $("#jHint").textContent = n ? `줄 수: ${n}` : ""; if (!$("#jN").dataset.touched) $("#jN").value = n || ""; };

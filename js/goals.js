@@ -7,7 +7,7 @@
       script: "영어 대본을 읽고 내 역할을 정할 수 있어요",
       write: "핵심 표현으로 빈칸 대사를 만들 수 있어요",
       record: "감정을 살려 영어 대사를 말할 수 있어요",
-      stage: "친구들의 더빙을 보고 감정과 미션을 맞힐 수 있어요",
+      stage: "친구들의 더빙에서 감정이 잘 살아 있는지 찾을 수 있어요",
       awards: "친구들의 잘한 점을 찾아 칭찬할 수 있어요",
     },
     relay: {
@@ -19,7 +19,7 @@
     },
   };
   const N = {
-    dub: { watch: "장면 보기", words: "핵심 표현", script: "대본 받기", write: "대사 만들기", record: "모둠 더빙", stage: "감상·맞히기", awards: "시상" },
+    dub: { watch: "장면 보기", words: "핵심 표현", script: "대본 받기", write: "대사 만들기", record: "모둠 더빙", stage: "감상", awards: "시상" },
     relay: { topic: "장면 보기", words: "단어 게임", write: "이어 쓰기", video: "AI 영상", watch: "감상·칭찬" },
   };
   g.RSLGoal = {

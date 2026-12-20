@@ -311,9 +311,9 @@ const R = {
   },
   awards() {
     const S = E.S, n = Object.keys(S.av).length, all = Object.keys(S.players).length, tn = (id) => S.teams[id];
-    if (!S.shown) return `${G("디벗에서 부문별 투표 (우리 모둠 빼고) → 아래 <b>결과 발표</b>", '"연기상, 웃음상, 대사상에 한 모둠씩 투표해요. 명탐정상은 감정·미션을 가장 많이 맞힌 모둠이에요."')}
+    if (!S.shown) return `${G("디벗에서 부문별 투표 (우리 모둠 빼고) → 아래 <b>결과 발표</b>", '"연기상, 웃음상, 대사상에 한 모둠씩 투표해요."')}
       <div class="row"><div class="card grow" style="text-align:center"><div style="font-size:22px">투표 중</div><div class="timer">${n}<span style="font-size:30px"> / ${all}</span></div></div>
-      <div class="card grow">${ST.AWARDS.map(([k, e, ko]) => `<div style="font-size:24px;padding:6px 0">${e} <b>${ko}</b></div>`).join("")}<div style="font-size:24px;padding:6px 0"><b>명탐정상</b> <span class="dim" style="font-size:16px">맞히기 점수</span></div></div></div>`;
+      <div class="card grow">${ST.AWARDS.map(([k, e, ko]) => `<div style="font-size:24px;padding:6px 0">${e} <b>${ko}</b></div>`).join("")}</div></div>`;
     const rs = E.awardResults();
     return `${G("부문별 시상 → 박수 → ⚙ 메뉴에서 결과 내려받기", '"모든 모둠이 칭찬 하나씩 받아요. 수고했어요!"')}
     <div class="grid">${rs.map((r) => `<div class="card ${r.k === "act" ? "navy" : ""}" style="text-align:center"><div style="font-size:54px">${r.e}</div><div style="font-size:22px;font-weight:800">${r.ko}</div>
@@ -323,8 +323,8 @@ const R = {
   },
   write() {
     const S = E.S, L = E.scriptLines(), blanks = L.filter((l) => l.blank);
-    const cardTag = (t) => { const c = E.cardOf(t.id); return `<div style="margin:4px 0 6px">${c.emo ? '<span class="pill">감정 카드 ✓</span>' : ""}${c.mis ? '<span class="pill">미션 카드 ✓</span>' : ""}</div>`; };
-    return `${G("핵심 표현으로 빈칸 대사 만들기 · 감정·미션 카드는 모둠 비밀", '"빈칸에 들어갈 대사를 오늘 표현으로 만들어요. 감정 카드나 미션 카드를 뽑으면 더 웃겨져요. 카드는 다른 모둠에게 비밀이에요."')}
+    const cardTag = (t) => { const c = E.cardOf(t.id); return c.emo ? `<div style="margin:4px 0 6px"><span class="pill">감정 ${c.emo.e} ${esc(c.emo.ko)}</span></div>` : ""; };
+    return `${G("핵심 표현으로 빈칸 대사 만들기 · 원하면 감정 카드 뽑기", '"빈칸에 들어갈 대사를 오늘 표현으로 만들어요. 감정 카드를 뽑으면 그 감정을 살려서 더빙해요."')}
     <div class="card" style="padding:10px 16px"><span class="dim">핵심 표현</span> ${S.cfg.exprs.map((x) => `<span class="pill learn">${esc(x.en)}</span>`).join("")}</div>
     <h2 style="margin-top:16px">모둠 대본</h2>
     ${teamsHtml((t) => {
@@ -336,21 +336,21 @@ const R = {
   },
   record() {
     const S = E.S;
-    return `${G("모둠이 함께 장면에 맞춰 녹음 · 카드가 있으면 그 감정·미션대로", '"디벗에서 토막을 골라 내 대사를 녹음해요. 3초 뒤 장면이 소리 없이 나와요. 다시 녹음해도 괜찮아요."')}
+    return `${G("모둠이 함께 장면에 맞춰 녹음 · 감정을 살려서", '"디벗에서 토막을 골라 내 대사를 녹음해요. 3초 뒤 장면이 소리 없이 나와요. 다시 녹음해도 괜찮아요."')}
     ${teamsHtml((t) => voiceTable(t))}`;
   },
   stage() {
     const S = E.S, st = S.stage, t = S.teams[st.team], sc = t ? E.teamScript(t.id) : {};
     const nv = t ? E.voiceCount(t.id) : 0, playing = dub && dub.team === st.team;
-    const c = t ? E.cardOf(t.id) : null, gt = t ? E.guessTally(t.id) : null, rv = t && S.revealed[t.id], others = t ? Object.values(S.players).filter((p) => p.team !== t.id).length : 0;
-    const guessBox = t ? `<div class="card" style="margin-top:12px;display:flex;gap:18px;align-items:center;flex-wrap:wrap"><div><div class="dim">감정·미션 맞히기</div><div style="font-size:22px">디벗에서 고른 사람 <b>${gt.n}</b> / ${others}</div></div>
-      ${!c.emo && !c.mis ? '<span class="dim">이 모둠은 카드를 뽑지 않았어요</span>' : rv ? `<div style="font-size:26px;font-weight:800">${c.emo ? `${c.emo.e} ${esc(c.emo.ko)} <span class="dim" style="font-size:16px">맞힘 ${gt.emo}</span>` : ""}　${c.mis ? `${c.mis.e} ${esc(c.mis.ko)} <span class="dim" style="font-size:16px">맞힘 ${gt.mis}</span>` : ""}</div>` : '<button class="primary" id="reveal">카드 공개</button>'}</div>` : "";
-    return `${G("모둠 고르기 → <b>▶ 더빙 틀기</b> → 디벗에서 감정·미션 맞히기 → 카드 공개", '"한 모둠씩 더빙을 감상해요. 어떤 감정, 어떤 미션이었는지 디벗에서 맞혀 봐요."')}
+    const c = t ? E.cardOf(t.id) : null, ft = t ? E.feelTally(t.id) : null, others = t ? Object.values(S.players).filter((p) => p.team !== t.id).length : 0;
+    const feelBox = t ? `<div class="card" style="margin-top:12px;display:flex;gap:22px;align-items:center;flex-wrap:wrap"><div><div class="dim">감정 체크${c.emo ? ` · 감정 카드 ${c.emo.e} ${esc(c.emo.ko)}` : ""}</div><div style="font-size:22px">디벗에서 고른 사람 <b>${ft.n}</b> / ${others}</div></div>
+      <div style="font-size:28px;font-weight:800">${ST.FEEL.map((x, i) => `<span style="margin-right:18px">${x.e} ${ft.c[i]}</span>`).join("")}</div></div>` : "";
+    return `${G("모둠 고르기 → <b>▶ 더빙 틀기</b> → 디벗에서 감정 체크", '"한 모둠씩 더빙을 감상해요. 감정이 잘 살아 있었는지 디벗에서 골라요."')}
     <div class="ctrl">${E.activeTeams().map((x) => `<button class="tbtn ${x.id === st.team ? "on" : ""}" style="--c:${x.color}" data-team="${x.id}">${esc(x.name)}${E.voiceCount(x.id) ? ` <span class="dim" style="font-size:13px">${E.voiceCount(x.id)}</span>` : ""}</button>`).join("")}</div>
     ${t ? `<div class="ctrl">${playing ? '<button class="primary" id="stopDub">■ 멈추기</button>' : nv ? `<button class="primary" data-play="${t.id}">▶ 녹음한 더빙으로 틀기 <span style="font-size:14px">(녹음 ${nv}개)</span></button>` : '<span class="dim">녹음 없음 · 직접 더빙</span>'}<span class="dim" id="dubMsg">${esc(dubMsg)}</span></div>` : ""}
         ${t ? `<div class="prompter"><div class="h">${esc(t.name)} · 토막 ${st.seg + 1} / ${S.cfg.segs}</div>${S.cfg.chars.map((ch) => (sc[st.seg] || {})[ch] ? `<div class="l learn"><b>${esc(ch)}</b>${esc(sc[st.seg][ch])}</div>` : "").join("") || '<div class="l" style="color:#9fc4ff">이 토막은 대사가 없어요 (몸짓만!)</div>'}</div>
       <div class="ctrl"><button data-seg="-1">◀ 이전 토막</button><button class="primary" data-seg="1">다음 토막 ▶</button></div>` : ""}
-    ${guessBox}`;
+    ${feelBox}`;
   },
   compare() {
     const S = E.S, real = E.realLines(), ms = Object.entries(S.matches);
@@ -614,7 +614,6 @@ function bind() {
   document.querySelectorAll("img[data-thumb]").forEach((im) => { const mark = () => { if (im.naturalWidth && im.naturalWidth <= 120) im.insertAdjacentHTML("afterend", '<span class="gone">영상을 찾을 수 없어요</span>'); }; if (im.complete) mark(); else im.onload = mark; });
   document.querySelectorAll("[data-play]").forEach((b) => (b.onclick = () => playDub(+b.dataset.play)));
   if ($("#stopDub")) $("#stopDub").onclick = () => { stopDub(); render(); };
-  if ($("#reveal")) $("#reveal").onclick = () => act({ action: "reveal" });
   document.querySelectorAll("[data-hear]").forEach((b) => (b.onclick = () => { const [t, s, ...ch] = b.dataset.hear.split(":"); hear(+t, +s, ch.join(":")); }));
   if ($("#f_file")) $("#f_file").onchange = (e) => { const f = e.target.files[0]; if (f) { localVideo = URL.createObjectURL(f); e.target.blur(); render(); $("#saved").textContent = `영상 파일을 열었어요: ${f.name}`; } };
   document.querySelectorAll("[data-link]").forEach((b) => (b.onclick = () => {

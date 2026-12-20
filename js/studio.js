@@ -1,6 +1,6 @@
 /* Relay Story Live · 1~2차시 더빙 모듈 엔진 (교사 화면 브라우저 안에서 돌아감)
    더빙 스튜디오(dub, 한 차시 45분 · 차시마다 새 장면): 장면 준비 → ①장면 보기 → ②핵심 표현 → ③대본 받기(빈칸 2~3줄)
-     → ④대사 만들기(감정·미션 카드) → ⑤모둠 더빙 → ⑥감상·맞히기 → ⑥시상 → ⑦성찰일지(오늘 말한 문장·개수)
+     → ④대사 만들기(감정 카드) → ⑤모둠 더빙 → ⑥감상(감정 체크) → ⑥시상 → ⑦성찰일지(오늘 말한 문장·개수)
    여행 박람회(trip): 준비 → 표현 → 상품 만들기 → 여행 박람회(판매원·손님, 2라운드) → 결과 → 성찰일지
    릴레이 소설(js/engine.js)과 같은 연결 모듈(js/bus.js)을 씁니다. 학생 디벗은 행동만 보내고 자기 화면 정보만 받아요. */
 (function (global) {
@@ -15,7 +15,7 @@
   const MODS = {
     dub: {
       name: "더빙 스튜디오", en: "Dub Studio", periods: "1·3차시",
-      phases: [["setup", "장면 준비"], ["watch", "장면 보기"], ["words", "핵심 표현"], ["script", "대본 받기"], ["write", "대사 만들기"], ["record", "모둠 더빙"], ["stage", "감상·맞히기"], ["awards", "칭찬"]], /* 성찰일지는 활동지로 (2026-12-08, 서경) */
+      phases: [["setup", "장면 준비"], ["watch", "장면 보기"], ["words", "핵심 표현"], ["script", "대본 받기"], ["write", "대사 만들기"], ["record", "모둠 더빙"], ["stage", "감상"], ["awards", "칭찬"]], /* 성찰일지는 활동지로 (2026-12-08, 서경) */
       nums: ["0", "1", "2", "3", "4", "5", "6", "6"], mins: [0, 4, 7, 5, 8, 12, 6, 6],
     },
     trip: {
@@ -39,16 +39,14 @@
     /* 빈칸 대사용 문장 틀: 눌러서 넣고 ___ 만 바꿔요 */
     frames: ["I'm not afraid of ___.", "Leave ___ alone.", "I will protect ___.", "How dare you ___!", "You are not ___ anymore.", "We will ___."],
   };
-  /* 대사 만들기에서 모둠이 뽑는 카드. 감상할 때 다른 모둠이 맞혀요 */
+  /* 대사 만들기에서 모둠이 뽑는 감정 카드 (원하면). 감상할 때 다른 모둠이 그 감정이 잘 살았는지 체크해요 (2026-12-20: 맞히기·미션 카드 삭제) */
   const EMO = [
     { e: "😡", ko: "화난", en: "angry" }, { e: "😭", ko: "슬픈", en: "sad" }, { e: "🤩", ko: "신난", en: "excited" }, { e: "😱", ko: "겁먹은", en: "scared" },
     { e: "😴", ko: "졸린", en: "sleepy" }, { e: "😍", ko: "사랑에 빠진", en: "in love" }, { e: "😳", ko: "부끄러운", en: "shy" }, { e: "😎", ko: "잘난 척하는", en: "proud" },
   ];
-  const MISSION = [
-    { e: "🤖", ko: "로봇처럼" }, { e: "🎤", ko: "노래하듯" }, { e: "🤫", ko: "속삭이듯" }, { e: "📺", ko: "뉴스 앵커처럼" },
-    { e: "🐢", ko: "아주 느리게" }, { e: "👵", ko: "할머니·할아버지처럼" }, { e: "🍗", ko: "대사에 chicken 넣기" }, { e: "❓", ko: "빈칸 대사를 질문으로" },
-  ];
-  const DUB_STEPS = [150, 350, 600]; /* 🎁 찬스 카드: 단어 달리기 점수가 넘을 때마다 1장 (대사 카드 다시 뽑기 한 번 더) */
+  /* 감상 때 감정 체크: 감정이 잘 살아 있었나요? */
+  const FEEL = [{ e: "🤩", ko: "실감 나요" }, { e: "🙂", ko: "좋아요" }, { e: "😐", ko: "조금 더" }];
+  const DUB_STEPS = [150, 350, 600]; /* 🎁 찬스 카드: 단어 달리기 점수가 넘을 때마다 1장 (감정 카드 다시 뽑기 한 번 더) */
   const AWARDS = [["act", "🎭", "연기상"], ["fun", "😂", "웃음상"], ["line", "✍️", "대사상"]];
   const BLANK = /_{3,}/;
   /* 영어 문장 세기: 마침표·물음표·느낌표로 나눠요. 영어 글자가 있는 것만 */
@@ -93,7 +91,7 @@
       teams: TEAM_NAMES.map((n, i) => ({ id: i, name: n, color: TEAM_COLORS[i] })),
       players: {}, wordIndex: 0, quiz: {}, journal: {}, check: { on: false, when: "", ans: {} },
     };
-    if (kind === "dub") Object.assign(S, { roles: {}, scripts: {}, stage: { team: -1, seg: 0 }, votes: {}, best: {}, matches: {}, predict: {}, voices: {}, fills: {}, cards: {}, guess: {}, revealed: {}, av: {}, shown: false });
+    if (kind === "dub") Object.assign(S, { roles: {}, scripts: {}, stage: { team: -1, seg: 0 }, votes: {}, best: {}, matches: {}, predict: {}, voices: {}, fills: {}, cards: {}, feel: {}, av: {}, shown: false });
     else Object.assign(S, { prods: {}, role: {}, round: 0, endsAt: 0, running: false, visits: {}, offers: [], bought: {}, sales: {}, reasons: {} });
     return S;
   }
@@ -110,7 +108,7 @@
       if (kind === "trip" && TB) TB.upgrade(this.S.cfg.board, this.S.prods);
       if (kind === "dub" && !this.S.predict) this.S.predict = {};
       if (kind === "dub" && !this.S.voices) this.S.voices = {};
-      if (kind === "dub") for (const k of ["fills", "cards", "guess", "revealed", "av"]) if (!this.S[k]) this.S[k] = {};
+      if (kind === "dub") for (const k of ["fills", "cards", "feel", "av"]) if (!this.S[k]) this.S[k] = {};
       this.vbuf = {};
     }
     bump() { this.S.v++; }
@@ -140,7 +138,6 @@
           break;
         case "role": if (S.players[b.pid]) S.role[b.pid] = b.role === "seller" ? "seller" : "buyer"; break;
         case "kick": delete S.players[b.pid]; break;
-        case "reveal": if (S.stage.team >= 0) S.revealed[S.stage.team] = b.on !== false; break; /* 감상: 지금 모둠의 카드 공개 */
         case "show": S.shown = b.on !== false; break; /* 시상: 결과 발표 */
         /* 초기화. keep: 참여 학생은 그대로. gen이 바뀌면 디벗에 남은 초안도 새로 시작해요 */
         case "reset": {
@@ -260,11 +257,11 @@
       const st = DUB_STEPS, e = (((this.S.run || {})[p.id]) || {}).earned || 0, got = st.filter((x) => e >= x).length, used = ((this.S.chUsed || {})[p.id]) || 0;
       return { got, used, have: Math.max(0, got - used), steps: st, earned: e };
     }
-    /* 감정·미션 카드: 모둠마다 한 장씩, 다시 뽑기는 한 번 (🎁 찬스 카드가 있으면 한 번 더) */
+    /* 감정 카드: 모둠마다 한 장, 다시 뽑기는 한 번 (🎁 찬스 카드가 있으면 한 번 더) */
     a_draw(p, b) {
-      const S = this.S, k = b.kind === "mis" ? "mis" : "emo", L = k === "mis" ? MISSION : EMO;
+      const S = this.S, k = "emo", L = EMO;
       if (!["script", "write", "record"].includes(S.phase)) return { ok: false, msg: "카드는 대사 만들기 때 뽑아요" };
-      const c = (S.cards[p.team] = S.cards[p.team] || { emo: -1, mis: -1, re: {} });
+      const c = (S.cards[p.team] = S.cards[p.team] || { emo: -1, re: {} });
       let chance = false;
       if (c[k] >= 0 && (c.re[k] || 0) >= 1) {
         if (this.chanceInfo(p).have < 1) return { ok: false, msg: "다시 뽑기는 한 번만 돼요" };
@@ -283,30 +280,18 @@
       return this.activeTeams().map((t) => { const ms = this.members(t.id), sum = ms.reduce((a, m) => a + ((R[m.id] || {}).earned || 0), 0); return { id: t.id, name: t.name, color: t.color, avg: ms.length ? Math.round(sum / ms.length) : 0 }; })
         .sort((a, b) => b.avg - a.avg);
     }
-    cardOf(team) { const c = this.S.cards[team] || {}; return { emo: c.emo >= 0 ? EMO[c.emo] : null, mis: c.mis >= 0 ? MISSION[c.mis] : null, ei: c.emo >= 0 ? c.emo : -1, mi: c.mis >= 0 ? c.mis : -1 }; }
-    /* 감상: 무대에 오른 모둠의 감정·미션 맞히기 (공개 전까지 바꿀 수 있어요) */
-    a_guess(p, b) {
-      const S = this.S, t = S.stage.team;
-      if (S.phase !== "stage" || t < 0) return { ok: false, msg: "지금은 맞히기 시간이 아니에요" };
+    cardOf(team) { const c = this.S.cards[team] || {}; return { emo: c.emo >= 0 ? EMO[c.emo] : null, ei: c.emo >= 0 ? c.emo : -1 }; }
+    /* 감상: 무대에 오른 모둠의 감정이 잘 살아 있었는지 체크 (다른 모둠만, 바꿀 수 있어요) */
+    a_feel(p, b) {
+      const S = this.S, t = S.stage.team, v = +b.v;
+      if (S.phase !== "stage" || t < 0) return { ok: false, msg: "지금은 감상 시간이 아니에요" };
       if (t === p.team) return { ok: false, msg: "우리 모둠 차례예요" };
-      if (S.revealed[t]) return { ok: false, msg: "이미 공개됐어요" };
-      const g = ((S.guess[p.id] = S.guess[p.id] || {})[t] = S.guess[p.id][t] || { emo: -1, mis: -1 });
-      if (b.emo != null) g.emo = Math.max(-1, Math.min(EMO.length - 1, +b.emo));
-      if (b.mis != null) g.mis = Math.max(-1, Math.min(MISSION.length - 1, +b.mis));
-      return { ok: true };
+      if (!(v >= 0 && v < FEEL.length)) return { ok: false };
+      (S.feel[p.id] = S.feel[p.id] || {})[t] = v; return { ok: true };
     }
-    /* 맞힌 개수: 공개된 모둠만, 감정 1점 + 미션 1점 */
-    guessScore(pid) {
-      let n = 0;
-      for (const [t, g] of Object.entries(this.S.guess[pid] || {})) {
-        if (!this.S.revealed[t]) continue; const c = this.cardOf(+t);
-        if (c.ei >= 0 && g.emo === c.ei) n++; if (c.mi >= 0 && g.mis === c.mi) n++;
-      }
-      return n;
-    }
-    guessTally(team) {
-      const c = this.cardOf(team), out = { n: 0, emo: 0, mis: 0 };
-      for (const [pid, gs] of Object.entries(this.S.guess)) { const g = gs[team]; if (!g || !this.S.players[pid]) continue; out.n++; if (c.ei >= 0 && g.emo === c.ei) out.emo++; if (c.mi >= 0 && g.mis === c.mi) out.mis++; }
+    feelTally(team) {
+      const out = { n: 0, c: FEEL.map(() => 0) };
+      for (const [pid, fs] of Object.entries(this.S.feel || {})) { const v = fs[team]; if (v == null || !this.S.players[pid]) continue; out.n++; out.c[v]++; }
       return out;
     }
     /* 시상: 부문마다 다른 모둠 하나에 투표 */
@@ -317,7 +302,7 @@
       if (t === p.team || !S.teams[t] || !this.members(t).length) return { ok: false, msg: "우리 모둠 말고 다른 모둠에 투표해요" };
       (S.av[p.id] = S.av[p.id] || {})[cat] = t; return { ok: true };
     }
-    /* 부문별 결과: 투표 3개 + 🕵️ 명탐정상(감정·미션을 가장 많이 맞힌 모둠, 한 사람 평균) */
+    /* 부문별 결과: 투표 3개 + 🏃 단어왕 */
     awardResults() {
       const S = this.S, teams = this.activeTeams(), out = [];
       for (const [k, e, ko] of AWARDS) {
@@ -326,9 +311,6 @@
         out.push({ k, e, ko, by: "투표", win: max ? teams.filter((t) => n[t.id] === max).map((t) => t.id) : [], score: max, unit: "표" });
       }
       if (this.kind === "dub") { const rr = this.runRank(), top = rr.length ? rr[0].avg : 0; out.push({ k: "word", e: "🏃", ko: "단어왕", by: "단어 달리기", win: top ? rr.filter((r) => r.avg === top).map((r) => r.id) : [], score: top, unit: "점(1인 평균)" }); }
-      const sc = {}; for (const t of teams) { const ms = this.members(t.id); sc[t.id] = ms.length ? Math.round((10 * ms.reduce((a, m) => a + this.guessScore(m.id), 0)) / ms.length) / 10 : 0; }
-      const mx = Math.max(0, ...Object.values(sc));
-      out.push({ k: "eye", e: "🕵️", ko: "명탐정상", by: "맞히기", win: mx ? teams.filter((t) => sc[t.id] === mx).map((t) => t.id) : [], score: mx, unit: "점(1인 평균)" });
       return out;
     }
     /* Obj 2-2: 학생이 오늘 앱에서 만든 영어 문장 (빈칸 대사 + 녹음한 대사, 같은 문장은 한 번) */
@@ -485,7 +467,7 @@
         v.chars = S.cfg.chars; v.segs = S.cfg.segs; v.frames = S.cfg.frames || []; v.role = S.roles[pid] || ""; v.script = this.teamScript(p.team); v.given = !!this.given();
         v.takenBy = {}; for (const m of this.members(p.team)) if (S.roles[m.id]) (v.takenBy[S.roles[m.id]] = v.takenBy[S.roles[m.id]] || []).push(m.name);
         if (this.given()) v.lines = this.teamLines(p.team).map((l) => ({ i: l.i, seg: l.seg, ch: l.ch, text: l.text, blank: l.blank, filled: !!l.filled, by: l.by || "", can: l.blank && this.canFill(p, l) }));
-        if (["script", "write", "record", "stage", "awards", "reflect"].includes(S.phase)) { const c = this.cardOf(p.team); v.cards = { emo: c.emo, mis: c.mis, re: (S.cards[p.team] || {}).re || {} }; }
+        if (["script", "write", "record", "stage", "awards", "reflect"].includes(S.phase)) { const c = this.cardOf(p.team); v.cards = { emo: c.emo, re: (S.cards[p.team] || {}).re || {} }; }
         if (["script", "write", "record", "stage"].includes(S.phase)) {
           v.video = { url: S.cfg.url || "", start: +S.cfg.start || 0, end: +S.cfg.end || 0, segs: S.cfg.segs, dur: +S.cfg.dur || 0 };
           v.voices = {}; for (const [sg, row] of Object.entries(S.voices[p.team] || {})) for (const [c, m] of Object.entries(row)) (v.voices[sg] = v.voices[sg] || {})[c] = { by: m.by, dur: m.dur, at: m.at };
@@ -493,12 +475,9 @@
         if (S.phase === "stage") {
           v.stage = { team: S.stage.team, seg: S.stage.seg, teamName: S.teams[S.stage.team] ? S.teams[S.stage.team].name : "" };
           if (S.stage.team >= 0 && S.stage.team !== p.team) {
-            const c = this.cardOf(S.stage.team);
-            v.emoOpts = EMO; v.misOpts = MISSION; v.has = { emo: c.ei >= 0, mis: c.mi >= 0 };
-            v.myGuess = (S.guess[pid] || {})[S.stage.team] || { emo: -1, mis: -1 };
-            if (S.revealed[S.stage.team]) v.answer = { emo: c.ei, mis: c.mi };
+            v.feelOpts = FEEL; v.stageCard = this.cardOf(S.stage.team).emo;
+            const f = (S.feel[pid] || {})[S.stage.team]; v.myFeel = f == null ? -1 : f;
           }
-          v.score = this.guessScore(pid);
         }
         if (S.phase === "awards") {
           v.awards = AWARDS.map(([k, e, ko]) => ({ k, e, ko })); v.shown = !!S.shown; v.myAv = S.av[pid] || {};
@@ -550,8 +529,8 @@
         add("[부문별 시상]"); add("상", "받은 모둠", "점수");
         for (const r of this.awardResults()) add(r.e + " " + r.ko, r.win.map(tn).join(", "), r.score ? `${r.score}${r.unit}` : "");
         add();
-        add("[감정·미션 카드와 맞히기]"); add("모둠", "감정 카드", "미션 카드", "맞힌 사람 수", "감정 맞힘", "미션 맞힘");
-        for (const t of this.activeTeams()) { const c = this.cardOf(t.id), g = this.guessTally(t.id); add(t.name, c.emo ? c.emo.ko : "", c.mis ? c.mis.ko : "", g.n, g.emo, g.mis); }
+        add("[감정 카드와 감정 체크]"); add("모둠", "감정 카드", "체크한 사람 수", ...FEEL.map((x) => x.e + " " + x.ko));
+        for (const t of this.activeTeams()) { const c = this.cardOf(t.id), g = this.feelTally(t.id); add(t.name, c.emo ? c.emo.ko : "", g.n, ...g.c); }
         add();
         add("[모둠 대본]"); add("모둠", "토막", "인물", "대사", "빈칸이었나", "쓴 학생");
         for (const t of this.activeTeams()) { if (this.given()) for (const l of this.teamLines(t.id)) add(t.name, l.seg + 1, l.ch, l.text, l.blank ? "O" : "", l.by || ""); else for (const l of this.scriptOf(t.id)) add(t.name, l.seg + 1, l.ch, l.text, "", ""); }
@@ -584,7 +563,7 @@
       return "﻿" + rows.join("\r\n");
     }
   }
-  Studio.parseScript = parseScript; Studio.MODS = MODS; Studio.DUB_CFG = DUB_CFG; Studio.TRIP_CFG = TRIP_CFG; Studio.CHECK_ITEMS = CHECK_ITEMS; Studio.TRIP_Q = TRIP_Q; Studio.EMO = EMO; Studio.MISSION = MISSION; Studio.AWARDS = AWARDS; Studio.sents = sents;
+  Studio.parseScript = parseScript; Studio.MODS = MODS; Studio.DUB_CFG = DUB_CFG; Studio.TRIP_CFG = TRIP_CFG; Studio.CHECK_ITEMS = CHECK_ITEMS; Studio.TRIP_Q = TRIP_Q; Studio.EMO = EMO; Studio.FEEL = FEEL; Studio.AWARDS = AWARDS; Studio.sents = sents;
   /* 유튜브 주소 → 소리 끈 채로 넣을 수 있는 주소 */
   Studio.ytEmbed = (url, start, end, mute) => {
     const m = String(url || "").match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/);
