@@ -546,7 +546,7 @@ window.RSL_CONTENT = (function () {
     /* 라운드 위치별 안내 */
     flow: {
       first: { title: "1화: 이야기를 시작해요", tips: ["누가 나오나요? Mina, Jun, 새 인물", "어디에 있나요? 언제인가요?", "무슨 일이 시작되나요?"] },
-      middle: { title: "이어 쓰기: 사건을 키워요", tips: ["앞 친구의 마지막 문장을 다시 읽어요", "Twist 카드나 갈림길 선택을 넣어요", "대사를 한두 줄 넣으면 영상이 살아나요"] },
+      middle: { title: "이어 쓰기: 사건을 키워요", tips: ["앞 친구의 마지막 문장을 다시 읽어요", "대사를 한두 줄 넣으면 영상이 살아나요"] },
       last: { title: "마지막 화: 이야기를 끝내요", tips: ["문제를 어떻게 해결하나요?", "등장인물은 어떤 기분인가요?", "Finally, In the end로 끝내 봐요"] },
     },
     /* 표현 (영어|뜻). ___ 는 직접 채우는 칸 */
@@ -556,7 +556,6 @@ window.RSL_CONTENT = (function () {
       { group: "기분을 말할 때", items: X("Mina felt so ___. =미나는 너무 ___했다.|Jun was so scared that he couldn't move. =준은 너무 무서워서 움직일 수 없었다.|They were surprised. =그들은 깜짝 놀랐다.|Mina smiled. =미나는 미소 지었다.|Jun started to cry. =준은 울기 시작했다.") },
       { group: "대사", items: X("What is that? =저게 뭐야?|Let's go together! =같이 가자!|Don't worry. =걱정 마.|Are you okay? =괜찮아?|I have an idea! =좋은 생각이 있어!|Wait for me! =나 기다려!|Help! =도와줘!|I can't believe it! =믿을 수 없어!|Look at this! =이것 좀 봐!|Be careful! =조심해!|Thank you so much. =정말 고마워.|Who are you? =너는 누구야?") },
       { group: "끝낼 때", items: X("Finally, =마침내,|In the end, =결국,|They became best friends. =그들은 단짝이 되었다.|It was the best day ever. =최고의 날이었다.|But the story is not over... =하지만 이야기는 아직 끝나지 않았다...") },
-      { group: "갈림길 질문", items: X("What should ___ do? =___는 어떻게 해야 할까?|Where should they go? =그들은 어디로 가야 할까?|Who is behind the door? =문 뒤에는 누가 있을까?|Should they open the box? =상자를 열어야 할까?") },
     ],
     /* 화면 묘사용 장소 (그림 배경과 연결됨) */
     places: X("classroom=교실|hallway=복도|rooftop=옥상|library=도서관|stairs=계단|school gate=교문|park=공원|street=거리|store=가게|bedroom=침실|beach=해변|stage=무대|palace=궁궐|museum=박물관|space=우주|island=섬"),

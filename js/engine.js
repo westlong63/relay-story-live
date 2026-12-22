@@ -24,10 +24,11 @@
   /* 대사에만 나오는 인물: Mr./Captain은 남자 목소리, Ms./Mrs.는 여자 목소리로 */
   const genderOf = (n) => (/^(mr|dr|captain|capt|officer|uncle|grandpa|grandfather|king|prince|sir|pilot|coach)\b/i.test(n) ? "m" : /^(ms|mrs|miss|aunt|grandma|grandmother|queen|princess|madam)\b/i.test(n) ? "f" : "?");
   const sentences = (t) => (String(t).match(/[^.!?]+[.!?]+/g) || (String(t).trim() ? [t] : [])).length;
-  /* 한 사람이 한 차례에 쓰는 양: 최대 4문장. 줄마다 문장 끝(. ! ?)을 세고, 끝 표시가 없는 줄도 한 문장 */
-  const MAX_SENT = 4, MIN_SENT = 2; /* 한 사람 2~4문장 (2026-12-14 피드백: 참여 편차 줄이기) */
+  /* 한 사람이 한 차례에 쓰는 양: 한 문장 (2026-12-22). 줄마다 문장 끝(. ! ?)을 세고, 끝 표시가 없는 줄도 한 문장 */
+  const MAX_SENT = 1, MIN_SENT = 1, MAX_ROUNDS = 8;
   const sentCount = (t) => String(t || "").split(/\n+/).map((l) => l.trim().replace(/\b(Mr|Mrs|Ms|Dr|St)\./g, "$1")).filter(Boolean)
-    .reduce((n, l) => n + Math.max(1, (l.match(/[.!?]+["”']?(?=\s|$)/g) || []).length), 0);
+    /* 문장 가운데의 "No... this"나 "Go!" he said 는 문장 끝으로 세지 않아요 */
+    .reduce((n, l) => n + Math.max(1, (l.replace(/(\.{2,}|[.!?]["”'])(?=\s+[a-z])/g, "").match(/[.!?]+["”']?(?=\s|$)/g) || []).length), 0);
 
   function makeTeams(n) { return Array.from({ length: n }, (_, i) => ({ id: i, name: TEAM_NAMES[i], color: TEAM_COLORS[i] })); }
   const Clue = () => global.RSL_CLUE || null;
@@ -126,15 +127,15 @@
       return this.S.teams.map((t) => Object.assign({ id: t.id }, this.teamFish(t.id))).filter((t) => t.members).sort((a, b) => b.avg - a.avg || b.earned - a.earned);
     }
     /* ---------- 릴레이 소설 (턴제): 모둠마다 이야기 하나, 한 명씩 차례로 ---------- */
-    missionWords(k) { const W = this.topic().words.map((w) => w.word); return [0, 1, 2].map((j) => W[(k * 3 + j) % W.length]); }
+    missionWords(k) { const W = this.topic().words.map((w) => w.word); return [W[k % W.length]]; } /* 한 문장에 미션 단어 하나 */
     teamStories(teamId) { return this.S.stories.filter((s) => s.team === teamId); }
     teamStory(teamId) { return this.S.stories.find((s) => s.team === teamId) || null; }
     /* 차례 수: 교사가 고르지 않으면 가장 큰 모둠 인원만큼 (모두 한 번씩 쓰게) */
     autoRounds() {
-      const w = this.S.write, min = this.caseOf() ? 3 : 2;
-      if (w.roundsSet) return Math.max(min, Math.min(6, w.roundsSet));
+      const w = this.S.write, cs = this.caseOf(), min = cs ? 3 : 2, max = cs ? 6 : MAX_ROUNDS;
+      if (w.roundsSet) return Math.max(min, Math.min(max, w.roundsSet));
       const big = Math.max(0, ...this.S.teams.map((t) => this.members(t.id).length));
-      return big ? Math.max(min, Math.min(6, big)) : 4;
+      return big ? Math.max(min, Math.min(max, big)) : 4;
     }
     rosterOf(teamId) { return (this.S.roster[teamId] || []).filter((pid) => this.S.players[pid] && this.S.players[pid].team === teamId); }
     /* 지금 내 차례일 때만 이야기를 쥐고 있어요 */
@@ -460,7 +461,7 @@
         }
         if (!scenes.length) return { ok: false, msg: "이야기를 써 주세요" };
         const nS = sentCount(scenes[0].text); /* 시간이 끝나 자동 저장될 때는 그대로 받아요 */
-        if (nS > MAX_SENT && !b.auto) return { ok: false, msg: `${MAX_SENT}문장까지 (지금 ${nS}문장)` };
+        if (nS > MAX_SENT && !b.auto) return { ok: false, msg: `한 문장만 써 주세요 (지금 ${nS}문장)` };
         if (nS < MIN_SENT && !b.auto) return { ok: false, msg: `${MIN_SENT}문장 이상 써 주세요 (지금 ${nS}문장)` };
         const title = clean(b.title, 50);
         /* 마지막 화에는 갈림길을 남기지 않아요 */
@@ -695,23 +696,26 @@
   /* 시연용 예시 이야기 (단어 예문을 이어 붙여 만듦) */
   /* 찬스 카드 단계: 게임 시간 min분 기준 ⭐ 70·170·300점 × 분 (7분이면 490 · 1190 · 2100) */
   Engine.chanceSteps = (min) => [70, 170, 300].map((x) => Math.round((x * (min || 7)) / 10) * 10);
-  Engine.sample = function (T, round, j, needPick) {
-    const W = T.words, mw = [0, 1, 2].map((x) => W[(round * 3 + x) % W.length]);
-    const chars = Object.keys(T.characters).filter((n) => n !== "Narrator");
-    const a = chars[j % chars.length], b = chars[(j + 1) % chars.length];
-    const say = ["Wow, look at that!", "I can't believe it!", "Let's go together.", "This is so cool!", "Are you ready?"];
-    const sayKo = ["우와, 저것 좀 봐!", "믿을 수가 없어!", "같이 가자.", "이거 진짜 멋지다!", "준비됐어?"];
-    const titles = ["The Beginning", "A Big Surprise", "The Secret Plan", "The Last Chance", "A New Friend", "Back Home"];
+  /* 시연용 이야기: 한 사람 한 문장씩, 8명이면 여덟 문장이 한 이야기로 이어져요. {W}는 그 차례의 미션 단어 */
+  const BEATS = [
+    ["One day, {A} heard the news and called {B}.", "어느 날, {A는} 소식을 듣고 {B를} 불렀다."],
+    ["{B}: Don't worry, we can solve this together!", "걱정 마, 우리가 함께 해결할 수 있어!"],
+    ["They found a small note with the word \"{W}\" on it.", "그들은 \"{W}\" 단어가 적힌 작은 쪽지를 찾았다."],
+    ["Suddenly, {C} appeared and took the note.", "갑자기 {C가} 나타나 쪽지를 가져갔다."],
+    ["But {A} could not find {C} anywhere.", "하지만 {A는} 어디에서도 {C를} 찾을 수 없었다."],
+    ["{A}: Look, the word \"{W}\" is on that door!", "봐, 저 문에 \"{W}\" 단어가 있어!"],
+    ["Finally, {B} opened the door and found {C}.", "마침내 {B는} 문을 열고 {C를} 찾았다."],
+    ["In the end, they all laughed and went home together.", "결국 모두 웃으며 함께 집으로 돌아갔다."],
+  ];
+  Engine.sample = function (T, round, j, rounds) {
+    const chars = Object.keys(T.characters).filter((n) => n !== "Narrator"), FL = global.RSL_FILMS, F = FL && (FL.get(T.film) || null), KO = Object.assign({ Mina: "미나", Jun: "준", Emma: "엠마" }, F ? F.ko : {});
+    const a = chars[j % chars.length], b = chars[(j + 1) % chars.length], c = chars.length > 2 ? chars[(j + 2) % chars.length] : "the small robot";
+    const n = Math.max(2, rounds || BEATS.length), [en, ko] = BEATS[Math.min(BEATS.length - 1, Math.round((round * (BEATS.length - 1)) / (n - 1)))];
+    const w = T.words[round % T.words.length].word, P = { A: a, B: b, C: c }, kn = (x) => (x === "the small robot" ? "작은 로봇" : KO[x] || x);
+    const jo = (x, p) => { const ch = x.charCodeAt(x.length - 1), bat = ch >= 0xac00 && ch <= 0xd7a3 && (ch - 0xac00) % 28; return x + { 는: bat ? "은" : "는", 를: bat ? "을" : "를", 가: bat ? "이" : "가" }[p]; };
     const screens = T.screens && T.screens.length ? T.screens : [T.seed];
-    /* 한 사람 최대 4문장: 넘치면 두 번째 예문을 빼요 */
-    const two = sentCount(`${mw[0].ex} ${mw[1].ex}\n${a}: ${say[(round + j) % say.length]}\n${b}: ${mw[2].ex}`) <= MAX_SENT;
-    return {
-      title: titles[(round + j) % titles.length],
-      scenes: [{ screen: screens[(round + j) % screens.length], text: `${mw[0].ex}${two ? " " + mw[1].ex : ""}\n${a}: ${say[(round + j) % say.length]}\n${b}: ${mw[2].ex}`,
-        ko: mw[0].exKo ? `${mw[0].exKo}${two ? " " + mw[1].exKo : ""}\n${sayKo[(round + j) % say.length]}\n${mw[2].exKo}` : "" }],
-      next: round < 5 ? { question: `What should ${a} do next?`, a: "Go and look", b: "Ask a friend for help" } : null,
-      pick: needPick ? (j + round) % 2 : null,
-    };
+    return { title: "", next: null, pick: null, scenes: [{ screen: screens[Math.min(screens.length - 1, Math.floor((round * screens.length) / n))].replace(/\bMina\b/g, a).replace(/\bJun\b/g, b),
+      text: en.replace(/\{([ABC])\}/g, (_, k) => P[k]).replace("{W}", w), ko: ko.replace(/\{([ABC])(.)\}/g, (_, k, p) => jo(kn(P[k]), p)).replace("{W}", w) }] };
   };
   /* 단어 게임 문제: 뜻의 문 → 듣고 고르기 → 철자 퍼즐 → 빈칸 */
   Engine.game = function (T) {

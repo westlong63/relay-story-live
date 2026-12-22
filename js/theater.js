@@ -275,11 +275,13 @@
       { text: `A relay story by ${film.writers.join(", ")}`, size: 28, color: "#e9e6ff", weight: 600, gap: 70 },
       { text: film.topic, size: 24, color: "#aaa6d6", weight: 600, gap: 50 }], bg });
     let n = 0, asked = false;
+    /* 한 사람 한 문장이면 화마다 제목 카드를 끼우지 않고, 장면 위에 쓴 사람만 작게 보여 줘요 */
+    const solo = !C && film.episodes.every((e) => e.scenes.length === 1 && e.scenes[0].lines.length <= 1);
     for (const [i, ep] of film.episodes.entries()) {
       if (guess && ep.role === "solve" && !asked) { shots.push(guess); asked = true; }
       /* 🌟 스포트라이트 찬스를 쓴 화: 금색 테두리와 반짝이 */
       const star = ep.star ? `★ SPOTLIGHT · ${ep.writer}` : null;
-      shots.push({ kind: "card", dur: star ? 3800 : 3000, bg, star, say: star ? `Spotlight on ${ep.writer}!` : null, rows: [
+      if (!solo) shots.push({ kind: "card", dur: star ? 3800 : 3000, bg, star, say: star ? `Spotlight on ${ep.writer}!` : null, rows: [
         ...(star ? [{ text: "★  SPOTLIGHT  ★", size: 34, color: GOLD, weight: 800, gap: 40 }] : []),
         { text: `EPISODE ${i + 1}`, size: 30, color: "#aaa6d6", weight: 700, gap: star ? 58 : undefined },
         { text: ep.title, size: 60, color: GOLD, gap: 90 },
@@ -291,7 +293,7 @@
         const asset = await findAsset(topicId, pick.bg, pick.day);
         const art = PixelArt.compose(text, sceneNames(film, sc), 17 + n * 31, { asset: asset ? () => asset : null, bgText: sc.screen, looks: film.characters });
         thumbs.push({ id: sc.id, canvas: art.canvas, screen: sc.screen, lines: sc.lines, ep: i, ai: art.ai });
-        shots.push({ kind: "scene", img: art.big, lines: sc.lines, words: ep.mission, n: n++, star });
+        shots.push({ kind: "scene", img: art.big, lines: sc.lines, words: ep.mission, n: n++, star, by: solo && !star ? `${i + 1} / ${film.episodes.length}  ·  ${ep.writer}` : null });
       }
       if (ep.choice) shots.push({ kind: "choice", dur: 4200, bg, q: ep.choice.question, options: ep.choice.options, picked: ep.choice.picked });
     }
@@ -387,6 +389,7 @@
         g.imageSmoothingEnabled = true;
         g.drawImage(s.img, (sx / CW) * s.img.width, (sy / CH) * s.img.height, (sw / CW) * s.img.width, (sh / CH) * s.img.height, 0, 0, CW, CH);
         if (s.star) drawStar(g, t, s.star);
+        if (s.by) { g.save(); g.font = "700 26px Pretendard, sans-serif"; g.textAlign = "left"; g.textBaseline = "middle"; const w = g.measureText(s.by).width; g.fillStyle = "rgba(20,18,44,.72)"; g.fillRect(28, 26, w + 36, 48); g.fillStyle = "#fff"; g.fillText(s.by, 46, 51); g.restore(); }
         if (st.line) drawSubtitle(g, st.line.sp, st.line.text, s.words, st.line.color, st.line.ko);
       } else if (s.kind === "card") { drawCard(g, s.bg, s.rows, t); if (s.star) drawStar(g, t, null); }
       else if (s.kind === "guess") drawGuess(g, s, t, this.koOn, this.note, this.holding && this.opts.holdMs == null);

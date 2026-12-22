@@ -113,12 +113,12 @@
     }
     return { screen, list: L };
   }
-  /* 시연용: 문장 틀로 만든 한 화. 한 사람 최대 4문장이라 꼭 필요한 줄부터 골라요 */
+  /* 시연용: 문장 틀로 만든 한 화. 한 사람 한 문장이라 가장 필요한 줄을 골라요 */
   const nSent = (t) => String(t || "").split(/\n+/).map((l) => l.trim().replace(/\b(Mr|Mrs|Ms|Dr|St)\./g, "$1")).filter(Boolean)
     .reduce((n, l) => n + Math.max(1, (l.match(/[.!?]+["”']?(?=\s|$)/g) || []).length), 0);
   const FIRST = { case: [0, 1, 2, 3, 4], clue: [1, 2, 3, 4, 0], suspect: [0, 2, 3, 4, 1, 5], search: [0, 3, 4, 1, 2], solve: [2, 5, 0, 1, 3, 4, 6] };
   function sample(cs, p, d, word, max) {
-    const f = frames(cs, p, d), L = f.list, lim = max || 4, keep = [];
+    const f = frames(cs, p, d), L = f.list, lim = max || 1, keep = [];
     let n = 0;
     for (const i of FIRST[p.role] || L.map((_, i) => i)) { const k = L[i] ? nSent(L[i].en) : 99; if (n + k <= lim) { keep.push(i); n += k; } }
     const out = keep.sort((a, b) => a - b).map((i) => L[i]);
