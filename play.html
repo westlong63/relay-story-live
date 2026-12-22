@@ -30,7 +30,6 @@
   .big { font-size:40px; font-weight:800; letter-spacing:-0.02em; }
   .rx { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
   .rx button { font-size:32px; padding:14px 0; }
-  .twist { background:var(--tint); border-left:4px solid var(--red); padding:12px 14px; margin-top:8px; }
   .tleft { font-size:30px; font-weight:800; color:var(--navy); font-variant-numeric:tabular-nums; }
   .tleft.low { color:var(--red); }
   .pledge { display:flex; gap:10px; align-items:flex-start; background:var(--tint); padding:14px; margin-top:14px; font-size:15px; line-height:1.55; }
@@ -77,11 +76,6 @@
   .rank { font-size:44px; font-weight:800; color:var(--navy); }
   /* 쓰기 도우미 */
   .flow { background:#fff; border:1px solid var(--line); border-top:3px solid var(--blue); padding:12px 14px; margin:12px 0; font-size:15px; }
-  .struct { display:grid; grid-template-columns:repeat(4,1fr); gap:4px; margin:0 0 10px; }
-  .struct span { text-align:center; background:#eef3fb; border-radius:6px; padding:6px 2px; font-size:14px; color:var(--dim); line-height:1.2; }
-  .struct span small { display:block; font-size:11px; } .struct span.past { background:#e2f3e8; color:var(--ok); }
-  .struct span.on { background:var(--blue); color:#fff; box-shadow:0 0 0 2px #ffd23f; } .struct span.on b { color:#fff; }
-  .conn { margin-right:4px !important; } .conn small { font-size:11px; }
   .flow b { color:var(--navy); } .flow li { margin:3px 0; }
   .gram { margin-top:6px; font-size:14px; }
   .gmark { background:#fff; border:1px solid var(--line); border-radius:6px; padding:8px 10px; font-size:17px; line-height:1.6; margin-bottom:4px; }
@@ -89,7 +83,6 @@
   .gram .gi { background:#FFF7E0; border-left:3px solid #E0A400; padding:7px 10px; margin-top:5px; line-height:1.5; }
   .gram .gi code { background:#fff; padding:0 4px; font-family:inherit; font-weight:700; color:var(--bad); }
   .gram .gi button { width:auto; display:inline-block; margin:4px 6px 0 0; padding:5px 10px; font-size:14px; }
-  .hintBtn { position:fixed; right:14px; bottom:18px; z-index:20; width:auto !important; padding:12px 16px; font-size:16px; font-weight:800; background:linear-gradient(#5d9cff,#2f6fe8 55%,#2459cc); color:#fff; border:0; border-radius:8px; box-shadow:inset 0 2px 0 rgba(255,255,255,.45), 0 0 0 2px #163f9e, 0 5px 0 2px #0f2c73, 0 10px 22px rgba(8,30,90,.3); }
   #sheet { position:fixed; left:0; right:0; bottom:0; z-index:30; background:#fff; border-top:3px solid var(--navy); box-shadow:0 -8px 30px rgba(0,0,0,.2); max-height:58vh; display:flex; flex-direction:column; }
   #sheet[hidden] { display:none; }
   #sheet .tabs { display:flex; border-bottom:1px solid var(--line); }
@@ -103,17 +96,18 @@
   #sheet .ins.w { display:inline-block; width:auto; margin:4px 6px 0 0; }
   #sheet input { width:100%; font-size:17px; padding:10px; }
   #sheet .close { position:absolute; right:8px; top:-46px; width:auto; padding:8px 12px; background:#fff; }
-  .frm4 { background:var(--tint); border:1px solid var(--tint-line); border-radius:6px; padding:10px 12px; margin:4px 0 10px; }
-  .frmh { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
-  .frml { display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 10px; padding:5px 0; border-top:1px dashed var(--tint-line); font-size:16px; }
-  .frml u { text-decoration:none; border-bottom:2px solid var(--blue); display:inline-block; min-width:48px; }
-  .frml small { color:var(--dim); font-size:13px; }
+  /* 한 문장 쓰기: 글 쓰는 칸 바로 아래 힌트 */
+  .one h2 { display:flex; justify-content:space-between; align-items:baseline; gap:8px; } .one h2 small { font-size:14px; font-weight:600; color:var(--blue); }
+  .one textarea[data-f="text0"] { min-height:76px; font-size:20px; line-height:1.45; }
+  #sCount { font-size:14px; font-weight:700; }
+  .hh { display:flex; justify-content:space-between; align-items:center; margin:12px 0 2px; font-weight:800; color:var(--navy); font-size:15px; }
+  .hh button { width:auto; margin:0; padding:6px 10px; font-size:13px; }
+  main button.hint { display:block; text-align:left; margin-top:6px; padding:10px 12px; font-size:18px; font-weight:600; font-family:var(--font); background:var(--tint); border:1px solid var(--tint-line); border-radius:6px; box-shadow:none; }
+  .hint u { text-decoration:none; border-bottom:2px solid var(--blue); display:inline-block; min-width:44px; } .hint small { display:block; font-size:13px; font-weight:400; color:var(--dim); }
+  .hint.key { background:#FFF7E0; border-color:#E0A400; } .hint.key.on { background:var(--ok-bg); border-color:var(--ok); }
+  details.more { margin-top:12px; } details.more > summary { font-size:14px; color:var(--dim); }
   details.more > summary { cursor:pointer; font-weight:700; padding:4px 0; } details.more .card { box-shadow:none; padding:10px 0 0; }
-  /* 쉬운 쓰기: 문장 블록 */
-  .modes { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
-  .modes button { margin:0 !important; text-align:left; padding:12px 14px; font-size:16px; font-weight:800; line-height:1.35; }
-  .modes button small { display:block; font-weight:500; font-size:13px; color:var(--dim); }
-  .modes button.on { border-color:var(--blue); background:var(--tint); box-shadow:inset 0 0 0 1px var(--blue); }
+  /* 문장 블록 */
   .bld { background:#F4F8FF; border:2px solid var(--blue); padding:12px; margin:6px 0 10px; }
   .bld .sent { font-size:20px; font-weight:700; line-height:1.9; }
   .bld .slot { display:inline-block; min-width:64px; padding:0 8px; margin:0 2px; border-bottom:3px solid var(--line-2); color:var(--dim); font-weight:600; cursor:pointer; text-align:center; }
@@ -159,7 +153,6 @@
   .sfh b { color:var(--navy); }
   .sfnow { margin-left:6px; background:var(--navy); color:#fff; font-size:11px; padding:1px 6px; border-radius:3px; font-weight:700; }
   .sfe p { margin:4px 0; line-height:1.5; font-size:16px; }
-  .sfe p.sfq { font-size:13px; color:var(--dim); }
   .nextme { background:#FFF3C4; border-left:4px solid #E0A400; padding:10px 12px; font-weight:700; margin-top:10px; }
   #sheet .ins.used { opacity:.5; }
   #sheet .detsw { display:flex; gap:6px; align-items:center; font-size:14px; margin:4px 0 6px; }
@@ -188,7 +181,6 @@
     #sheet .close { position:static; align-self:flex-end; margin:8px 8px 0; }
     #sheet .body { max-width:none; }
     body.sheet-open main { margin:0 404px 0 auto; max-width:760px; }
-    body.sheet-open .hintBtn { display:none; }
     body.fishing main { max-width:1000px; }
     /* 가로 화면: 왼쪽에 앞 이야기를 붙여 두고 오른쪽에서 써요 */
     body.writing:not(.sheet-open) main { max-width:1000px; }
@@ -206,20 +198,10 @@
   }
 
   /* ---------- 휴대폰 (2026-12-09) ---------- */
-  .hintMini { display:none; }
-  /* 좁거나 낮은 화면: 떠 있는 힌트 버튼이 쓰는 칸을 가리지 않게 위 띠 안으로 옮겨요 */
-  @media (max-width:699px), (max-height:559px) {
-    .hintBtn { display:none !important; }
-    .sticky { position:sticky; }
-    .sticky .hintMini { display:inline-block; position:absolute; right:0; bottom:8px; width:auto; margin:0; padding:6px 10px; font-size:14px; font-weight:800; color:#fff; background:linear-gradient(#5d9cff,#2f6fe8 55%,#2459cc); border:0; border-radius:6px; box-shadow:inset 0 2px 0 rgba(255,255,255,.45), 0 0 0 2px #163f9e, 0 3px 0 1px #0f2c73; }
-    .sticky .stx { padding-right:76px; }
-    body.sheet-open .sticky .hintMini { display:none; }
-  }
   /* 키보드가 열렸을 때: 미션·차례 줄을 접어 쓰는 칸이 보이게 */
   body.kbd .sticky .stx { display:none; }
   body.kbd .sticky { padding:6px 0 4px; }
   body.kbd .sticky .tleft { font-size:22px; }
-  body.kbd .sticky .hintMini { bottom:4px; }
   body.kbd #sheet { max-height:calc(var(--vh, 100vh) * .55); }
   /* 가로로 든 휴대폰 (높이 560px 미만) */
   @media (orientation:landscape) and (max-height:559px) {
@@ -575,8 +557,7 @@ function rWords() {
 function epHtml(e, i) {
   const cs = CS(), R = cs && e.k != null ? RSL_CLUE.ROLE[RSL_CLUE.role(e.k, V.write.rounds)] : null;
   return `<div class="ep"><b>EP${e.k != null ? e.k + 1 : i + 1} ${esc(e.title || (R ? R.en : ""))}</b> ${R ? `<span class="dim">${R.icon} ${R.ko} · </span>` : ""}<span class="dim">by ${esc(e.writer)}</span>
-    ${e.scenes.map((s) => `<p>${esc(s.text).replace(/\n/g, "<br>")}</p>${s.ko ? `<p class="dim" style="font-size:13px">${esc(s.ko).replace(/\n/g, "<br>")}</p>` : ""}`).join("")}
-    ${e.next ? `<p class="dim">${esc(e.next.question)} (A) ${esc(e.next.a)} / (B) ${esc(e.next.b)}</p>` : ""}</div>`;
+    ${e.scenes.map((s) => `<p>${esc(s.text).replace(/\n/g, "<br>")}</p>${s.ko ? `<p class="dim" style="font-size:13px">${esc(s.ko).replace(/\n/g, "<br>")}</p>` : ""}`).join("")}</div>`;
 }
 const dk = () => `rsl-draft-${room}-${V.me.id}-${V.write.round}${GEN()}`;
 const draft = () => { try { return JSON.parse(store.get(dk()) || "{}"); } catch (e) { return {}; } };
@@ -589,7 +570,7 @@ function orderHtml() {
 }
 function roleBar() {
   const R = roleOf(); if (!R) return "";
-  return `<div class="rolebar"><span class="rk">${V.write.round + 1}화</span>${R.icon} ${R.en} <span style="font-weight:600">${R.ko}</span><small>${esc(R.tip)}</small></div>`;
+  return `<div class="rolebar"><span class="rk">${V.write.round + 1}번째</span>${R.icon} ${R.en} <span style="font-weight:600">${R.ko}</span><small>${esc(R.tip)}</small></div>`;
 }
 /* 사건 카드. 마지막 화의 비밀 봉투는 쓰는 학생이 직접 열어야 보여요 */
 function cardsHtml(part, opened) {
@@ -610,9 +591,9 @@ function soFar(eps, cs) {
   const T = V.topic, k = eps.length;
   const start = cs ? `${esc(cs.incident)}${cs.incidentKo ? `<small>${esc(cs.incidentKo)}</small>` : ""}`
     : `${T.whatIf ? `<b>${esc(T.whatIf)}</b><small>${esc(T.whatIfKo)}</small>` : ""}${T.scene && T.scene.kind === "novel" && T.scene.text && !k ? `<span class="learn" style="white-space:pre-wrap">${esc(T.scene.text)}</span><br>` : ""}${esc(T.seed)}${T.seedKo ? `<small>${esc(T.seedKo)}</small>` : ""}`;
-  const ep = (e, i) => `<div class="sfe${i === k - 1 ? " last" : ""}"><div class="sfh"><b>${(e.k != null ? e.k : i) + 1}화</b>${e.title ? ` ${esc(e.title)}` : ""} · ${esc(e.writer)}${i === k - 1 ? `<span class="sfnow">바로 앞</span>` : ""}</div>
-    ${e.scenes.map(sfLines).join("")}${e.next ? `<p class="sfq">${esc(e.next.question)} (A) ${esc(e.next.a)} / (B) ${esc(e.next.b)}</p>` : ""}</div>`;
-  return `<div class="card sofar wside"><h2>앞 이야기 <span class="dim">${k ? `1~${k}화` : "시작"}</span></h2><div id="sofar" class="sfb"><div class="sf0">${start}</div>${eps.map(ep).join("")}</div></div>`;
+  const ep = (e, i) => `<div class="sfe${i === k - 1 ? " last" : ""}"><div class="sfh"><b>${(e.k != null ? e.k : i) + 1}</b> ${esc(e.writer)}${i === k - 1 ? `<span class="sfnow">바로 앞</span>` : ""}</div>
+    ${e.scenes.map(sfLines).join("")}</div>`;
+  return `<div class="card sofar wside"><h2>앞 이야기 <span class="dim">${k ? `${k}문장` : "시작"}</span></h2><div id="sofar" class="sfb"><div class="sf0">${start}</div>${eps.map(ep).join("")}</div></div>`;
 }
 const missionHtml = (mis) => mis.map((m) => { const mw = V.topic.words.find((x) => x.word === m); return `<span class="chip" data-w="${esc(m)}">${esc(m)}${mw ? ` <small>${esc(mw.ko.split(",")[0])}</small>` : ""}</span>`; }).join("");
 const storyHtml = (s) => `<div class="card"><h2>${esc(s.title || "우리 모둠 이야기")}</h2><div class="dim">by ${esc([...new Set(s.writers)].join(", "))} · 미션 단어 ${s.used}/${s.total}</div>${s.episodes.map(epHtml).join("")}</div>`;
@@ -624,79 +605,67 @@ function rWrite() {
   if (V.watch) return rWatcher();
   return `<div class="card"><h2>잠시 대기</h2></div>`;
 }
-/* 글의 구조 (chained writing): 시작 → 사건 → 위기 → 끝. 내 차례가 어디인지 보여 주고, 그 단계에서 쓰기 좋은 연결 표현을 눌러 넣어요 */
-const STAGES = [["시작", "누가, 어디서"], ["사건", "무슨 일이"], ["위기", "더 큰 문제"], ["끝", "어떻게 해결"]];
-const CONN = [
-  [["One day,", "어느 날,"], ["Right after that,", "그 직후,"], ["At first,", "처음에는"], ["It was", "그때는 ~였다"]],
-  [["Then,", "그러고 나서"], ["Suddenly,", "갑자기"], ["After that,", "그 후에"], ["So", "그래서"]],
-  [["But", "하지만"], ["At that moment,", "바로 그 순간"], ["However,", "그런데"], ["Because of this,", "이것 때문에"]],
-  [["Finally,", "마침내"], ["In the end,", "결국"], ["From that day,", "그날부터"], ["They learned that", "그들은 ~을 배웠다"]],
+/* 이야기 위치(시작 → 사건 → 위기 → 끝)마다 한 문장 힌트. {A}{B}는 등장인물, ___ 만 내 말로 바꿔요 */
+const STAGES = ["시작 · 누가 어디서", "사건 · 무슨 일이", "위기 · 더 큰 문제", "끝 · 어떻게 해결"];
+const FRAMES = [
+  [["One day, {A} was at ___.", "어느 날, {A}: 어디에 있었다"], ["{A} saw ___ in the morning.", "{A}: 아침에 무엇을 봤다"], ["{A}: What is ___?", "{A}의 대사: 무엇이지?"], ["At first, {A} wanted to ___.", "처음에 {A}: 무엇을 하고 싶었다"]],
+  [["Suddenly, {A} found ___.", "갑자기 {A}: 무엇을 발견했다"], ["Then {B} said, \"___!\"", "그때 {B}의 말"], ["{A} was surprised because ___.", "{A}: 놀랐다, 왜냐하면"], ["After that, {A} and {B} went to ___.", "그 후 {A}, {B}: 어디로 갔다"]],
+  [["But {A} could not ___.", "하지만 {A}: 무엇을 할 수 없었다"], ["{B}: We have to ___!", "{B}의 대사: 우리는 해야 해!"], ["At that moment, ___ disappeared.", "바로 그 순간, 무엇이 사라졌다"], ["{A} felt ___ because of {B}.", "{A}: {B} 때문에 어떤 기분이었다"]],
+  [["Finally, {A} ___.", "마침내 {A}: 무엇을 했다"], ["In the end, {A} and {B} ___.", "결국 {A}, {B}: 무엇을 했다"], ["{A}: Thank you for ___!", "{A}의 대사: 고마워!"], ["From that day, {A} was ___.", "그날부터 {A}: 어떠했다"]],
 ];
 function stageOf(r, n) { if (r === 0) return 0; if (r + 1 >= n) return 3; return n <= 3 ? 1 : r < Math.ceil((n - 1) / 2) ? 1 : 2; }
-function structHtml(r, n) {
-  const st = stageOf(r, n);
-  return `<div class="struct">${STAGES.map(([a, b], i) => `<span class="${i === st ? "on" : i < st ? "past" : ""}"><b>${a}</b><small>${b}</small></span>`).join("")}</div>`;
+/* 문장 힌트 목록: 두 개씩 보여 주고 '다른 힌트'로 넘겨요. 깜짝 사건(Twist)도 여기 섞어요 */
+let hintPage = 0, hintKey = "";
+function frameHints() {
+  const w = V.write, h = V.held, cs = CS(), part = h.clue;
+  if (cs) return part && !(part.role === "solve" && !draft().env) ? RSL_CLUE.frames(cs, part, blDet).list.map((f) => [f.en, f.ko]) : [];
+  const names = castNames(), ko = Object.assign({}, KO_NAME, ((window.RSL_FILMS && RSL_FILMS.get(V.topic.film)) || {}).ko), last = h.episodes.length ? h.episodes[h.episodes.length - 1].scenes.map((s) => s.text).join(" ") : "";
+  /* 바로 앞 문장에 나온 인물부터 */
+  const cast = names.map((n) => n[0]).sort((a, b) => (wordRe(b).test(last) ? 1 : 0) - (wordRe(a).test(last) ? 1 : 0)), A = cast[0] || "Mina", B = cast[1] || "Jun";
+  const en = (t) => t.replace(/\{A\}/g, A).replace(/\{B\}/g, B), kr = (t) => t.replace(/\{A\}/g, ko[A] || A).replace(/\{B\}/g, ko[B] || B);
+  const list = FRAMES[stageOf(w.round, w.rounds)].map(([e, k]) => [en(e), kr(k), 1]), tw = IDEA_PAST[h.twist];
+  if (tw) list.splice(3, 0, [tw[0].replace("{A}", A), tw[1]]);
+  return list;
 }
-function connHtml(r, n) {
-  return `<div style="margin-top:8px;font-size:13px;color:var(--dim)">이어 주는 말</div><div>${CONN[stageOf(r, n)].map(([en, ko]) => `<button class="mini learn conn" data-conn="${esc(en)}">${esc(en)} <small class="dim">${esc(ko)}</small></button>`).join("")}</div>`;
+function hintsHtml() {
+  const L = frameHints(), n = Math.max(1, Math.ceil(L.length / 2)), key = V.held.id + ":" + V.write.round;
+  if (key !== hintKey) { hintKey = key; hintPage = 0; }
+  const m = V.topic.words.find((x) => x.word === V.held.mission[0]), show = L.slice((hintPage % n) * 2, (hintPage % n) * 2 + 2);
+  return `<div class="hh"><span>힌트 · 누르면 들어가요</span>${L.length > 2 ? `<button id="hintNext">다른 힌트 ↻</button>` : ""}</div>
+    ${show.map(([en, ko, fr]) => `<button class="hint" data-hs="${esc(en)}" data-hk="${fr ? "" : esc(ko)}">${esc(en).replace(/___/g, "<u>&nbsp;</u>")}<small>${esc(ko)}</small></button>`).join("")}
+    ${m ? `<button class="hint key" data-w="${esc(m.word)}" data-hw="${esc(m.word)}">⭐ ${esc(m.word)}<small>미션 단어 · ${esc(m.ko)}</small></button>` : ""}`;
 }
-/* 빈칸 문장 틀 (활동지처럼): 이야기 위치마다 네 줄, ___ 를 내 말로 바꿔요 */
-const FRAMES = [
-  [["One day, ___ was at ___.", "어느 날, 누가 어디에 있었다"], ["___ saw ___.", "누가 무엇을 봤다"], ["___: \"___!\"", "대사"], ["So ___ decided to ___.", "그래서 누가 무엇을 하기로 했다"]],
-  [["Suddenly, ___.", "갑자기 무슨 일이"], ["___ was surprised because ___.", "누가 놀랐다, 왜냐하면"], ["___: \"___?\"", "대사"], ["Then ___.", "그다음"]],
-  [["But ___ had a big problem.", "그런데 큰 문제가 생겼다"], ["___ could not ___.", "누가 무엇을 할 수 없었다"], ["___: \"___!\"", "대사"], ["___ felt ___.", "누가 어떤 기분이었다"]],
-  [["Finally, ___.", "마침내"], ["___: \"___.\"", "대사"], ["In the end, ___.", "결국"], ["Now ___ is ___.", "이제 누가 어떻다"]],
-];
-function frameHtml(st, cs) {
-  if (cs) return "";
-  return `<div class="frm4"><div class="frmh"><b>빈칸 문장 틀</b><button class="mini" id="frmPut">틀 넣기</button></div>
-    ${FRAMES[st].map(([en, ko]) => `<div class="frml"><span>${esc(en).replace(/___/g, "<u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u>")}</span><small>${esc(ko)}</small></div>`).join("")}</div>`;
+function bindHints() {
+  const box = $("#hints"); if (!box) return;
+  box.querySelectorAll("button").forEach((b) => (b.onmousedown = (e) => e.preventDefault()));
+  box.querySelectorAll("[data-hs]").forEach((b) => (b.onclick = () => putLine(b.dataset.hs, b.dataset.hk)));
+  box.querySelectorAll("[data-hw]").forEach((b) => (b.onclick = () => insertText(b.dataset.hw)));
+  if ($("#hintNext")) $("#hintNext").onclick = () => { hintPage++; box.innerHTML = hintsHtml(); bindHints(); check(); };
 }
 function rWriter() {
   const w = V.write, h = V.held, cs = CS(), part = h.clue, d = draft();
-  /* 사건 구조: 그림이 되는 화면 묘사를 카드에 맞게 미리 넣어 둬요 (마지막 화는 봉투를 연 뒤에) */
+  /* 사건 구조: 그림이 되는 화면 묘사를 카드에 맞게 미리 넣어 둬요 (마지막 차례는 봉투를 연 뒤에) */
   if (cs && part && !d.pre && !d.screen0 && !(part.role === "solve" && !d.env)) { d.screen0 = RSL_CLUE.frames(cs, part, 0).screen; d.pre = 1; saveDraft(d); }
-  const nS = sentN(d.text0 || ""), memo = store.get(MEMO) || "";
-  const box = (memo ? `<div class="card wrole"><h2>내 메모</h2><div>${esc(memo)}</div></div>` : "") + `
-    <div class="card"><h2>내 이야기 <span id="sCount" class="${nS > MAX_S ? "warn" : "dim"}" style="font-size:15px">${nS}문장 · ${MIN_S}~${MAX_S}</span></h2>
-      ${frameHtml(stageOf(w.round, w.rounds), cs)}
-      <label>2~4문장</label>
-      <textarea data-f="text0" placeholder="Suddenly, the door opened.&#10;Jun: What is that?">${esc(d.text0 || "")}</textarea>
-      <div class="gram" data-g="text0"></div>
-      <label>우리말 자막 (선택)</label>
-      <textarea data-f="ko0" style="min-height:70px" placeholder="갑자기 문이 열렸다.&#10;준: 저게 뭐야?">${esc(d.ko0 || "")}</textarea>
-    </div>`;
-  const F = window.RSL_CONTENT.hints.flow, fl = w.round === 0 ? F.first : w.round + 1 >= w.rounds ? F.last : F.middle;
-  const sceneTips = ["방금 본 장면이 끝난 바로 그 순간부터 써요", "장면 속 인물 이름을 그대로 써도 돼요", "장면에서 배운 단어를 넣어 봐요"];
-  const tips = cs ? ["위의 사건 카드 내용을 이야기에 넣어요", "쉬운 모드에서 사건 문장을 골라 넣고, 내 문장을 한 줄 더해 봐요", "미션 단어를 넣으면 영상에서 금색으로 빛나요"] : V.topic.scene && w.round === 0 ? sceneTips : fl.tips;
-  const flow = `<div class="flow">${cs ? "" : structHtml(w.round, w.rounds)}<b>${cs ? "이렇게 써요" : esc(fl.title)}</b><ul style="margin:6px 0 0;padding-left:20px">${tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>${cs ? "" : connHtml(w.round, w.rounds)}
-    <div class="modes"><button id="mEasy" class="${easyOn() ? "on" : ""}">쉬운 모드<small>${cs ? "사건 문장 고르기" : "문장 틀 고르기"}</small></button>
-      <button id="mFree" class="${easyOn() ? "" : "on"}">도전 모드<small>자유롭게 쓰기</small></button></div>
-</div>`;
-  const next = V.turn && V.turn.next;
+  const memo = store.get(MEMO) || "", next = V.turn && V.turn.next, c = V.chance, chance = c && (c.have > 0 || Object.keys(c.use || {}).length);
   return `
-    <div class="sticky"><div style="display:flex;justify-content:space-between;align-items:center"><div><b>내 차례!</b> ${w.round + 1}화 / ${w.rounds}화</div><div class="tleft" id="tleft"></div></div>
-      <div class="stx"><div class="mrow">미션: <span id="mission">${missionHtml(h.mission)}</span></div>${orderHtml()}</div><button class="hintMini" id="hintBtn2" aria-label="힌트">힌트</button></div>
+    <div class="sticky"><div style="display:flex;justify-content:space-between;align-items:center"><div><b>내 차례!</b> <span class="dim">${w.round + 1} / ${w.rounds}문장</span></div><div class="tleft" id="tleft"></div></div></div>
     ${h.submitted ? `<div class="card" style="border:2px solid var(--ok)"><b class="ok">✓ 제출했어요!</b> <span class="dim">${next ? `곧 ${esc(next)} 차례로 넘어가요.` : "곧 다음으로 넘어가요."}</span></div>` : ""}
     ${roleBar()}${cardsHtml(part, d.env)}
     <div class="wgrid">${soFar(h.episodes, cs)}
-    ${h.choice ? `<div class="twist">앞사람이 남긴 갈림길: <b>${esc(h.choice.question)}</b>
-        <button data-pick="0" class="${d.pick === 0 ? "sel" : ""}">A) ${esc(h.choice.a)}</button><button data-pick="1" class="${d.pick === 1 ? "sel" : ""}">B) ${esc(h.choice.b)}</button></div>` : ""}
-    ${h.twist ? `<div class="twist"><b>Twist 카드</b>: ${esc(h.twist)}${(window.RSL_CONTENT.twistsKo || {})[h.twist] ? `<div class="dim" style="font-size:14px">${esc(window.RSL_CONTENT.twistsKo[h.twist])}</div>` : ""}</div>` : ""}
-    ${box}
-    ${chanceCard()}
-    ${cs ? "" : `<details class="more card"><summary>제목·갈림길 남기기 <span class="dim">(선택)</span></summary>`}
-    ${cs ? "" : `<div class="card"><label style="margin-top:0">이번 화 제목 (선택)</label><input data-f="title" value="${esc(d.title || "")}" placeholder="${w.round ? "The Secret Door" : "A Strange Night"}"></div>`}
-    ${cs ? "" : w.round + 1 < w.rounds ? `<div class="card"><h2>다음 사람에게 갈림길 남기기 <span class="dim" style="font-size:14px">(선택)</span></h2>
-      <input data-f="nq" value="${esc(d.nq || "")}" placeholder="What should Jun do?">
-      <input data-f="na" value="${esc(d.na || "")}" placeholder="A) Open the door">
-      <input data-f="nb" value="${esc(d.nb || "")}" placeholder="B) Call for help"></div>` : `<div class="card dim">마지막 화예요. 이야기를 멋지게 끝내 주세요!</div>`}
-    ${cs ? "" : "</details>"}
-    <div id="check" class="card"></div>
+    <div class="card one"><h2>이어질 한 문장 ${cs ? "" : `<small>${STAGES[stageOf(w.round, w.rounds)]}</small>`}</h2>
+      ${memo ? `<div class="dim" style="font-size:14px">내 메모: ${esc(memo)}</div>` : ""}
+      <textarea data-f="text0" rows="2" aria-label="이어질 한 문장" placeholder="영어로 한 문장">${esc(d.text0 || "")}</textarea>
+      <div id="sCount" class="warn"></div>
+      <div class="gram" data-g="text0"></div>
+      ${h.submitted ? "" : `<div id="hints">${hintsHtml()}</div>`}
+      <details class="more"${d.ko0 ? " open" : ""}><summary>우리말 자막 (선택)</summary><textarea data-f="ko0" rows="2" style="min-height:56px" placeholder="영상에 같이 나와요">${esc(d.ko0 || "")}</textarea></details>
+    </div>
+    ${chance ? chanceCard() : ""}
+    <div id="check"></div>
     ${DEMO ? `<button id="sample" class="ghost">(시연용) 예시로 채우기</button>` : ""}
-    <button class="hintBtn" id="hintBtn">힌트</button>
-    <button class="primary" id="submit">${h.submitted ? "✓ 제출했어요" : "다 썼어요! 제출하고 다음 친구에게 ✓"}</button>
-    <div id="msg" class="warn"></div></div>`;
+    <button class="primary" id="submit">${h.submitted ? "✓ 제출했어요" : "제출하고 다음 친구에게 ✓"}</button>
+    <div id="msg" class="warn"></div>
+    <button class="ghost" id="hintBtn">단어 찾기 · 문장 블록</button></div>`;
 }
 /* Twist 카드를 이야기에 바로 넣을 수 있게 지난 일로 바꾼 문장 */
 const IDEA_PAST = {
@@ -742,18 +711,17 @@ function waitRole() {
   const wait = (t.order || []).filter((o) => o.name !== t.writer && o.name !== t.next).map((o) => o.name), i = wait.indexOf(me);
   if (i < 0) return "";
   return i % 2 === 0
-    ? `<div class="card wrole"><h2>표현 체크</h2><div class="dim">친구가 미션 단어를 쓰면 아래 칩이 켜져요. 문장 틀이나 핵심 표현을 썼는지 봐 주고, 다 쓰면 알려 줘요.</div></div>`
+    ? `<div class="card wrole"><h2>표현 체크</h2><div class="dim">친구가 미션 단어를 쓰면 칩이 켜져요. 맞게 썼는지 봐 줘요.</div></div>`
     : `<div class="card wrole"><h2>낭독</h2><div class="dim">친구가 제출하면 그 문장을 소리 내어 읽어 줘요.</div></div>`;
 }
 function rWatcher() {
   const w = V.write, x = V.watch, t = V.turn || {};
   return `
-    <div class="sticky"><div style="display:flex;justify-content:space-between;align-items:center"><div>지금은 <b>${esc(t.writer || "친구")}</b> 차례 · ${w.round + 1}화 / ${w.rounds}화</div><div class="tleft" id="tleft"></div></div><div class="stx">${orderHtml()}</div></div>
+    <div class="sticky"><div style="display:flex;justify-content:space-between;align-items:center"><div>지금은 <b>${esc(t.writer || "친구")}</b> 차례 <span class="dim">${w.round + 1} / ${w.rounds}문장</span></div><div class="tleft" id="tleft"></div></div><div class="stx">${orderHtml()}</div></div>
     ${t.next === V.me.name ? `<div class="nextme">다음은 내 차례!${V.chance && V.chance.have ? ` <span class="gmini">찬스 카드 ${V.chance.have}장</span>` : ""}</div>` : ""}
     ${roleBar()}${waitRole()}${cardsHtml(x.clue)}
     <div class="wgrid">${soFar(x.episodes, CS())}
-    <div class="card liveCard"><h2>${esc(t.writer || "친구")}의 글</h2><div id="liveBox"></div></div>
-    <div class="card"><div class="dim" style="margin-bottom:4px">이번 화 미션 단어</div><span id="mission">${missionHtml(x.mission)}</span></div></div>`;
+    <div class="card liveCard"><h2>${esc(t.writer || "친구")}의 문장</h2><div id="liveBox"></div><div class="dim" style="margin-top:6px;font-size:14px">미션 단어 <span id="mission">${missionHtml(x.mission)}</span></div></div></div>`;
 }
 /* 친구가 쓰는 글: 이 칸만 다시 그려요 */
 function paintLive() {
@@ -842,8 +810,7 @@ function bind() {
 }
 function collect() {
   const d = draft(), scenes = [{ screen: d.screen0 || "", text: d.text0 || "", ko: d.ko0 || "" }].filter((s) => s.text.trim());
-  return { title: d.title || "", scenes, pick: d.pick, round: V.write.round,
-    next: d.nq && d.na && d.nb ? { question: d.nq, a: String(d.na).replace(/^A\)\s*/i, ""), b: String(d.nb).replace(/^B\)\s*/i, "") } : null };
+  return { title: "", scenes, pick: null, round: V.write.round, next: null };
 }
 /* 쓰는 중인 글을 2초에 한 번쯤 보내요 → 모둠 친구와 선생님 화면에 바로 보여요 */
 let liveT = null, liveLast = "", liveAt = 0;
@@ -859,11 +826,11 @@ function bindWrite() {
   const save = () => { const d = draft(); fields.forEach((f) => (d[f.dataset.f] = f.value)); d.dirty = true; saveDraft(d); check(); gramAll(); liveSoon(); countS(d.text0); };
   fields.forEach((f) => (f.oninput = save));
   trackFields();
-  document.querySelectorAll("[data-conn]").forEach((b) => { b.onmousedown = (e) => e.preventDefault(); b.onclick = () => insertText(b.dataset.conn); });
-  $("#hintBtn").onclick = () => { if ($("#sheet").hidden && easyOn()) hintTab = "blk"; hintSheet($("#sheet").hidden); };
-  if ($("#hintBtn2")) $("#hintBtn2").onclick = () => $("#hintBtn").onclick();
-  if ($("#mEasy")) $("#mEasy").onclick = () => { store.set("rsl-easy", "1"); $("#mEasy").classList.add("on"); $("#mFree").classList.remove("on"); hintTab = "blk"; hintSheet(true); };
-  if ($("#mFree")) $("#mFree").onclick = () => { store.set("rsl-easy", "0"); $("#mFree").classList.add("on"); $("#mEasy").classList.remove("on"); if (hintTab === "blk") hintSheet(false); const f = document.querySelector('[data-f="text0"]'); if (f) f.focus(); };
+  bindHints();
+  /* 한 문장 칸: 줄바꿈은 넣지 않아요 */
+  const one = document.querySelector('[data-f="text0"]');
+  if (one) { one.onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) e.preventDefault(); }; one.addEventListener("paste", () => setTimeout(() => { if (/\n/.test(one.value)) { one.value = one.value.replace(/\s*\n+\s*/g, " "); one.dispatchEvent(new Event("input")); } })); }
+  $("#hintBtn").onclick = () => { if ($("#sheet").hidden) hintTab = "blk"; hintSheet($("#sheet").hidden); };
   if ($("#envOpen")) $("#envOpen").onclick = () => { const d = draft(); d.env = 1; saveDraft(d); render(); };
   RSLGrammar.load().then(gramAll);
   gramAll(true);
@@ -876,46 +843,36 @@ function bindWrite() {
     else { b.disabled = false; b.classList.remove("arm"); if (b.dataset.txt) b.innerHTML = b.dataset.txt; toast((r && r.msg) || "다시 눌러 주세요"); }
   });
   document.querySelectorAll("[data-idea]").forEach((b) => { b.onmousedown = (e) => e.preventDefault(); b.onclick = () => { const x = ideaList()[+b.dataset.idea]; if (x) putLine(x.en, x.ko); }; });
-  document.querySelectorAll("[data-pick]").forEach((b) => b.onclick = () => {
-    const d = draft(); d.pick = +b.dataset.pick; d.dirty = true; saveDraft(d);
-    document.querySelectorAll("[data-pick]").forEach((x) => x.classList.toggle("sel", x === b));
-  });
   if ($("#sample")) $("#sample").onclick = () => {
     const cs = CS(), part = V.held.clue, d = draft();
     let s;
     if (cs && part) { d.env = 1; s = RSL_CLUE.sample(cs, part, V.me.name.length % 2, V.topic.words.find((x) => x.word === V.held.mission[0])); }
     else {
-      const T = { words: V.topic.words, seed: V.topic.seed, screens: V.topic.screens || [], characters: Object.fromEntries(["Narrator", ...V.topic.characters].map((c) => [c, {}])) };
-      s = RSLEngine.sample(T, V.write.round, V.me.name.length, !!V.held.choice);
-      if (s.next && V.write.round + 1 < V.write.rounds) Object.assign(d, { nq: s.next.question, na: s.next.a, nb: s.next.b });
+      const T = { words: V.topic.words, seed: V.topic.seed, screens: V.topic.screens || [], film: V.topic.film, characters: Object.fromEntries(["Narrator", ...V.topic.characters].map((c) => [c, {}])) };
+      s = RSLEngine.sample(T, V.write.round, V.me.team, V.write.rounds);
     }
-    Object.assign(d, { title: s.title, screen0: s.scenes[0].screen, text0: s.scenes[0].text, ko0: s.scenes[0].ko || "", dirty: true, pre: 1 });
-    if (s.pick != null) d.pick = s.pick;
+    Object.assign(d, { screen0: s.scenes[0].screen, text0: s.scenes[0].text, ko0: s.scenes[0].ko || "", dirty: true, pre: 1 });
     saveDraft(d); render();
   };
   check(); liveSoon();
-  if ($("#frmPut")) $("#frmPut").onclick = () => { const st = stageOf(V.write.round, V.write.rounds), el = document.querySelector('[data-f="text0"]'); if (!el) return;
-    el.value = (el.value.trim() ? el.value.replace(/\s+$/, "") + "\n" : "") + FRAMES[st].map((f) => f[0]).join("\n"); el.dispatchEvent(new Event("input")); el.focus(); const i = el.value.indexOf("___"); if (i >= 0) el.setSelectionRange(i, i + 3); };
   $("#submit").disabled = !!V.held.submitted;
   $("#submit").onclick = async () => {
     const c = collect();
-    if (!c.scenes.length) return ($("#msg").textContent = "이야기를 써 주세요");
+    if (!c.scenes.length) return ($("#msg").textContent = "한 문장을 써 주세요");
     if (/___/.test(c.scenes[0].text)) return ($("#msg").textContent = "빈칸(___)을 채워 주세요");
-    const n = sentN(c.scenes[0].text); if (n > MAX_S) return ($("#msg").textContent = `${MAX_S}문장까지 (지금 ${n}문장)`);
-    if (n < MIN_S) return ($("#msg").textContent = `${MIN_S}문장 이상 써 주세요 (지금 ${n}문장)`);
-    if (V.held.choice && c.pick == null) return ($("#msg").textContent = "앞사람이 남긴 갈림길에서 A/B를 골라 주세요");
+    const n = sentN(c.scenes[0].text); if (n > MAX_S) return ($("#msg").textContent = `한 문장만 써 주세요 (지금 ${n}문장)`);
     $("#submit").disabled = true; const label = $("#submit").textContent; $("#submit").textContent = "보내는 중…";
     const j = await link.send("submit", c);
     if (j.ok) { const d = draft(); d.dirty = false; saveDraft(d); if ($("#msg")) $("#msg").textContent = ""; if ($("#submit")) $("#submit").textContent = "✓ 제출했어요"; store.set(MEMO, ""); }
     else if ($("#submit")) { $("#submit").disabled = false; $("#submit").textContent = label; $("#msg").textContent = j.msg || "다시 시도해 주세요"; }
   };
 }
-/* 한 사람이 쓰는 양: 2~4문장 */
-const MAX_S = RSLEngine.MAX_SENT, MIN_S = RSLEngine.MIN_SENT || 2, sentN = RSLEngine.sentCount;
+/* 한 사람이 쓰는 양: 한 문장. 넘칠 때만 알려 줘요 */
+const MAX_S = RSLEngine.MAX_SENT, sentN = RSLEngine.sentCount;
 function countS(t) {
   const el = $("#sCount"); if (!el) return;
-  const n = sentN(t || ""); el.textContent = `${n}문장 · ${MIN_S}~${MAX_S}`; el.className = n > MAX_S ? "warn" : "dim";
-  if (n <= MAX_S && /문장까지/.test(($("#msg") || {}).textContent || "")) $("#msg").textContent = "";
+  const n = sentN(t || ""); el.textContent = n > MAX_S ? `한 문장만! 지금 ${n}문장` : "";
+  if (n <= MAX_S && /한 문장/.test(($("#msg") || {}).textContent || "")) $("#msg").textContent = "";
 }
 /* 내 차례 시간이 끝나면 쓰던 내용을 자동으로 제출 */
 async function autoSave() {
@@ -924,7 +881,6 @@ async function autoSave() {
   if (autoSent[r] || !d.dirty) return;
   const c = collect(); if (!c.scenes.length) return;
   autoSent[r] = true;
-  if (V.held.choice && c.pick == null) c.pick = 0;
   c.auto = true;
   const j = await link.send("submit", c);
   if (j.ok) { d.dirty = false; store.set(dk(), JSON.stringify(d)); }
@@ -932,13 +888,11 @@ async function autoSave() {
 function check() {
   const d = draft(), el = $("#check"); if (!el) return;
   const story = Object.entries(d).filter(([k]) => k.startsWith("text")).map(([, v]) => v).join(" ");
-  const all = Object.entries(d).filter(([k]) => /^(text|screen|title|ko|n[qab])/.test(k)).map(([, v]) => v).join("\n");
-  document.querySelectorAll("#mission [data-w]").forEach((c) => c.classList.toggle("on", wordRe(c.dataset.w).test(story)));
+  const all = Object.entries(d).filter(([k]) => /^(text|screen|ko)/.test(k)).map(([, v]) => v).join("\n");
+  document.querySelectorAll("#hints [data-w]").forEach((c) => c.classList.toggle("on", wordRe(c.dataset.w).test(story)));
   const low = all.toLowerCase();
   const bad = banned().filter((w) => (/^[\x00-\x7f]+$/.test(w) ? wordRe(w.toLowerCase()).test(low) : all.includes(w)));
-  const used = V.held.mission.filter((w) => wordRe(w).test(story)).length;
-  el.innerHTML = `<div>미션 단어 ${used}/${V.held.mission.length} ${used === V.held.mission.length ? "영상에서 금색으로 빛나요!" : ""}</div>` +
-    (bad.length ? `<div class="warn">반 친구들과 함께 볼 영상이에요. 이 말은 바꿔 주세요: ${esc(bad.join(", "))}</div>` : `<div class="ok">함께 보기 좋은 내용이에요</div>`);
+  el.innerHTML = bad.length ? `<div class="warn">반 친구들과 함께 볼 영상이에요. 이 말은 바꿔 주세요: ${esc(bad.join(", "))}</div>` : "";
 }
 
 /* ---------- 쓰기 도우미: 힌트 창 (누르면 마지막으로 쓰던 칸에 들어가요) ---------- */
@@ -956,6 +910,8 @@ function toast(t) {
 function insertText(t) {
   const name = lastF && document.querySelector(`[data-f="${lastF}"]`) ? lastF : "text0";
   const f = document.querySelector(`[data-f="${name}"]`); if (!f) return;
+  /* 완성된 문장은 한 문장 칸을 통째로 채워요 (대사 "Tony:" 뒤에는 이어 붙여요) */
+  if (name === "text0" && /[.!?]["”']?\s*$/.test(t) && !/:\s*$/.test(f.value)) return putLine(t, "");
   const v = f.value, [a, b] = lastSel && lastF === name && lastSel[0] != null ? lastSel : [v.length, v.length];
   const pre = v.slice(0, a), post = v.slice(b);
   const multi = f.tagName === "TEXTAREA" && /[.!?:]\s*$/.test(t) && /[.!?]\s*$/.test(pre) && t.length > 18;
@@ -1011,7 +967,6 @@ function hintSheet(open) {
 }
 
 /* ---------- 쉬운 모드: 문장 블록 (틀 고르기 → 칸마다 단어 고르기 → 영어 한 줄 + 우리말 한 줄을 같이 넣어요) ---------- */
-const easyOn = () => store.get("rsl-easy") !== "0"; /* 처음에는 쉬운 모드 */
 /* 대사를 할 수 있는 인물: 주인공 + 이번 사건의 용의자 4명 */
 function castNames() {
   const cs = CS(), part = V.held && V.held.clue, T = V.topic, names = Array.isArray(T.characters) ? T.characters : Object.keys(T.characters || {});
@@ -1080,7 +1035,7 @@ function blocksHtml() {
     if (cs && part && part.role === "solve" && !d.env) top = `<div class="grp">먼저 위의 비밀 봉투를 열어 주세요. 그러면 사건 문장이 나와요.</div><div class="grp">내 문장 만들기</div>`;
     else if (cs && part) {
       const fr = RSL_CLUE.frames(cs, part, blDet), txt = d.text0 || "";
-      top = `<div class="grp">${part.k + 1}화 사건 문장 · 누르면 영어와 우리말 자막 입력 (2~4문장)</div>
+      top = `<div class="grp">${part.k + 1}번째 사건 문장 · 누르면 영어와 우리말 자막 입력 (한 문장)</div>
         <div class="detsw">앞장서는 탐정 ${RSL_CLUE.DET.map(([n], i) => `<button data-det="${i}" class="${blDet === i ? "on" : ""}">${n}</button>`).join("")}</div>
         ${fr.list.map((f, i) => `<button class="ins frm ${txt.includes(f.en) ? "used" : ""}" data-cf="${i}">${txt.includes(f.en) ? "✓ " : ""}${esc(f.en)}<small>${esc(f.ko)}</small></button>`).join("")}
         <div class="grp">내 문장 만들기</div>`;
@@ -1099,20 +1054,23 @@ function blocksHtml() {
       <input id="bOwn" placeholder="다른 말을 영어로 직접 쓰기 (예: cat)" autocomplete="off" style="margin-top:8px">` : ""}
     <div class="two" style="margin-top:10px"><button id="bBack">← 다른 틀</button><button id="bPut" class="${done ? "primary" : ""}" ${done ? "" : "disabled"}>문장 넣기</button></div>`;
 }
-/* 영어 한 줄과 우리말 자막 한 줄을 같은 장면에 넣어요 (자막은 영어 줄 수에 맞춰 넣어야 영상에서 짝이 맞아요) */
+/* 힌트 문장으로 한 문장 칸을 채워요. 학생이 직접 쓴 문장은 덮어쓰지 않아요 */
 function putLine(en, ko) {
-  const i = "0";
-  const add = (name, line) => { const el = document.querySelector(`[data-f="${name}"]`); if (!el || !line) return; el.value = el.value.replace(/\s+$/, "") + (el.value.trim() ? "\n" : "") + line; el.dispatchEvent(new Event("input")); };
-  add("text" + i, en);
-  const tEl = document.querySelector(`[data-f="text${i}"]`), kEl = document.querySelector(`[data-f="ko${i}"]`);
-  if (kEl && ko) { const need = tEl.value.split("\n").filter((x) => x.trim()).length - 1, have = kEl.value.split("\n").filter((x) => x.trim()).length; if (have < need) kEl.value = kEl.value.replace(/\s+$/, "") + "\n".repeat(kEl.value.trim() ? 1 : 0) + Array(need - have).fill("-").join("\n"); add("ko" + i, ko); }
-  lastF = "text" + i;
-  toast(`넣었어요: ${en.slice(0, 32)}`);
+  const t = document.querySelector('[data-f="text0"]'), k = document.querySelector('[data-f="ko0"]'), d = draft(); if (!t) return false;
+  const cur = t.value.trim();
+  if (cur && cur !== d.hintEn && !/___/.test(cur)) { hintSheet(false); toast("이미 쓴 문장이 있어요. 지우고 다시 눌러 주세요"); return false; }
+  const oldKo = d.hintKo || ""; d.hintEn = en; d.hintKo = ko || ""; saveDraft(d);
+  t.value = en; if (k && (!k.value.trim() || k.value === oldKo)) k.value = ko || "";
+  t.dispatchEvent(new Event("input"));
+  hintSheet(false); lastF = "text0";
+  const i = en.indexOf("___");
+  t.focus(); if (i >= 0) { lastSel = [i, i + 3]; t.setSelectionRange(i, i + 3); toast("빈칸에 내 말을 써요"); } else { lastSel = [en.length, en.length]; t.setSelectionRange(en.length, en.length); }
+  return true;
 }
 function bindBlocks(sh) {
   sh.querySelectorAll("[data-bf]").forEach((b) => b.onclick = () => { BL = { f: +b.dataset.bf, vals: {}, cur: null }; hintSheet(true); });
   sh.querySelectorAll("[data-det]").forEach((b) => b.onclick = () => { blDet = +b.dataset.det; hintSheet(true); });
-  sh.querySelectorAll("[data-cf]").forEach((b) => { b.onmousedown = (e) => e.preventDefault(); b.onclick = () => { const f = RSL_CLUE.frames(CS(), V.held.clue, blDet).list[+b.dataset.cf]; if (f) { putLine(f.en, f.ko); hintSheet(true); } }; });
+  sh.querySelectorAll("[data-cf]").forEach((b) => { b.onmousedown = (e) => e.preventDefault(); b.onclick = () => { const f = RSL_CLUE.frames(CS(), V.held.clue, blDet).list[+b.dataset.cf]; if (f) putLine(f.en, f.ko); }; });
   sh.querySelectorAll("[data-bs]").forEach((b) => b.onclick = () => { BL.cur = b.dataset.bs; delete BL.vals[BL.cur]; hintSheet(true); });
   const opts = BL.cur ? blOptions(BL.cur) : [];
   sh.querySelectorAll("[data-bo]").forEach((b) => { b.onmousedown = (e) => e.preventDefault(); b.onclick = () => { const o = opts[+b.dataset.bo]; BL.vals[BL.cur] = [o[0], o[1]]; BL.cur = null; hintSheet(true); }; });
@@ -1120,8 +1078,7 @@ function bindBlocks(sh) {
   const back = $("#bBack"); if (back) back.onclick = () => { BL = { f: -1, vals: {}, cur: null }; hintSheet(true); };
   const put = $("#bPut"); if (put) put.onclick = () => {
     const f = BL_FRAMES[BL.f], en = blSentence(f, BL.vals), ownKo = Object.entries(BL.vals).some(([k, x]) => x[0] === x[1] && !/^(WHO|WHO2)$/.test(k) && /[a-z]/i.test(x[1]));
-    putLine(en, ownKo ? "" : f.ko(BL.vals));
-    BL = { f: -1, vals: {}, cur: null }; hintSheet(true);
+    if (putLine(en, ownKo ? "" : f.ko(BL.vals))) BL = { f: -1, vals: {}, cur: null };
   };
 }
 
