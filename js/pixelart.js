@@ -247,6 +247,7 @@
     if (look && look.kind) return critter(look.kind, mouth);
     if (look && look.small) return shorter(kid(name, pose, mouth));
     if (look && look.old) c = Object.assign({}, c, { hair: [228, 228, 236], style: c.style === "spiky" ? "bob" : c.style });
+    if (look && look.top) c = Object.assign({}, c, { top: look.top, top_dark: look.top.map((x) => Math.round(x * 0.8)), hair: look.hair || c.hair, style: look.style || c.style, glasses: false, pants: [60, 60, 78], shoes: [40, 40, 40] });
     if (c.robot) return robot(pose);
     const s = new R(28, 46), o = 4;
     s.rect(o + 5, 33, o + 8, 42, c.pants); s.rect(o + 11, 33, o + 14, 42, c.pants);
@@ -500,10 +501,13 @@
     const surprised = /surpris|suddenly|strange|\bwow\b|!|scared|shock/.test(low);
     cast.forEach((n, i) => {
       const pose = holding && i === 0 ? "hold" : /\bwave|hello|\bhi\b|goodbye|bye/.test(low) && i === cast.length - 1 ? "wave" : r() < 0.25 ? "wave" : "stand";
-      const lk = looks[n] && (looks[n].kind || looks[n].old || looks[n].small) ? looks[n] : null;
+      const lk = looks[n] && (looks[n].kind || looks[n].old || looks[n].small || looks[n].top) ? looks[n] : null;
       putKid(d, n, slots[i], lk && lk.kind === "ghost" ? 168 : 176, 2, pose, i === cast.length - 1 && cast.length > 1, surprised ? "o" : "smile", lk);
     });
     if (/\bkey\b/.test(low)) key(d, slots.length ? slots[0] + 24 : 160, 120, 2);
+    /* 망치: 이야기에는 자주 나와도 화면 묘사에 있을 때만 그려요 (잃어버린 망치가 보이면 안 되니까) */
+    const scr = String((opts && opts.bgText) || "").toLowerCase();
+    if (/\bhammer\b/.test(scr)) { const s = /tiny hammer/.test(scr) ? 1 : 2, x = (cast.length ? slots[0] : 130) + 32, y = 176; d.rect(x + 4 * s, y - 15 * s, x + 6 * s, y - 5 * s, P.WOOD, P.WOOD_DARK); d.rect(x, y - 6 * s, x + 11 * s, y, [170, 176, 190], [96, 102, 118]); }
     if (/letter|envelope/.test(low) && bg !== "letters") envelope(d, 200, 100, 22, 15);
     if (/\bcats?\b|kitten/.test(low) && !cast.some((n) => looks[n] && looks[n].kind === "cat")) cat(d, slots.length ? slots[0] - 30 : 150, 178, false);
     effects(d, low, seed || 1);

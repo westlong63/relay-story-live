@@ -848,7 +848,7 @@ function bindWrite() {
     let s;
     if (cs && part) { d.env = 1; s = RSL_CLUE.sample(cs, part, V.me.name.length % 2, V.topic.words.find((x) => x.word === V.held.mission[0])); }
     else {
-      const T = { words: V.topic.words, seed: V.topic.seed, screens: V.topic.screens || [], film: V.topic.film, characters: Object.fromEntries(["Narrator", ...V.topic.characters].map((c) => [c, {}])) };
+      const T = { words: V.topic.words, seed: V.topic.seed, screens: V.topic.screens || [], film: V.topic.film, demo: V.topic.demo, characters: Object.fromEntries(["Narrator", ...V.topic.characters].map((c) => [c, {}])) };
       s = RSLEngine.sample(T, V.write.round, V.me.team, V.write.rounds);
     }
     Object.assign(d, { screen0: s.scenes[0].screen, text0: s.scenes[0].text, ko0: s.scenes[0].ko || "", dirty: true, pre: 1 });
@@ -973,7 +973,7 @@ function castNames() {
   return names.filter((n) => n !== "Narrator").map((n) => [n, KO_NAME[n] || n]).concat(cs && part ? part.sus.map((i) => [cs.suspects[i].name, cs.suspects[i].ko]) : []);
 }
 let BL = { f: -1, vals: {}, cur: null };
-const KO_NAME = { Mina: "미나", Jun: "준", Emma: "엠마", We: "우리" };
+const KO_NAME = { ...((window.RSL_CONTENT.topics.find((t) => t.charKo) || {}).charKo), Mina: "미나", Jun: "준", Emma: "엠마", We: "우리" };
 const koFirst = (k) => String(k || "").split(/[;,]/)[0].replace(/\([^)]*\)\s*/g, "").trim();
 const batchim = (w) => { const c = String(w).trim().slice(-1).charCodeAt(0); return c >= 0xac00 && c <= 0xd7a3 ? (c - 0xac00) % 28 : /[lmnr]$/i.test(w) ? 1 : 0; };
 const josa = (w, a, b) => w + (batchim(w) ? a : b);

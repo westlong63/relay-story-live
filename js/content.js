@@ -541,6 +541,31 @@ window.RSL_CONTENT = (function () {
       screens: ["The village people run in the field.", "Myeonghoe laughs at Danjong's team.", "Heungdo falls down in the race.", "Danjong's team cheers together."] }),
   ];
   topics.push(...kingTopics);
+  /* 어벤져스 시연 이야기 (2026-12-22): 4명이 세 번씩, 모두 12문장. demo = [영어, 우리말, 화면 묘사]
+     단어는 소리 파일이 있는 것 가운데 이 이야기에 나오는 것 */
+  const wordOf = (w) => { for (const t of topics) { const x = t.words.find((y) => y.word === w); if (x) return x; } };
+  topics.push(T({ id: "av_hammer", king: true, film: "avengers", title: "Thor's Lost Hammer", ko: "토르의 사라진 망치", genre: "어벤져스",
+    seed: "The big battle starts soon, but Thor can't find his hammer!", seedKo: "큰 전투가 곧 시작되는데 토르의 망치가 보이지 않아요!",
+    scene: { kind: "movie", url: "https://www.youtube.com/watch?v=d6ASh6vVj0k", start: 0, end: 0, text: "" },
+    characters: { Narrator: { gender: "n" }, Thor: { gender: "m", color: "#8e9eab", top: [150, 164, 180], hair: [214, 176, 96], style: "bob" }, "Iron Man": { gender: "m", color: "#c0392b", top: [200, 62, 50], hair: [40, 30, 28], style: "spiky" }, Loki: { gender: "m", color: "#2e7d32", top: [40, 110, 62], hair: [24, 22, 30], style: "bob" },
+      "Black Widow": { gender: "f", color: "#6d4c8d", top: [52, 48, 66], hair: [176, 70, 44], style: "long" }, "Captain America": { gender: "m", color: "#2c67be", top: [44, 103, 190], hair: [200, 160, 80], style: "spiky" }, Hulk: { gender: "m", color: "#5f9e4a", top: [120, 190, 90], hair: [30, 40, 28], style: "spiky" } },
+    charKo: { Thor: "토르", "Iron Man": "아이언맨", Loki: "로키", "Black Widow": "블랙 위도우", "Captain America": "캡틴 아메리카", Hulk: "헐크" },
+    screens: ["Thor stands alone under the night sky.", "Iron Man and Thor are in the lab.", "Loki stands on the rooftop.", "Thor and Iron Man smile in the park."],
+    words: ["secret", "clue", "captain", "tiny", "respect", "lift"].map(wordOf),
+    demo: [
+      ["What if Thor lost his hammer before the big battle?", "큰 전투를 앞두고 토르가 망치를 잃어버린다면?", "Thor stands alone under the night sky."],
+      ["Thor looked everywhere, but he could not find it.", "토르는 여기저기 찾아봤지만 망치를 찾을 수 없었다.", "Thor walks down the street."],
+      ["Iron Man said, \"Don't worry. I will make a new one!\"", "아이언맨이 말했다. \"걱정 마. 내가 새로 만들어 줄게!\"", "Iron Man and Thor are in the lab."],
+      ["But the new hammer was too tiny and weak.", "하지만 새 망치는 너무 작고 약했다.", "Thor and Iron Man look at a tiny hammer in the lab."],
+      ["Suddenly, Loki appeared and laughed at them.", "갑자기 로키가 나타나 그들을 비웃었다.", "Loki stands on the rooftop."],
+      ["\"I have your hammer,\" Loki said, \"but I can't lift it!\"", "\"네 망치는 내가 갖고 있지.\" 로키가 말했다. \"그런데 들 수가 없어!\"", "Loki stands next to the hammer on the rooftop."],
+      ["Black Widow quietly followed Loki to his secret room.", "블랙 위도우는 조용히 로키를 따라 비밀의 방으로 갔다.", "Black Widow follows Loki down the hallway."],
+      ["She followed a clue, found the hammer and called the team.", "블랙 위도우는 단서를 따라가 망치를 찾고 팀을 불렀다.", "Black Widow finds the hammer in the secret room."],
+      ["Captain America ran to the hammer and picked it up.", "캡틴 아메리카가 망치로 달려가 그것을 집어 들었다.", "Captain America holds the hammer in the secret room."],
+      ["Hulk smashed the wall, and the team caught Loki.", "헐크가 벽을 부쉈고, 팀은 로키를 붙잡았다.", "Hulk and Loki are in the hallway by a broken wall."],
+      ["Captain America gave the hammer back to Thor with respect.", "캡틴 아메리카는 존중하는 마음으로 토르에게 망치를 돌려주었다.", "Thor holds the hammer on the street."],
+      ["Thor smiled and said, \"We are strong because we are together.\"", "토르가 웃으며 말했다. \"우리는 함께라서 강해.\"", "Thor, Iron Man and Captain America stand with the hammer in the park at sunny noon."],
+    ] }));
 
   const hints = {
     /* 라운드 위치별 안내 */
