@@ -208,8 +208,8 @@ async function boot() {
   E.S.room = room;
   /* 더빙에 들어왔던 학생은 다시 입장하지 않아도 돼요 (같은 수업 코드) */
   if (E.S.phase === "topic") for (const r of link.roster()) if (!E.S.players[r.id] && r.team >= 0 && r.team < E.S.teams.length) E.S.players[r.id] = { id: r.id, name: r.name, team: r.team, joined: Date.now(), answers: {} };
-  if (!saved) { E.hostAction({ action: "topic", topic: recommend().id }); E.hostAction({ action: "hero", name: pickHero(), film: FILM().id }); } /* 새 수업이면 주제를 자동으로 골라 둠 */
-  else if (E.S.phase === "topic" && (E.S.film !== FILM().id || E.topic().king)) { if (E.topic().king) E.hostAction({ action: "topic", topic: recommend().id }); E.hostAction({ action: "hero", name: pickHero(), film: FILM().id }); } /* 첫 화면에서 고른 모듈 영화로 */
+  if (!saved) { E.hostAction({ action: "topic", topic: firstTopic() }); E.hostAction({ action: "hero", name: pickHero(), film: FILM().id }); } /* 새 수업이면 주제를 자동으로 골라 둠 */
+  else if (E.S.phase === "topic" && (E.S.film !== FILM().id || E.topic().king)) { if (E.topic().king) E.hostAction({ action: "topic", topic: firstTopic() }); E.hostAction({ action: "hero", name: pickHero(), film: FILM().id }); } /* 첫 화면에서 고른 모듈 영화로 */
   $("#mode").textContent = DEMO ? "시연 모드" : "수업 모드";
   $("#mode").className = "badge" + (DEMO ? " demo" : "");
   changed();
@@ -231,7 +231,7 @@ function act(b) {
   const before = E.S.phase;
   if (b.action === "phase" && b.phase !== "topic") markUsed(E.S.topicId);
   if (!E.hostAction(b)) return;
-  if (b.action === "reset" && !b.keep) { E.hostAction({ action: "topic", topic: recommend(E.S.topicId).id }); E.hostAction({ action: "hero", name: pickHero(), film: FILM().id }); }
+  if (b.action === "reset" && !b.keep) { E.hostAction({ action: "topic", topic: firstTopic(E.S.topicId) }); E.hostAction({ action: "hero", name: pickHero(), film: FILM().id }); }
   changed(E.S.phase !== before || b.action === "reset" || b.action === "quiz");
 }
 let pubTimer = null, pubSlow = false, renderPending = false;
@@ -360,6 +360,8 @@ const KING_K = "rsl-king", kingOn = () => true; /* 영화 인물로 쓰기 (항�
 const FILM = () => RSL_FILMS.cur(), FILM_KO = () => FILM().ko;
 /* 원래 주제에 붙일 주인공 (왕과 사는 남자 인물 가운데 하나) */
 const pickHero = () => { const k = Object.keys(FILM_KO()); return k[Math.floor(Math.random() * k.length)]; };
+/* 시연 모드의 어벤져스는 준비된 12문장 이야기(js/content.js av_hammer)로 시작해요 */
+const firstTopic = (notId) => (DEMO && FILM().id === "avengers" ? "av_hammer" : recommend(notId).id);
 function recommend(notId) {
   const m = new Date().getMonth() + 1, used = usedTopics(), all = window.RSL_CONTENT.topics.filter((t) => !t.king);
   let pool = all.filter((t) => !used[t.id] && t.id !== notId);
@@ -398,7 +400,7 @@ function rTopic() {
       ${T.whatIf ? `<div class="seed" style="font-weight:700;color:var(--navy)">${esc(T.whatIf)}</div><div class="dim" style="font-size:16px;margin:2px 0 10px">${esc(T.whatIfKo)}</div>` : ""}
       <div class="seed">${esc(T.seed)}</div>
       ${T.seedKo ? `<div class="dim" style="font-size:16px;margin-top:4px">${esc(T.seedKo)}</div>` : ""}
-      ${T.king || T.hero ? `<div style="margin-top:10px;font-size:18px">등장인물 ${Object.keys(T.characters).filter((n) => n !== "Narrator").map((n) => `<span class="chip" style="font-size:17px"><b class="learn">${esc(n)}</b> <span class="dim">${esc(FILM_KO()[n] || "")}</span></span>`).join("")}</div>` : ""}
+      ${T.king || T.hero ? `<div style="margin-top:10px;font-size:18px">등장인물 ${Object.keys(T.characters).filter((n) => n !== "Narrator").map((n) => `<span class="chip" style="font-size:17px"><b class="learn">${esc(n)}</b> <span class="dim">${esc(FILM_KO()[n] || (T.charKo || {})[n] || "")}</span></span>`).join("")}</div>` : ""}
       <div class="settings" style="margin-top:10px">모듈 영화 ${RSL_FILMS.list.map((f) => `<button data-film="${f.id}" class="${f.id === FILM().id ? "primary" : ""}">${f.module}. ${esc(f.titleKo)}</button>`).join("")}</div>
       ${sceneBox(T)}
       <div style="margin-top:14px;font-size:19px">${T.scene ? "장면 속 단어" : "오늘의 단어"} ${T.words.map((w) => `<span class="chip" style="font-size:17px">${esc(w.emoji || "")} ${esc(w.word)} <span class="dim">${esc(w.ko.split(",")[0])}</span></span>`).join("")}</div>
@@ -411,11 +413,11 @@ function rTopic() {
       <details class="setbox"${setOpen ? " open" : ""}><summary>⚙ 수업 설정 <span class="dim">모둠 ${V.teamCount}개 · ${V.roundsSet ? V.roundsSet + "문장까지" : "차례 자동"} · 한 차례 ${V.write.roundSec / 60}분${V.cards ? " · 사건 카드" : ""}</span></summary>
         <div class="settings" style="margin-top:0">
           모둠 수 <select id="selTeams">${[2, 3, 4, 5, 6, 7, 8].map((n) => `<option ${n === V.teamCount ? "selected" : ""}>${n}</option>`).join("")}</select>
-          쓰기 차례 <select id="selRounds"><option value="0" ${V.roundsSet ? "" : "selected"}>자동 (모둠 인원만큼)</option>${[2, 3, 4, 5, 6, 7, 8].map((n) => `<option value="${n}" ${n === V.roundsSet ? "selected" : ""}>${n}문장까지</option>`).join("")}</select>
-          한 차례 <select id="selSec">${[120, 180, 240, 300].map((n) => `<option value="${n}" ${n === V.write.roundSec ? "selected" : ""}>${n / 60}분</option>`).join("")}</select>
+          쓰기 차례 <select id="selRounds"><option value="0" ${V.roundsSet ? "" : "selected"}>자동 (한 사람 3번씩)</option>${[4, 6, 8, 10, 12, 15].map((n) => `<option value="${n}" ${n === V.roundsSet ? "selected" : ""}>${n}문장까지</option>`).join("")}</select>
+          한 차례 <select id="selSec">${[60, 120, 180, 240, 300].map((n) => `<option value="${n}" ${n === V.write.roundSec ? "selected" : ""}>${n / 60}분</option>`).join("")}</select>
           <button id="btnSafety">실명·금지어</button>
         </div>
-        <div class="dim" style="margin-top:6px;font-size:14px">권장 (45분): 모둠 6개 · 차례 자동 · 한 차례 3분</div>
+        <div class="dim" style="margin-top:6px;font-size:14px">권장 (45분): 한 모둠 4명 · 차례 자동(3바퀴, 12문장) · 한 차례 1분</div>
         ${caseBox()}
       </details>
     </div>
@@ -434,7 +436,7 @@ function rTopic() {
   $("#btnRec").onclick = () => pickTopic(recommend(T.id).id);
   if ($("#btnKing")) $("#btnKing").onclick = () => { store.set(KING_K, kingOn() ? "0" : "1"); pickTopic(recommend(T.id).id); render(); };
   $("#btnList").onclick = topicListModal;
-  document.querySelectorAll("[data-film]").forEach((b) => (b.onclick = () => { RSL_FILMS.set(b.dataset.film); act({ action: "hero", name: pickHero(), film: FILM().id }); render(); }));
+  document.querySelectorAll("[data-film]").forEach((b) => (b.onclick = () => { RSL_FILMS.set(b.dataset.film); if (DEMO || E.topic().king) act({ action: "topic", topic: firstTopic() }); act({ action: "hero", name: pickHero(), film: FILM().id }); render(); }));
   $("#selTeams").onchange = (e) => { e.target.blur(); act({ action: "teams", n: e.target.value }); };
   $("#selRounds").onchange = (e) => { e.target.blur(); act({ action: "rounds", n: e.target.value }); };
   $("#selSec").onchange = (e) => { e.target.blur(); act({ action: "roundSec", n: e.target.value }); };
@@ -615,12 +617,12 @@ function rWrite() {
     </div>`;
   $("#main").innerHTML = `
   <h2 style="margin-bottom:4px">릴레이 소설 · ${esc(V.topic.title)}</h2>
-  ${TeacherUI.guide(`한 명이 한 문장씩, 모둠마다 ${w.rounds}문장 · 한 차례 ${Math.round(w.roundSec / 60)}분 · 시간 끝나면 자동 저장`, V.cards && V.hasCase ? `"모둠 친구들과 사건 이야기 하나를 <b>한 명이 한 문장씩</b> 이어 써요. 내 차례가 되면 <b>사건 카드</b> 내용을 이야기에 넣어요. 범인은 마지막 친구만 알아요!"` : `"모둠 친구들과 이야기 하나를 <b>한 명이 한 문장씩</b> 이어 써요. 내 차례가 아닐 때는 친구 글을 읽으면서 이어 쓸 내용을 생각해요. 시작 → 사건 → 위기 → 끝 순서로 써요."`)}
+  ${TeacherUI.guide(`한 명이 한 문장씩${V.roundsSet || (V.cards && V.hasCase) ? `, 모둠마다 ${w.rounds}문장` : " · 세 바퀴"} · 한 차례 ${Math.round(w.roundSec / 60)}분 · 시간 끝나면 자동 저장`, V.cards && V.hasCase ? `"모둠 친구들과 사건 이야기 하나를 <b>한 명이 한 문장씩</b> 이어 써요. 내 차례가 되면 <b>사건 카드</b> 내용을 이야기에 넣어요. 범인은 마지막 친구만 알아요!"` : `"모둠 친구들과 이야기 하나를 <b>한 명이 한 문장씩</b> 이어 써요. 내 차례가 아닐 때는 친구 글을 읽으면서 이어 쓸 내용을 생각해요. 시작 → 사건 → 위기 → 끝 순서로 써요."`)}
   ${head}
   <div class="teams" id="wboard" style="grid-template-columns:repeat(auto-fit,minmax(480px,1fr));margin-top:14px">${teams.map((t) => {
     const tn = t.turn, R = tn && tn.role && CL ? CL.ROLE[tn.role] : null, s = t.stories[0];
     return `<div class="team" style="--c:${t.color}">
-      <h3>${esc(t.name)} ${t.quiz.items.map((i) => ITEM_ICON[i]).join(" ")}<span class="dim" style="font-size:15px;font-weight:500">${!tn ? "" : tn.done ? "완성!" : `${tn.round + 1} / ${w.rounds}문장`}${s && s.total ? ` · 미션 단어 ${s.used}/${s.total}` : ""}</span><span style="flex:1"></span>${tn && !tn.done ? `<span class="tt" data-tt="${t.id}"></span>` : ""}</h3>
+      <h3>${esc(t.name)} ${t.quiz.items.map((i) => ITEM_ICON[i]).join(" ")}<span class="dim" style="font-size:15px;font-weight:500">${!tn ? "" : tn.done ? "완성!" : `${tn.round + 1} / ${tn.rounds}문장`}${s && s.total ? ` · 미션 단어 ${s.used}/${s.total}` : ""}</span><span style="flex:1"></span>${tn && !tn.done ? `<span class="tt" data-tt="${t.id}"></span>` : ""}</h3>
       <div style="display:flex;align-items:center;gap:6px"><div style="flex:1" class="ws">${t.writers.map((x) => `<span class="w ${x.now ? "done" : ""}">${x.now ? "" : x.n ? "✓ " : ""}${esc(x.name)}</span>`).join("") || '<span class="dim">아직 학생이 없어요</span>'}</div>
         ${tn && !tn.done ? `<button data-pass="${t.id}" style="font-size:13px;padding:5px 10px;flex:none" title="자리에 없는 학생 대신 다음 친구가 같은 차례를 써요">차례 넘기기</button>` : ""}</div>
       ${tn && !tn.done ? `<div class="liveb">${R ? `<div class="lrole">${R.icon} ${R.en} · ${R.ko}</div>` : ""}${(tn.chance || []).length ? `<div class="lch">${tn.chance.map((k) => CH_LABEL[k]).join(" · ")}</div>` : ""}<div class="lt" id="lt${t.id}">${liveHtml(t)}</div></div>` : ""}
@@ -954,7 +956,7 @@ function botEpisode(pid) {
   const s = E.heldStory(pid); if (!s) return null;
   const r = E.S.tw[s.team].round, cs = s.env ? E.caseOf() : null;
   const ep = cs ? RSL_CLUE.sample(cs, RSL_CLUE.part(s.env, r, E.S.write.rounds), s.team % 2, E.topic().words.find((w) => w.word === E.missionWords(r)[0]))
-    : RSLEngine.sample(E.topic(), r, s.team, E.S.write.rounds);
+    : RSLEngine.sample(E.topic(), r, s.team, E.roundsOf(s.team));
   return Object.assign(ep, { round: r });
 }
 /* 시험용: 지금 차례인 가상 학생이 바로 제출 */
@@ -976,19 +978,32 @@ function botType() {
       /* 시연: 찬스 카드가 있는 가상 학생은 가끔 스포트라이트를 써요 */
       if (Math.random() < 0.5 && E.chanceInfo(E.S.players[pid]).have) E.playerAction(pid, "chance", { kind: Math.random() < 0.6 ? "star" : "time" });
     }
-    const sc = j.ep.scenes[0]; j.pos += 9 + Math.floor(Math.random() * 14);
-    if (j.pos >= sc.text.length) { E.playerAction(pid, "submit", j.ep); delete botJobs[tid]; }
+    const sc = j.ep.scenes[0]; j.pos += Math.ceil(sc.text.length / 2) + 1; /* 한 문장을 두 번에 나눠 빠르게 */
+    if (j.pos >= sc.text.length) { if (E.playerAction(pid, "submit", j.ep).ok) E.advanceTeam(+tid); delete botJobs[tid]; } /* 시연에서는 기다리지 않고 바로 다음 차례로 */
     else { const text = sc.text.slice(0, j.pos), lines = text.split("\n").length - 1; E.playerAction(pid, "live", { round: tw.round, title: "", scenes: [{ screen: sc.screen, text, ko: (sc.ko || "").split("\n").slice(0, lines).join("\n") }] }); }
     any = true;
   }
   if (any) changed(false, true);
+  /* 가상 학생 모둠이 다 썼으면 바로 AI 영상으로. 디벗에서 직접 쓰는 중인 글이 있으면 기다려요 */
+  const mine = Object.values(E.S.players).filter((p) => p.id.startsWith("bot")).map((p) => p.team), done = mine.length && mine.every((t) => E.S.tw[t] && E.S.tw[t].done);
+  const typing = Object.entries(E.S.live).some(([t, l]) => !mine.includes(+t) && l && !l.done && l.scenes.length);
+  if (done && !typing) { clearInterval(botTimer); botTimer = null; botJobs = {}; $("#dWrite").textContent = "가상 학생이 쓰기"; showBotFilm(mine[0]); }
+}
+async function showBotFilm(team) {
+  act({ action: "phase", phase: "video" });
+  await makeFilms();
+  if (E.S.phase !== "video") return; /* 그사이 다른 단계로 옮겼으면 그대로 둬요 */
+  E.S.watchIndex = Math.max(0, E.screenList().findIndex((x) => x.team.id === team));
+  act({ action: "phase", phase: "watch" });
+  setTimeout(() => { if (E.S.phase === "watch" && $("#play")) $("#play").click(); }, 300);
 }
 function demoBar() {
   const bar = $("#demoBar"); bar.hidden = false;
   const bots = ["Tiger", "Cookie", "Rocket", "Mango", "Pixel", "Bubble", "Nova", "Panda", "Comet", "Kiwi", "Lemon", "Otter"];
-  bar.innerHTML = `<button id="dJoin">가상 학생 8명 입장</button><button id="dQuiz">단어 게임 자동 하기</button><button id="dWrite">가상 학생이 쓰기</button><button id="dVote">투표·반응 자동</button>`;
-  /* 8명이 한 모둠: 한 문장씩 쓰면 여덟 문장짜리 이야기 하나 */
-  $("#dJoin").onclick = () => { bots.slice(0, 8).forEach((n, i) => E.playerAction("bot" + i, "join", { name: n, team: Math.min(2, E.S.teams.length - 1) })); changed(); };
+  bar.innerHTML = `<button id="dJoin">가상 학생 4명 입장</button><button id="dQuiz">단어 게임 자동 하기</button><button id="dWrite">가상 학생이 쓰기</button><button id="dVote">투표·반응 자동</button>`;
+  /* 4명이 한 모둠: 한 문장씩 세 바퀴 = 12문장 */
+  const joinBots = () => { bots.slice(0, 4).forEach((n, i) => E.playerAction("bot" + i, "join", { name: n, team: Math.min(2, E.S.teams.length - 1) })); changed(); };
+  $("#dJoin").onclick = joinBots;
   $("#dQuiz").onclick = () => {
     if (E.S.phase !== "words") E.hostAction({ action: "phase", phase: "words" });
     if (E.S.quiz !== "open") E.hostAction({ action: "quiz", state: "open" });
@@ -1004,7 +1019,9 @@ function demoBar() {
   /* 누르면 가상 학생들이 차례가 올 때마다 스스로 써요. 다시 누르면 멈춰요 */
   $("#dWrite").onclick = () => {
     if (botTimer) { clearInterval(botTimer); botTimer = null; botJobs = {}; $("#dWrite").textContent = "가상 학생이 쓰기"; return; }
+    if (!Object.keys(E.S.players).some((id) => id.startsWith("bot"))) joinBots();
     if (E.S.phase !== "write") act({ action: "phase", phase: "write" });
+    if (E.S.write.done || !Object.keys(E.S.tw).some((t) => !E.S.tw[t].done && String(E.S.turn[t]).startsWith("bot"))) act({ action: "restartWriting" });
     botTimer = setInterval(botType, 450); $("#dWrite").textContent = "⏸ 가상 학생 쓰기 멈춤";
   };
   $("#dVote").onclick = () => {

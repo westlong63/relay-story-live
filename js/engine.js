@@ -23,10 +23,15 @@
   const unquote = (t) => (/^["“][^"“”]*["”]$/.test(t) ? t.slice(1, -1).trim() : t);
   /* 대사에만 나오는 인물: Mr./Captain은 남자 목소리, Ms./Mrs.는 여자 목소리로 */
   const genderOf = (n) => (/^(mr|dr|captain|capt|officer|uncle|grandpa|grandfather|king|prince|sir|pilot|coach)\b/i.test(n) ? "m" : /^(ms|mrs|miss|aunt|grandma|grandmother|queen|princess|madam)\b/i.test(n) ? "f" : "?");
-  const sentences = (t) => (String(t).match(/[^.!?]+[.!?]+/g) || (String(t).trim() ? [t] : [])).length;
+  const sentences = (t) => (hideQ(t).match(/[^.!?]+[.!?]+/g) || (String(t).trim() ? [t] : [])).length;
   /* 한 사람이 한 차례에 쓰는 양: 한 문장 (2026-12-22). 줄마다 문장 끝(. ! ?)을 세고, 끝 표시가 없는 줄도 한 문장 */
-  const MAX_SENT = 1, MIN_SENT = 1, MAX_ROUNDS = 8;
-  const sentCount = (t) => String(t || "").split(/\n+/).map((l) => l.trim().replace(/\b(Mr|Mrs|Ms|Dr|St)\./g, "$1")).filter(Boolean)
+  const MAX_SENT = 1, MIN_SENT = 1;
+  /* 한 사람이 세 번씩 (4명 모둠 = 12문장). 큰 모둠은 18문장을 넘지 않게 두 번씩 */
+  const LAPS = 3, MAX_ROUNDS = 18;
+  /* 큰따옴표 안의 문장 부호는 문장 끝으로 보지 않아요: Tony said, "Don't worry. I'm here!" = 한 문장 */
+  const hideQ = (t) => String(t).replace(/["“][^"“”]*["”]/g, (q) => q.slice(0, -2).replace(/[.!?]/g, (c) => ({ ".": "\u0001", "!": "\u0002", "?": "\u0003" })[c]) + q.slice(-2));
+  const showQ = (t) => t.replace(/[\u0001-\u0003]/g, (c) => ({ "\u0001": ".", "\u0002": "!", "\u0003": "?" })[c]);
+  const sentCount = (t) => hideQ(t || "").split(/\n+/).map((l) => l.trim().replace(/\b(Mr|Mrs|Ms|Dr|St)\./g, "$1")).filter(Boolean)
     /* 문장 가운데의 "No... this"나 "Go!" he said 는 문장 끝으로 세지 않아요 */
     .reduce((n, l) => n + Math.max(1, (l.replace(/(\.{2,}|[.!?]["”'])(?=\s+[a-z])/g, "").match(/[.!?]+["”']?(?=\s|$)/g) || []).length), 0);
 
@@ -37,7 +42,7 @@
       v: 1, room: room || "", phase: "topic", topicId, teamCount: 6, created: Date.now(),
       players: {}, teams: makeTeams(6), wordIndex: 0, quiz: "closed",
       /* rounds: 이번 쓰기의 차례 수, roundsSet: 교사가 고른 값 (0 = 모둠 인원만큼 자동), cards: 사건 카드 모드 (교사가 켰을 때만) */
-      write: { started: false, rounds: 4, roundsSet: 0, roundSec: 180, done: false, cards: false },
+      write: { started: false, rounds: 4, roundsSet: 0, roundSec: 60, done: false, cards: false },
       /* tw: 모둠별 진행 { round, endsAt, closingAt, subAt, done, given }, turn: 모둠별 지금 쓰는 학생, live: 모둠별 쓰는 중인 글 */
       roster: {}, stories: [], tw: {}, turn: {}, live: {}, picks: {}, filmsMade: false,
       watchIndex: -1, votes: {}, reactions: {}, guess: null, guessed: {}, sleuth: {},
@@ -130,13 +135,19 @@
     missionWords(k) { const W = this.topic().words.map((w) => w.word); return [W[k % W.length]]; } /* 한 문장에 미션 단어 하나 */
     teamStories(teamId) { return this.S.stories.filter((s) => s.team === teamId); }
     teamStory(teamId) { return this.S.stories.find((s) => s.team === teamId) || null; }
-    /* 차례 수: 교사가 고르지 않으면 가장 큰 모둠 인원만큼 (모두 한 번씩 쓰게) */
+    /* 차례 수: 교사가 고르지 않으면 모둠마다 한 사람 세 번씩 (사건 카드 모드는 한 번씩, 6문장까지) */
     autoRounds() {
       const w = this.S.write, cs = this.caseOf(), min = cs ? 3 : 2, max = cs ? 6 : MAX_ROUNDS;
       if (w.roundsSet) return Math.max(min, Math.min(max, w.roundsSet));
-      const big = Math.max(0, ...this.S.teams.map((t) => this.members(t.id).length));
-      return big ? Math.max(min, Math.min(max, big)) : 4;
+      const ns = this.S.teams.map((t) => this.members(t.id).length).filter(Boolean);
+      return ns.length ? Math.max(min, ...ns.map((n) => Math.min(max, cs ? n : n * Math.min(LAPS, Math.max(1, Math.floor(max / n)))))) : cs ? 4 : 4 * LAPS;
     }
+    roundsFor(teamId) {
+      const n = this.members(teamId).length;
+      if (this.S.write.roundsSet || this.caseOf() || !n) return this.S.write.rounds;
+      return Math.max(2, Math.min(MAX_ROUNDS, n * Math.min(LAPS, Math.max(1, Math.floor(MAX_ROUNDS / n)))));
+    }
+    roundsOf(teamId) { const tw = this.S.tw[teamId]; return (tw && tw.rounds) || this.S.write.rounds; }
     rosterOf(teamId) { return (this.S.roster[teamId] || []).filter((pid) => this.S.players[pid] && this.S.players[pid].team === teamId); }
     /* 지금 내 차례일 때만 이야기를 쥐고 있어요 */
     heldStory(pid) {
@@ -161,7 +172,7 @@
       if (!ms.length || S.tw[t.id]) return false;
       S.roster[t.id] = ms.map((p) => p.id);
       S.stories.push({ id: `t${t.id}s0`, team: t.id, starter: ms[0].id, starterName: t.name, episodes: [], twists: {}, env: cs ? Clue().makeEnv() : null });
-      S.tw[t.id] = { round: 0, endsAt: null, closingAt: null, subAt: null, done: false, given: {} };
+      S.tw[t.id] = { round: 0, endsAt: null, closingAt: null, subAt: null, done: false, given: {}, rounds: this.roundsFor(t.id) };
       this.giveTurn(t.id);
       return true;
     }
@@ -177,14 +188,14 @@
       const out = { total: 0, done: 0, eps: 0, of: 0 };
       for (const [tid, tw] of Object.entries(this.S.tw)) {
         const s = this.teamStory(+tid); out.total++; if (tw.done) out.done++;
-        out.eps += s ? s.episodes.length : 0; out.of += this.S.write.rounds;
+        out.eps += s ? s.episodes.length : 0; out.of += this.roundsOf(+tid);
       }
       return out;
     }
     advanceTeam(teamId) {
       const S = this.S, tw = S.tw[teamId];
       if (!tw || tw.done) return;
-      if (tw.round + 1 >= S.write.rounds) { tw.done = true; tw.endsAt = null; tw.closingAt = null; tw.subAt = null; delete S.turn[teamId]; delete S.live[teamId]; }
+      if (tw.round + 1 >= this.roundsOf(teamId)) { tw.done = true; tw.endsAt = null; tw.closingAt = null; tw.subAt = null; delete S.turn[teamId]; delete S.live[teamId]; }
       else { tw.round++; this.giveTurn(teamId, S.turn[teamId]); this.onEvent("round", { team: teamId, round: tw.round }); }
     }
     /* 1초마다 교사 화면이 부름. 모둠마다 자기 속도로: 제출하면 곧 다음 차례, 시간이 끝나면 쓰던 내용을 자동 저장한 뒤 다음 차례 */
@@ -224,7 +235,7 @@
           const name = m[1].trim();
           if (!chars[name]) chars[name] = { voice: "extra" + (Object.keys(chars).length % 6), color: null, gender: genderOf(name) };
           lines.push([name, unquote(m[2].trim()), "", r]);
-        } else for (const s of line.split(/(?<=[.!?])\s+(?=[A-Z"“])/)) if (s.trim()) lines.push(["Narrator", s.trim(), "", r]);
+        } else for (const s of hideQ(line).split(/(?<=[.!?])\s+(?=[A-Z"“])/)) if (s.trim()) lines.push(["Narrator", showQ(s.trim()), "", r]);
       });
       const kos = String(ko || "").split(/\n+/).map((x) => x.trim().replace(/^[^:：\s]{1,12}\s*[:：]\s*/, "")).map(unquote).filter(Boolean);
       if (kos.length === raws.length) raws.forEach((_, r) => {
@@ -302,9 +313,9 @@
           for (const p of Object.values(S.players)) if (p.team >= n) p.team = p.team % n;
           break;
         }
-        case "rounds": { const n = parseInt(b.n, 10) || 0; S.write.roundsSet = n ? Math.max(2, Math.min(6, n)) : 0; break; } /* 0 = 자동 */
+        case "rounds": { const n = parseInt(b.n, 10) || 0; S.write.roundsSet = n ? Math.max(2, Math.min(MAX_ROUNDS, n)) : 0; break; } /* 0 = 자동 */
         case "cards": if (S.write.started) return false; S.write.cards = !!b.on; break; /* 쓰기를 시작하기 전에만 바꿀 수 있어요 */
-        case "roundSec": S.write.roundSec = Math.max(60, Math.min(600, parseInt(b.n, 10) || 180)); break;
+        case "roundSec": S.write.roundSec = Math.max(60, Math.min(600, parseInt(b.n, 10) || 60)); break;
         case "word": S.wordIndex = Math.max(0, Math.min(this.topic().words.length - 1, b.i != null ? +b.i : S.wordIndex + (b.d || 0))); break;
         case "quiz": {
           const st = ["open", "results"].includes(b.state) ? b.state : "closed";
@@ -387,7 +398,7 @@
           S.players[pid] = { id: pid, name, team, joined: Date.now(), answers: {} };
           /* 쓰기가 시작된 뒤에 들어온 학생도 차례를 받아요 */
           if (S.write.started && !S.write.done) {
-            if (S.tw[team]) { if (!S.tw[team].done) (S.roster[team] = S.roster[team] || []).push(pid); }
+            if (S.tw[team]) { if (!S.tw[team].done) { (S.roster[team] = S.roster[team] || []).push(pid); S.tw[team].rounds = Math.max(this.roundsOf(team), this.roundsFor(team)); } }
             else if (S.phase === "write") this.openTeam(S.teams[team]);
           }
         }
@@ -465,7 +476,7 @@
         if (nS < MIN_SENT && !b.auto) return { ok: false, msg: `${MIN_SENT}문장 이상 써 주세요 (지금 ${nS}문장)` };
         const title = clean(b.title, 50);
         /* 마지막 화에는 갈림길을 남기지 않아요 */
-        const next = round + 1 < w.rounds && b.next && b.next.question && b.next.a && b.next.b ? { question: clean(b.next.question, 80), a: clean(b.next.a, 40), b: clean(b.next.b, 40) } : null;
+        const next = round + 1 < this.roundsOf(team) && b.next && b.next.question && b.next.a && b.next.b ? { question: clean(b.next.question, 80), a: clean(b.next.a, 40), b: clean(b.next.b, 40) } : null;
         const all = [title, ...scenes.map((s) => s.screen + "\n" + s.text + "\n" + s.ko), next ? `${next.question} ${next.a} ${next.b}` : ""].join("\n");
         const issues = this.safety(all);
         if (issues.length) return { ok: false, msg: "모두 함께 볼 영상이에요. 이 부분을 바꿔 주세요: " + issues.join(", "), issues };
@@ -542,7 +553,7 @@
     common(full, teamId) {
       const S = this.S, w = S.write, T = this.topic(), tw = teamId != null ? S.tw[teamId] : null;
       const wr = { started: w.started, round: 0, rounds: w.started ? w.rounds : this.autoRounds(), roundSec: w.roundSec, done: w.done, closing: false, endsAt: null };
-      if (tw) { wr.round = Math.min(tw.round, wr.rounds - 1); wr.done = !!tw.done; wr.closing = !!tw.closingAt; wr.endsAt = tw.done ? null : tw.endsAt || null; }
+      if (tw) { wr.rounds = this.roundsOf(teamId); wr.round = Math.min(tw.round, wr.rounds - 1); wr.done = !!tw.done; wr.closing = !!tw.closingAt; wr.endsAt = tw.done ? null : tw.endsAt || null; }
       return { room: S.room, phase: S.phase, topic: full || T.custom ? this.publicTopic() : { id: T.id, title: T.title, hero: S.hero || null, film: S.film || null }, wordIndex: S.wordIndex, quiz: S.quiz,
         write: wr, clue: !!this.caseOf(), filmsMade: S.filmsMade, quizEnd: S.quiz === "open" ? S.quizEndsAt || null : null, quizGame: "run", gen: S.gen || 0 };
     }
@@ -575,7 +586,7 @@
           const stories = this.teamStories(t.id), cur = tw && !tw.done ? S.turn[t.id] : null, r = tw ? tw.round : 0, lv = S.live[t.id];
           return { id: t.id, name: t.name, color: t.color, members: mem.map((p) => p.name), quiz: { acc: Math.round(q.acc * 100), answered: q.answered, items: q.items, avg: q.avg, players: q.players }, fish: this.teamFish(t.id),
             writers: ro.map((pid) => ({ name: S.players[pid].name, now: pid === cur, n: s ? s.episodes.filter((e) => e.pid === pid).length : 0 })),
-            turn: tw ? { round: r, done: !!tw.done, endsAt: tw.endsAt || null, closing: !!tw.closingAt, writer: cur && S.players[cur] ? S.players[cur].name : null,
+            turn: tw ? { round: r, rounds: this.roundsOf(t.id), done: !!tw.done, endsAt: tw.endsAt || null, closing: !!tw.closingAt, writer: cur && S.players[cur] ? S.players[cur].name : null,
               role: s && s.env && !tw.done && Clue() ? Clue().role(r, rounds) : null, chance: Object.keys(S.chUse[t.id + ":" + r] || {}), submitted: !!(s && s.episodes.some((e) => e.k === r)), live: !tw.done && lv && lv.r === r ? lv : null } : null,
             stories: stories.map((x) => this.storyBrief(x, true)), rep: (this.representative(t.id) || {}).id || null,
             votes: Object.values(S.votes).filter((v) => v === t.id).length, reactions: S.reactions[t.id] || {},
@@ -592,8 +603,8 @@
       const list = [], seen = new Set();
       for (const st of this.S.stories) for (const e of st.episodes) if (e.pid === pid) for (const sc of e.scenes)
         for (const ln of String(sc.text).split(/\n+/)) {
-          const t = ln.replace(/^[^:]{1,20}:\s*/, "").replace(/\b(Mr|Mrs|Ms|Dr|St)\./g, "$1#").replace(/([.!?]+["”']?)\s+/g, "$1\n");
-          for (let x of t.split(/\n+/)) { x = x.replace(/#/g, ".").trim(); if (!/[A-Za-z]{2,}|^I\b/.test(x)) continue; const k = x.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); if (!seen.has(k)) { seen.add(k); list.push(x.slice(0, 160)); } }
+          const t = hideQ(ln.replace(/^[^:]{1,20}:\s*/, "")).replace(/\b(Mr|Mrs|Ms|Dr|St)\./g, "$1#").replace(/([.!?]+["”']?)\s+/g, "$1\n");
+          for (let x of t.split(/\n+/)) { x = showQ(x.replace(/#/g, ".")).trim(); if (!/[A-Za-z]{2,}|^I\b/.test(x)) continue; const k = x.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); if (!seen.has(k)) { seen.add(k); list.push(x.slice(0, 160)); } }
         }
       return { total: list.length, list };
     }
@@ -653,9 +664,9 @@
           const r = tw.round, cur = S.turn[p.team], prev = this.storyBrief(s, true).episodes.filter((e) => e.k < r), last = prev[prev.length - 1];
           const cs = s.env ? this.caseOf() : null, part = cs ? Clue().part(s.env, r, S.write.rounds) : null, mine = s.episodes.some((e) => e.k === r), lv = S.live[p.team];
           /* 차례표: now 지금 쓰는 중, done 이미 차례를 받음, wait 기다리는 중 */
-          const nx = r + 1 < S.write.rounds ? this.pickWriter(p.team, cur) : null;
+          const nx = r + 1 < this.roundsOf(p.team) ? this.pickWriter(p.team, cur) : null;
           out.turn = { writer: cur && S.players[cur] ? S.players[cur].name : null, me: cur === pid, next: nx && S.players[nx] ? S.players[nx].name : null,
-            order: ro.map((id) => ({ name: S.players[id].name, st: id === cur ? "now" : (tw.given || {})[id] ? "done" : "wait" })) };
+            order: ro.map((id) => ({ name: S.players[id].name, st: id === cur ? "now" : ((tw.given || {})[id] || 0) > Math.floor(r / Math.max(1, ro.length)) ? "done" : "wait" })) };
           out.chance = Object.assign(this.chanceInfo(p), cur === pid ? { use: S.chUse[p.team + ":" + r] || {} } : {});
           if (cur === pid) out.held = { id: s.id, starter: s.starterName, mineStarted: r === 0, episodes: prev, choice: !cs && last && last.next ? last.next : null, submitted: mine,
             mission: this.missionWords(r), twist: cs ? null : this.twistFor(s, r), clue: part };
@@ -708,6 +719,7 @@
     ["In the end, they all laughed and went home together.", "결국 모두 웃으며 함께 집으로 돌아갔다."],
   ];
   Engine.sample = function (T, round, j, rounds) {
+    if (T.demo) { const D = T.demo, x = D[rounds > 1 && rounds !== D.length ? Math.round((round * (D.length - 1)) / (rounds - 1)) : round] || D[D.length - 1]; return { title: "", next: null, pick: null, scenes: [{ screen: x[2], text: x[0], ko: x[1] }] }; }
     const chars = Object.keys(T.characters).filter((n) => n !== "Narrator"), FL = global.RSL_FILMS, F = FL && (FL.get(T.film) || null), KO = Object.assign({ Mina: "미나", Jun: "준", Emma: "엠마" }, F ? F.ko : {});
     const a = chars[j % chars.length], b = chars[(j + 1) % chars.length], c = chars.length > 2 ? chars[(j + 2) % chars.length] : "the small robot";
     const n = Math.max(2, rounds || BEATS.length), [en, ko] = BEATS[Math.min(BEATS.length - 1, Math.round((round * (BEATS.length - 1)) / (n - 1)))];
