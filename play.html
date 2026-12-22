@@ -11,8 +11,8 @@
 <style>
   body { font-size:17px; }
   /* 하얀 시트: 픽셀 풍경 위에 글 읽기 편한 판 */
-  main { max-width:640px; margin:10px auto 14px; padding:4px 16px 26px; background:rgba(246,250,255,.93); border-radius:8px; box-shadow:0 0 0 2px rgba(255,255,255,.55), 0 16px 36px rgba(8,30,90,.25); }
-  .top { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:14px; color:#dfe9fb; padding:10px 14px; margin:0 -16px 6px; background:var(--glass); border-radius:8px 8px 0 0; }
+  main { max-width:640px; margin:10px auto 14px; padding:4px 16px 26px; background:#f6f8fb; border-radius:18px; box-shadow:0 10px 30px rgba(20,40,80,.12); }
+  .top { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:14px; color:#dfe9fb; padding:12px 16px; margin:-4px -16px 8px; background:#14315e; }
   .top b { font-weight:700; filter:brightness(1.6) saturate(.8); }
   .card { margin:12px 0; padding:18px; }
   h1 { font-size:26px; margin:18px 0 8px; }
@@ -84,6 +84,8 @@
   .conn { margin-right:4px !important; } .conn small { font-size:11px; }
   .flow b { color:var(--navy); } .flow li { margin:3px 0; }
   .gram { margin-top:6px; font-size:14px; }
+  .gmark { background:#fff; border:1px solid var(--line); border-radius:6px; padding:8px 10px; font-size:17px; line-height:1.6; margin-bottom:4px; }
+  .gmark .gx { background:none; color:var(--bad); font-weight:800; text-decoration:underline wavy var(--bad); text-underline-offset:4px; }
   .gram .gi { background:#FFF7E0; border-left:3px solid #E0A400; padding:7px 10px; margin-top:5px; line-height:1.5; }
   .gram .gi code { background:#fff; padding:0 4px; font-family:inherit; font-weight:700; color:var(--bad); }
   .gram .gi button { width:auto; display:inline-block; margin:4px 6px 0 0; padding:5px 10px; font-size:14px; }
@@ -101,6 +103,12 @@
   #sheet .ins.w { display:inline-block; width:auto; margin:4px 6px 0 0; }
   #sheet input { width:100%; font-size:17px; padding:10px; }
   #sheet .close { position:absolute; right:8px; top:-46px; width:auto; padding:8px 12px; background:#fff; }
+  .frm4 { background:var(--tint); border:1px solid var(--tint-line); border-radius:6px; padding:10px 12px; margin:4px 0 10px; }
+  .frmh { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+  .frml { display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 10px; padding:5px 0; border-top:1px dashed var(--tint-line); font-size:16px; }
+  .frml u { text-decoration:none; border-bottom:2px solid var(--blue); display:inline-block; min-width:48px; }
+  .frml small { color:var(--dim); font-size:13px; }
+  details.more > summary { cursor:pointer; font-weight:700; padding:4px 0; } details.more .card { box-shadow:none; padding:10px 0 0; }
   /* 쉬운 쓰기: 문장 블록 */
   .modes { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
   .modes button { margin:0 !important; text-align:left; padding:12px 14px; font-size:16px; font-weight:800; line-height:1.35; }
@@ -135,6 +143,7 @@
   .order .chip.done { opacity:.55; }
   .order .chip.me { outline:3px solid #ffd23f; outline-offset:1px; }
   .liveCard { box-shadow:0 0 0 2px var(--blue), var(--card-shadow); }
+  .wrole h2 { margin:0 0 4px; font-size:18px; color:var(--navy); } .wrole textarea { margin-top:8px; min-height:64px; }
   #liveBox { min-height:96px; font-size:19px; line-height:1.6; }
   #liveBox p { margin:6px 0; }
   .caret { display:inline-block; width:3px; height:1.05em; background:var(--blue); vertical-align:-3px; margin-left:2px; animation:blink 1s steps(2) infinite; }
@@ -230,14 +239,15 @@
 <canvas id="bgScene" aria-hidden="true"></canvas>
 <main id="main">연결 중…</main>
 <div id="sheet" hidden></div>
-<div class="credit" id="credit"></div>
 <script src="js/config.js"></script>
 <script>if (window.RSL_CONFIG.firebase && !new URLSearchParams(location.search).has("demo")) document.write('<link rel="preconnect" href="https://identitytoolkit.googleapis.com"><link rel="preconnect" href="' + (window.RSL_CONFIG.firebase.databaseURL || "").replace(/[^\w:/.-]/g, "") + '"><script src="vendor/firebase-app-compat.js"><\/script><script src="vendor/firebase-auth-compat.js"><\/script><script src="vendor/firebase-database-compat.js"><\/script>');</script>
+<script src="js/films.js"></script>
 <script src="js/content.js"></script>
 <script src="js/cases.js"></script>
 <script src="js/clue.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/bus.js"></script>
+<script src="js/goals.js"></script>
 <script src="js/grammar.js"></script>
 <script src="js/pixelfish.js"></script>
 <script src="js/pxart.js"></script>
@@ -251,7 +261,6 @@ const ITEM_ICON = { bgm: "", voice_cast: "" };
 const EMO = { clap: "👏", laugh: "😂", wow: "😮", heart: "❤️" };
 const P = RSLBus.params, DEMO = RSLBus.isDemo(), store = RSLBus.store;
 const wordRe = RSLEngine.wordRe;
-$("#credit").textContent = window.RSL_CONFIG.credit || "";
 let link = null, V = null, flash = null, busy = false, endsAt = 0, lastKey = "", hardKey = "", pending = false, autoSent = {};
 const room = (P.get("r") || "").toUpperCase().trim();
 const JK = `rsl-join-${room}-${P.get("as") || ""}`;
@@ -288,7 +297,7 @@ function topicOf(t) {
   t = t || {};
   if (t.words) return t;
   let l = window.RSL_CONTENT.topics.find((x) => x.id === t.id);
-  if (l && t.hero && window.RSL_CONTENT.heroTopic) l = Object.assign(RSL_CONTENT.heroTopic(l, t.hero), { king: true });
+  if (l && t.hero && window.RSL_CONTENT.heroTopic) l = Object.assign(RSL_CONTENT.heroTopic(l, t.hero, t.film), { king: true });
   else if (l && l.king) l = Object.assign({}, l);
   return l ? Object.assign({}, l, { characters: Object.keys(l.characters).filter((n) => n !== "Narrator") }) : null;
 }
@@ -343,7 +352,7 @@ function render() {
   const head = `<div class="top"><span style="display:flex;align-items:center;gap:8px;min-width:0">${FRAMED ? "" : `<a class="homeBtn" id="homeBtn" href="index.html" aria-label="처음 화면으로">처음</a>`}<span>${esc(V.me.name)} · <b style="color:${t.color}">${esc(t.name)}</b></span></span><span>${esc(V.topic.title)}</span></div>`;
   const sf0 = $("#sofar"), sfKeep = sf0 && !sfReset && sf0.scrollTop + sf0.clientHeight < sf0.scrollHeight - 6 ? sf0.scrollTop : null;
   sfReset = false;
-  $("#main").innerHTML = head + (V.check && !V.check.done ? rCheck() : "") + ({ topic: rTopic, words: rWords, write: rWrite, video: rVideo, watch: rWatch, reflect: rJournal }[V.phase])();
+  $("#main").innerHTML = head + RSLGoal.html("relay", V.phase) + (V.check && !V.check.done ? rCheck() : "") + ({ topic: rTopic, words: rWords, write: rWrite, video: rVideo, watch: rWatch, reflect: rJournal }[V.phase])();
   document.body.classList.toggle("fishing", !!$("#runRoot"));
   document.body.classList.toggle("writing", !!$(".wgrid"));
   const sf = $("#sofar");
@@ -392,7 +401,7 @@ const CS = () => (V && V.clue ? CS0() : null); /* 지금 수업이 사건 구조
 function rTopic() {
   const T = V.topic, cs = CS();
   return `<div class="card"><div class="dim">오늘의 주제</div><h1>${esc(T.title)}</h1>${T.ko ? `<div style="font-weight:600;color:var(--blue);font-size:14px">${esc(T.ko)}</div>` : ""}
-    ${T.king ? `<div class="flow" style="margin:8px 0"><b>영화 '왕과 사는 남자' 인물로 새 이야기</b></div>` : T.scene ? `<div class="flow" style="margin:8px 0"><b>장면에서 시작</b>${T.scene.kind === "novel" && T.scene.text ? `<div class="learn" style="margin-top:8px;white-space:pre-wrap;font-size:16px">${esc(T.scene.text)}</div>` : ""}</div><div class="dim">장면이 끝나는 순간</div>` : ""}
+    ${T.king ? `<div class="flow" style="margin:8px 0"><b>영화 '${esc(((window.RSL_FILMS && RSL_FILMS.get(T.film)) || (window.RSL_FILMS ? RSL_FILMS.cur() : { titleKo: "" })).titleKo)}' 인물로 새 이야기</b></div>` : T.scene ? `<div class="flow" style="margin:8px 0"><b>장면에서 시작</b>${T.scene.kind === "novel" && T.scene.text ? `<div class="learn" style="margin-top:8px;white-space:pre-wrap;font-size:16px">${esc(T.scene.text)}</div>` : ""}</div><div class="dim">장면이 끝나는 순간</div>` : ""}
     ${T.whatIf ? `<p style="font-size:21px;font-weight:700;color:var(--navy);margin-bottom:0">${esc(T.whatIf)}</p><p class="dim" style="font-size:14px;margin-top:2px">${esc(T.whatIfKo)}</p>` : ""}
     <p style="font-size:19px">${esc(T.seed)}</p>${T.seedKo ? `<p class="dim" style="font-size:14px">${esc(T.seedKo)}</p>` : ""}
     <div>등장인물: ${T.characters.map((c) => `<span class="chip">${esc(c)}</span>`).join("")} + 새 인물도 OK</div></div>
@@ -631,14 +640,27 @@ function structHtml(r, n) {
 function connHtml(r, n) {
   return `<div style="margin-top:8px;font-size:13px;color:var(--dim)">이어 주는 말</div><div>${CONN[stageOf(r, n)].map(([en, ko]) => `<button class="mini learn conn" data-conn="${esc(en)}">${esc(en)} <small class="dim">${esc(ko)}</small></button>`).join("")}</div>`;
 }
+/* 빈칸 문장 틀 (활동지처럼): 이야기 위치마다 네 줄, ___ 를 내 말로 바꿔요 */
+const FRAMES = [
+  [["One day, ___ was at ___.", "어느 날, 누가 어디에 있었다"], ["___ saw ___.", "누가 무엇을 봤다"], ["___: \"___!\"", "대사"], ["So ___ decided to ___.", "그래서 누가 무엇을 하기로 했다"]],
+  [["Suddenly, ___.", "갑자기 무슨 일이"], ["___ was surprised because ___.", "누가 놀랐다, 왜냐하면"], ["___: \"___?\"", "대사"], ["Then ___.", "그다음"]],
+  [["But ___ had a big problem.", "그런데 큰 문제가 생겼다"], ["___ could not ___.", "누가 무엇을 할 수 없었다"], ["___: \"___!\"", "대사"], ["___ felt ___.", "누가 어떤 기분이었다"]],
+  [["Finally, ___.", "마침내"], ["___: \"___.\"", "대사"], ["In the end, ___.", "결국"], ["Now ___ is ___.", "이제 누가 어떻다"]],
+];
+function frameHtml(st, cs) {
+  if (cs) return "";
+  return `<div class="frm4"><div class="frmh"><b>빈칸 문장 틀</b><button class="mini" id="frmPut">틀 넣기</button></div>
+    ${FRAMES[st].map(([en, ko]) => `<div class="frml"><span>${esc(en).replace(/___/g, "<u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u>")}</span><small>${esc(ko)}</small></div>`).join("")}</div>`;
+}
 function rWriter() {
   const w = V.write, h = V.held, cs = CS(), part = h.clue, d = draft();
   /* 사건 구조: 그림이 되는 화면 묘사를 카드에 맞게 미리 넣어 둬요 (마지막 화는 봉투를 연 뒤에) */
   if (cs && part && !d.pre && !d.screen0 && !(part.role === "solve" && !d.env)) { d.screen0 = RSL_CLUE.frames(cs, part, 0).screen; d.pre = 1; saveDraft(d); }
-  const nS = sentN(d.text0 || "");
-  const box = `
-    <div class="card"><h2>내 이야기 <span id="sCount" class="${nS > MAX_S ? "warn" : "dim"}" style="font-size:15px">${nS}/${MAX_S}문장</span></h2>
-      <label>3~4문장</label>
+  const nS = sentN(d.text0 || ""), memo = store.get(MEMO) || "";
+  const box = (memo ? `<div class="card wrole"><h2>내 메모</h2><div>${esc(memo)}</div></div>` : "") + `
+    <div class="card"><h2>내 이야기 <span id="sCount" class="${nS > MAX_S ? "warn" : "dim"}" style="font-size:15px">${nS}문장 · ${MIN_S}~${MAX_S}</span></h2>
+      ${frameHtml(stageOf(w.round, w.rounds), cs)}
+      <label>2~4문장</label>
       <textarea data-f="text0" placeholder="Suddenly, the door opened.&#10;Jun: What is that?">${esc(d.text0 || "")}</textarea>
       <div class="gram" data-g="text0"></div>
       <label>우리말 자막 (선택)</label>
@@ -663,12 +685,13 @@ function rWriter() {
     ${h.twist ? `<div class="twist"><b>Twist 카드</b>: ${esc(h.twist)}${(window.RSL_CONTENT.twistsKo || {})[h.twist] ? `<div class="dim" style="font-size:14px">${esc(window.RSL_CONTENT.twistsKo[h.twist])}</div>` : ""}</div>` : ""}
     ${box}
     ${chanceCard()}
-    ${flow}
+    ${cs ? "" : `<details class="more card"><summary>제목·갈림길 남기기 <span class="dim">(선택)</span></summary>`}
     ${cs ? "" : `<div class="card"><label style="margin-top:0">이번 화 제목 (선택)</label><input data-f="title" value="${esc(d.title || "")}" placeholder="${w.round ? "The Secret Door" : "A Strange Night"}"></div>`}
     ${cs ? "" : w.round + 1 < w.rounds ? `<div class="card"><h2>다음 사람에게 갈림길 남기기 <span class="dim" style="font-size:14px">(선택)</span></h2>
       <input data-f="nq" value="${esc(d.nq || "")}" placeholder="What should Jun do?">
       <input data-f="na" value="${esc(d.na || "")}" placeholder="A) Open the door">
       <input data-f="nb" value="${esc(d.nb || "")}" placeholder="B) Call for help"></div>` : `<div class="card dim">마지막 화예요. 이야기를 멋지게 끝내 주세요!</div>`}
+    ${cs ? "" : "</details>"}
     <div id="check" class="card"></div>
     ${DEMO ? `<button id="sample" class="ghost">(시연용) 예시로 채우기</button>` : ""}
     <button class="hintBtn" id="hintBtn">힌트</button>
@@ -710,12 +733,24 @@ function chanceCard() {
     <div class="chbs">${CH_KINDS.map(btn).join("")}</div>
     ${u.idea ? `<div class="ideas"><div class="dim" style="font-size:13px">누르면 내 글에 한 줄 추가</div>${ideaList().map((x, j) => `<button class="ins" data-idea="${j}"><em>${esc(x.tag)}</em> ${esc(x.en)}${x.ko ? `<small>${esc(x.ko)}</small>` : ""}</button>`).join("")}</div>` : ""}</div>`;
 }
+/* 기다리는 동안 맡는 역할 (2026-12-14 교수 피드백: 차례가 아닌 학생이 할 일) */
+const MEMO = "rsl-memo";
+function waitRole() {
+  const t = V.turn || {}, me = V.me.name;
+  if (t.next === me) return `<div class="card wrole"><h2>다음 작가</h2><div class="dim">친구 글을 보며 이어 쓸 생각을 메모해요. 한국어도 괜찮아요.</div>
+    <textarea id="memo" rows="2" placeholder="예: ${esc(((V.topic && V.topic.characters) || [])[0] || "Tony")} finds a secret letter.">${esc(store.get(MEMO) || "")}</textarea></div>`;
+  const wait = (t.order || []).filter((o) => o.name !== t.writer && o.name !== t.next).map((o) => o.name), i = wait.indexOf(me);
+  if (i < 0) return "";
+  return i % 2 === 0
+    ? `<div class="card wrole"><h2>표현 체크</h2><div class="dim">친구가 미션 단어를 쓰면 아래 칩이 켜져요. 문장 틀이나 핵심 표현을 썼는지 봐 주고, 다 쓰면 알려 줘요.</div></div>`
+    : `<div class="card wrole"><h2>낭독</h2><div class="dim">친구가 제출하면 그 문장을 소리 내어 읽어 줘요.</div></div>`;
+}
 function rWatcher() {
   const w = V.write, x = V.watch, t = V.turn || {};
   return `
     <div class="sticky"><div style="display:flex;justify-content:space-between;align-items:center"><div>지금은 <b>${esc(t.writer || "친구")}</b> 차례 · ${w.round + 1}화 / ${w.rounds}화</div><div class="tleft" id="tleft"></div></div><div class="stx">${orderHtml()}</div></div>
     ${t.next === V.me.name ? `<div class="nextme">다음은 내 차례!${V.chance && V.chance.have ? ` <span class="gmini">찬스 카드 ${V.chance.have}장</span>` : ""}</div>` : ""}
-    ${roleBar()}${cardsHtml(x.clue)}
+    ${roleBar()}${waitRole()}${cardsHtml(x.clue)}
     <div class="wgrid">${soFar(x.episodes, CS())}
     <div class="card liveCard"><h2>${esc(t.writer || "친구")}의 글</h2><div id="liveBox"></div></div>
     <div class="card"><div class="dim" style="margin-bottom:4px">이번 화 미션 단어</div><span id="mission">${missionHtml(x.mission)}</span></div></div>`;
@@ -750,22 +785,20 @@ function guessHtml() {
 /* 영상을 다 본 뒤: 다른 모둠 이야기 한 편에 투표 → 선생님이 결과 발표 */
 function rVoteKid() {
   const others = (V.screenTeams || []).filter((t) => t.id !== V.me.team), mine = V.voted;
-  return `<div class="card vbox"><h2>베스트 스토리 투표</h2>
+  return `<div class="card vbox"><h2>좋았던 이야기 고르기</h2>
     ${others.map((t) => `<button class="vbtn ${mine === t.id ? "sel" : ""}" data-vote="${t.id}" style="--c:${t.color}"><b>${esc(t.name)}</b><span class="en">${esc(t.title || "")}</span><small>by ${esc((t.writers || []).join(", "))}</small>${mine === t.id ? "<em>내 표</em>" : ""}</button>`).join("") || `<p class="dim">다른 모둠 영상 없음</p>`}
     <p class="${mine != null ? "ok" : "dim"}" style="margin-bottom:0">${mine != null ? "✓ 투표 완료 · 결과 발표 전까지 변경 가능" : "한 편 고르기"}</p></div>`;
 }
-function rResultKid() {
-  const R = V.voteResult || { rows: [], total: 0 }, me = R.rows.find((r) => r.id === V.me.team);
-  return `<div class="card vbox">${me && me.rank === 1 && me.votes ? `<div class="vwin">우리 모둠 1등!</div>` : ""}<h2>베스트 스토리 결과 <span class="dim" style="font-size:14px">${R.total}표</span></h2>
-    ${R.rows.map((r) => `<div class="vrk ${r.id === V.me.team ? "me" : ""}" style="--c:${r.color}"><span class="m">${["🥇", "🥈", "🥉"][r.rank - 1] || r.rank + "."}</span><b>${esc(r.name)}</b><span class="vv">${r.votes}표</span></div>`).join("")}</div>`;
+function rResultKid() { /* 순위는 보여 주지 않아요 (2026-12-14 피드백) */
+  return `<div class="card vbox"><h2>칭찬 발표</h2><p style="margin:0">전자칠판에서 우리 모둠이 받은 칭찬을 확인해요.</p></div>`;
 }
 function rWatch() {
   const w = V.watching;
   const gal = `watch.html?r=${encodeURIComponent(room)}${DEMO ? "&demo=1" : ""}`;
   if (V.voteOpen) return rVoteKid();
   return `${V.awards ? rResultKid() : `${guessHtml()}<div class="card">${w ? `<div class="dim">지금 상영 중</div><h2 style="color:${w.color}">${esc(w.name)} · ${esc(w.title)}</h2>
-      <div class="rx">${Object.keys(EMO).map((e) => `<button data-rx="${e}">${EMO[e]}</button>`).join("")}</div><p class="dim" style="font-size:14px">누르면 큰 화면에 이모지가 떠올라요</p>` : "<h2>시상식!</h2>"}</div>
-    <div class="card dim" style="font-size:14px">베스트 스토리 투표는 영상을 다 본 뒤</div>`}
+      <div class="rx">${Object.keys(EMO).map((e) => `<button data-rx="${e}">${EMO[e]}</button>`).join("")}</div><p class="dim" style="font-size:14px">누르면 큰 화면에 이모지가 떠올라요</p>` : "<h2>칭찬 발표!</h2>"}</div>
+    <div class="card dim" style="font-size:14px">좋았던 이야기 고르기는 영상을 다 본 뒤</div>`}
     ${V.clue && w ? "" : `<div class="card"><h2>우리 반 영상관</h2><p class="dim">수업이 끝나도 모든 이야기 영상을 다시 볼 수 있어요.${V.myStory ? " 우리 모둠 이야기도 있어요!" : ""}</p>
       <a href="${gal}${V.myStory ? "&s=" + V.myStory : ""}" target="_blank"><button>영상관 열기 ↗</button></a></div>`}`; /* 사건 영상은 범인을 먼저 보면 안 되니까 영상관은 시상식에서 열려요 */
 }
@@ -797,6 +830,7 @@ function bindPortfolio() {
 
 /* ---------- 버튼 ---------- */
 function bind() {
+  if ($("#memo")) $("#memo").oninput = (e) => store.set(MEMO, e.target.value);
   bindPortfolio();
   const hb = $("#homeBtn"); if (hb) hb.onclick = (e) => { if (!confirm("처음 화면으로 나갈까요?\n같은 참여 코드로 다시 들어오면 이어서 할 수 있어요.")) e.preventDefault(); };
   document.querySelectorAll("[data-say]").forEach((b) => b.onclick = () => playWord(V.topic.words[+b.dataset.say]));
@@ -828,8 +862,8 @@ function bindWrite() {
   document.querySelectorAll("[data-conn]").forEach((b) => { b.onmousedown = (e) => e.preventDefault(); b.onclick = () => insertText(b.dataset.conn); });
   $("#hintBtn").onclick = () => { if ($("#sheet").hidden && easyOn()) hintTab = "blk"; hintSheet($("#sheet").hidden); };
   if ($("#hintBtn2")) $("#hintBtn2").onclick = () => $("#hintBtn").onclick();
-  $("#mEasy").onclick = () => { store.set("rsl-easy", "1"); $("#mEasy").classList.add("on"); $("#mFree").classList.remove("on"); hintTab = "blk"; hintSheet(true); };
-  $("#mFree").onclick = () => { store.set("rsl-easy", "0"); $("#mFree").classList.add("on"); $("#mEasy").classList.remove("on"); if (hintTab === "blk") hintSheet(false); const f = document.querySelector('[data-f="text0"]'); if (f) f.focus(); };
+  if ($("#mEasy")) $("#mEasy").onclick = () => { store.set("rsl-easy", "1"); $("#mEasy").classList.add("on"); $("#mFree").classList.remove("on"); hintTab = "blk"; hintSheet(true); };
+  if ($("#mFree")) $("#mFree").onclick = () => { store.set("rsl-easy", "0"); $("#mFree").classList.add("on"); $("#mEasy").classList.remove("on"); if (hintTab === "blk") hintSheet(false); const f = document.querySelector('[data-f="text0"]'); if (f) f.focus(); };
   if ($("#envOpen")) $("#envOpen").onclick = () => { const d = draft(); d.env = 1; saveDraft(d); render(); };
   RSLGrammar.load().then(gramAll);
   gramAll(true);
@@ -860,23 +894,27 @@ function bindWrite() {
     saveDraft(d); render();
   };
   check(); liveSoon();
+  if ($("#frmPut")) $("#frmPut").onclick = () => { const st = stageOf(V.write.round, V.write.rounds), el = document.querySelector('[data-f="text0"]'); if (!el) return;
+    el.value = (el.value.trim() ? el.value.replace(/\s+$/, "") + "\n" : "") + FRAMES[st].map((f) => f[0]).join("\n"); el.dispatchEvent(new Event("input")); el.focus(); const i = el.value.indexOf("___"); if (i >= 0) el.setSelectionRange(i, i + 3); };
   $("#submit").disabled = !!V.held.submitted;
   $("#submit").onclick = async () => {
     const c = collect();
     if (!c.scenes.length) return ($("#msg").textContent = "이야기를 써 주세요");
+    if (/___/.test(c.scenes[0].text)) return ($("#msg").textContent = "빈칸(___)을 채워 주세요");
     const n = sentN(c.scenes[0].text); if (n > MAX_S) return ($("#msg").textContent = `${MAX_S}문장까지 (지금 ${n}문장)`);
+    if (n < MIN_S) return ($("#msg").textContent = `${MIN_S}문장 이상 써 주세요 (지금 ${n}문장)`);
     if (V.held.choice && c.pick == null) return ($("#msg").textContent = "앞사람이 남긴 갈림길에서 A/B를 골라 주세요");
     $("#submit").disabled = true; const label = $("#submit").textContent; $("#submit").textContent = "보내는 중…";
     const j = await link.send("submit", c);
-    if (j.ok) { const d = draft(); d.dirty = false; saveDraft(d); if ($("#msg")) $("#msg").textContent = ""; if ($("#submit")) $("#submit").textContent = "✓ 제출했어요"; }
+    if (j.ok) { const d = draft(); d.dirty = false; saveDraft(d); if ($("#msg")) $("#msg").textContent = ""; if ($("#submit")) $("#submit").textContent = "✓ 제출했어요"; store.set(MEMO, ""); }
     else if ($("#submit")) { $("#submit").disabled = false; $("#submit").textContent = label; $("#msg").textContent = j.msg || "다시 시도해 주세요"; }
   };
 }
-/* 한 사람이 쓰는 양: 최대 4문장 */
-const MAX_S = RSLEngine.MAX_SENT, sentN = RSLEngine.sentCount;
+/* 한 사람이 쓰는 양: 2~4문장 */
+const MAX_S = RSLEngine.MAX_SENT, MIN_S = RSLEngine.MIN_SENT || 2, sentN = RSLEngine.sentCount;
 function countS(t) {
   const el = $("#sCount"); if (!el) return;
-  const n = sentN(t || ""); el.textContent = `${n}/${MAX_S}문장`; el.className = n > MAX_S ? "warn" : "dim";
+  const n = sentN(t || ""); el.textContent = `${n}문장 · ${MIN_S}~${MAX_S}`; el.className = n > MAX_S ? "warn" : "dim";
   if (n <= MAX_S && /문장까지/.test(($("#msg") || {}).textContent || "")) $("#msg").textContent = "";
 }
 /* 내 차례 시간이 끝나면 쓰던 내용을 자동으로 제출 */
@@ -1042,7 +1080,7 @@ function blocksHtml() {
     if (cs && part && part.role === "solve" && !d.env) top = `<div class="grp">먼저 위의 비밀 봉투를 열어 주세요. 그러면 사건 문장이 나와요.</div><div class="grp">내 문장 만들기</div>`;
     else if (cs && part) {
       const fr = RSL_CLUE.frames(cs, part, blDet), txt = d.text0 || "";
-      top = `<div class="grp">${part.k + 1}화 사건 문장 · 누르면 영어와 우리말 자막 입력 (4문장까지)</div>
+      top = `<div class="grp">${part.k + 1}화 사건 문장 · 누르면 영어와 우리말 자막 입력 (2~4문장)</div>
         <div class="detsw">앞장서는 탐정 ${RSL_CLUE.DET.map(([n], i) => `<button data-det="${i}" class="${blDet === i ? "on" : ""}">${n}</button>`).join("")}</div>
         ${fr.list.map((f, i) => `<button class="ins frm ${txt.includes(f.en) ? "used" : ""}" data-cf="${i}">${txt.includes(f.en) ? "✓ " : ""}${esc(f.en)}<small>${esc(f.ko)}</small></button>`).join("")}
         <div class="grp">내 문장 만들기</div>`;
@@ -1104,7 +1142,7 @@ function gramOne(box) {
   const v = f.value;
   const ctx = (x) => { let a = x.s, b = x.e; while (a > 0 && !/\s/.test(v[a - 1])) a--; while (b < v.length && !/\s/.test(v[b])) b++; return [a, b]; };
   const iss = (v.trim() ? RSLGrammar.check(v, { known: knownWords() }) : []).filter((x) => { const [a, b] = ctx(x); return !gramSkip.has(v.slice(a, b) + "|" + x.msg); }).slice(0, 4);
-  box.innerHTML = iss.length ? `<div class="dim">영어 도우미 · 고쳐 보면 좋은 곳 ${iss.length}개 <span style="font-size:12px">(안 고쳐도 제출돼요)</span></div>` + iss.map((x, n) => {
+  box.innerHTML = iss.length ? `<div class="gmark learn">${RSLGrammar.mark(v, iss)}</div><div class="dim">고칠 곳 ${iss.length}개</div>` + iss.map((x, n) => {
     const [a, b] = ctx(x), word = v.slice(a, b);
     return `<div class="gi"><code>${esc(word)}</code> ${esc(x.msg)}<br>${x.fixes.map((fx, j) => `<button data-fix="${n}" data-j="${j}">→ ${esc(v.slice(a, x.s) + fx + v.slice(x.e, b))}</button>`).join("")}<button data-skip="${n}" class="ghost">괜찮아요</button></div>`;
   }).join("") : "";

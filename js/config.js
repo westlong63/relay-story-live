@@ -3,7 +3,6 @@
    비워 두면(null) 시연 모드만 쓸 수 있어요. 자세한 방법은 README.md (배포·수업 안내서)를 보세요. */
 window.RSL_CONFIG = {
   /* 모든 화면 아래에 나오는 개발 표시 */
-  credit: "중앙대학교 영어교육과 · 이진화 교수 | 영어교과교육과정 프로젝트로 개발된 프로그램입니다.",
   firebase: {
     apiKey: "AIzaSyCREA2pYbXTHu6VOLjqfmUuuj9WEWOsQWY",
     authDomain: "sinseomid.firebaseapp.com",

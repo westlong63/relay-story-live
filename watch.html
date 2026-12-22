@@ -35,7 +35,6 @@
 <canvas id="bgScene" aria-hidden="true"></canvas>
 <header class="gnb"><div>Relay Story Live<span style="flex:1"></span><a class="homeBtn" href="index.html">처음 화면</a></div></header>
 <main id="main">불러오는 중…</main>
-<div class="credit" id="credit"></div>
 <script src="js/pxart.js"></script>
 <script>PXA.backdrop(document.getElementById("bgScene"));</script>
 <script src="js/config.js"></script>
@@ -48,7 +47,6 @@
 "use strict";
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-$("#credit").textContent = window.RSL_CONFIG.credit || "";
 /* 영상관 하나: 릴레이 소설 AI 영상(서버) + 더빙 작품(수업한 컴퓨터에 남은 녹음) (2026-12-09) */
 const P = RSLBus.params, room = (P.get("r") || RSLBus.classRoom() || "").toUpperCase();
 let films = null, th = null, cur = null, works = [], tab = P.get("t") === "dub" ? "dub" : "relay";
